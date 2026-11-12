@@ -20,7 +20,7 @@
 		<setting
 			name="*afk_timer"
 			value="[30]"
-			friendlyname="AFK Timer in seconds"
-			desc="The time in seconds a player can be AFK before they get forced to spectate"></setting>
+			friendlyname="Temporizador AFK en segundos"
+			desc="Segundos que un jugador puede estar AFK antes de pasar a espectador"></setting>
 	</settings>
 </meta>

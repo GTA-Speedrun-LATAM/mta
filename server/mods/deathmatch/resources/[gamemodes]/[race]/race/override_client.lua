@@ -42,6 +42,12 @@ function OverrideClient.updateVars( element )
 	-- Alpha
 	local alpha = getElementData ( element, "race.alpha" )
 	if alpha then
+		-- El vehiculo propio y el ped local se ven opacos solo en esta pantalla,
+		-- para distinguirlos en ghostmode. Los demas clientes siguen viendo el
+		-- alpha sincronizado (no se toca lo que ven los otros jugadores).
+		if element == localPlayer or ( g_Vehicle and element == g_Vehicle ) then
+			alpha = 255
+		end
 		setElementAlpha ( element, alpha )
 	end
 	if OverrideClient.method ~= "fast" then return end
@@ -82,6 +88,17 @@ function OverrideClient.updateVars( element )
 	end
 
 end
+
+-- g_Vehicle puede asignarse despues del stream-in (cuando el jugador entra al
+-- auto): reafirmamos su opacidad si el race le aplico ghostalpha.
+addEventHandler('onClientPreRender', root,
+	function()
+		if not g_Vehicle or not isElement( g_Vehicle ) then return end
+		if getElementData( g_Vehicle, "race.alpha" ) and getElementAlpha( g_Vehicle ) ~= 255 then
+			setElementAlpha( g_Vehicle, 255 )
+		end
+	end
+)
 
 function isCollideOthers ( element )
 	if not isElement(element) then return false end

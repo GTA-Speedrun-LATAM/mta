@@ -45,18 +45,18 @@ Settings.setHideType = function(hideType, postChatMessage)
 	Settings.save()
 
 	if postChatMessage == true then
-		local typeString = "disabled"
+		local typeString = "desactivado"
 		if hideType == HIDE_TYPES.DISABLED then
-			typeString = "visible #FFFFFF(Type: #66BB66Disabled#FFFFFF)"
+			typeString = "visibles #FFFFFF(Tipo: #66BB66Desactivado#FFFFFF)"
 		elseif hideType == HIDE_TYPES.FADE then
-			typeString = "faded by distance #FFFFFF(Type: #66BB66Fade#FFFFFF)"
+			typeString = "fundidos por distancia #FFFFFF(Tipo: #66BB66Fundido#FFFFFF)"
 		elseif hideType == HIDE_TYPES.FADE_HIDE then
-			typeString = "hidden by distance #FFFFFF(Type: #66BB66Fade+#FFFFFF)"
+			typeString = "ocultos por distancia #FFFFFF(Tipo: #66BB66Fundido+#FFFFFF)"
 		elseif hideType == HIDE_TYPES.HIDE then
-			typeString = "hidden #FFFFFF(Type: #66BB66Hide#FFFFFF)"
+			typeString = "ocultos #FFFFFF(Tipo: #66BB66Ocultar#FFFFFF)"
 		end
 
-		outputChatBox("SASS: Setting other players #7777FF" .. typeString .. "#FFFFFF.", 255, 255, 255, true)
+		outputChatBox("SASS: Otros jugadores #7777FF" .. typeString .. "#FFFFFF.", 255, 255, 255, true)
 	end
 end
 
@@ -72,12 +72,12 @@ Settings.setAltGhostMode = function(enabled, postChatMessage)
 	Settings.save()
 
 	if postChatMessage == true then
-		local typeString = "#66BB66enabled"
+		local typeString = "#66BB66activado"
 		if not enabled then
-			typeString = "#FF3333disabled"
+			typeString = "#FF3333desactivado"
 		end
 
-		outputChatBox("SASS: Alternative Ghost Mode " .. typeString .. "#FFFFFF.", 255, 255, 255, true)
+		outputChatBox("SASS: Modo fantasma alternativo " .. typeString .. "#FFFFFF.", 255, 255, 255, true)
 	end
 end
 
@@ -93,12 +93,12 @@ Settings.setEnabledWhenSpectating = function(enabled, postChatMessage)
 	Settings.save()
 
 	if postChatMessage == true then
-		local typeString = "#66BB66enabled"
+		local typeString = "#66BB66activado"
 		if not enabled then
-			typeString = "#FF3333disabled"
+			typeString = "#FF3333desactivado"
 		end
 
-		outputChatBox("SASS: Modifications during spectating " .. typeString .. "#FFFFFF.", 255, 255, 255, true)
+		outputChatBox("SASS: Cambios al espectar " .. typeString .. "#FFFFFF.", 255, 255, 255, true)
 	end
 end
 
@@ -109,17 +109,17 @@ end
 Settings.createGUI = function()
 	local screenX, screenY = guiGetScreenSize()
 
-	Settings.gui.window = guiCreateWindow(screenX / 2 - 128, screenY / 2 - (216 / 2), 256, 216, "SASS Settings")
+	Settings.gui.window = guiCreateWindow(screenX / 2 - 128, screenY / 2 - (216 / 2), 256, 216, "Ajustes de SASS")
 	guiSetVisible(Settings.gui.window, false) -- Hide the GUI by default
 	guiWindowSetSizable(Settings.gui.window, false) -- Disable scaling on the GUI
 
-	guiCreateLabel(0.36, 0.15, 0.8, 0.3, "SASS Type", true, Settings.gui.window)
+	guiCreateLabel(0.36, 0.15, 0.8, 0.3, "Tipo de SASS", true, Settings.gui.window)
 
-	Settings.gui.comboHideType = guiCreateComboBox(0.1, 0.25, 0.8, 0.45, "Hide Type", true, Settings.gui.window)
-	guiComboBoxAddItem(Settings.gui.comboHideType, "0 - Disabled")
-	guiComboBoxAddItem(Settings.gui.comboHideType, "1 - Fade")
-	guiComboBoxAddItem(Settings.gui.comboHideType, "2 - Fade+")
-	guiComboBoxAddItem(Settings.gui.comboHideType, "3 - Hide")
+	Settings.gui.comboHideType = guiCreateComboBox(0.1, 0.25, 0.8, 0.45, "Tipo de ocultación", true, Settings.gui.window)
+	guiComboBoxAddItem(Settings.gui.comboHideType, "0 - Desactivado")
+	guiComboBoxAddItem(Settings.gui.comboHideType, "1 - Fundido")
+	guiComboBoxAddItem(Settings.gui.comboHideType, "2 - Fundido+")
+	guiComboBoxAddItem(Settings.gui.comboHideType, "3 - Ocultar")
 	guiComboBoxSetSelected(Settings.gui.comboHideType, Settings.hideType)
 
 	addEventHandler("onClientGUIComboBoxAccepted", Settings.gui.comboHideType, function()
@@ -127,7 +127,7 @@ Settings.createGUI = function()
 	end, false)
 
 	Settings.gui.checkAltGhostMode =
-		guiCreateCheckBox(0.1, 0.45, 0.8, 0.1, "Alt. Ghost Mode", Settings.altGhostMode, true, Settings.gui.window)
+		guiCreateCheckBox(0.1, 0.45, 0.8, 0.1, "Modo fantasma alternativo", Settings.altGhostMode, true, Settings.gui.window)
 	addEventHandler("onClientGUIClick", Settings.gui.checkAltGhostMode, function()
 		Settings.setAltGhostMode(guiCheckBoxGetSelected(Settings.gui.checkAltGhostMode), true)
 	end, false)
@@ -137,7 +137,7 @@ Settings.createGUI = function()
 		0.55,
 		0.8,
 		0.1,
-		"Enable When Spectating",
+		"Activar al espectar",
 		Settings.enableWhenSpectating,
 		true,
 		Settings.gui.window
@@ -146,7 +146,7 @@ Settings.createGUI = function()
 		Settings.setEnabledWhenSpectating(guiCheckBoxGetSelected(Settings.gui.checkEnableSpectating), true)
 	end, false)
 
-	local closeButton = guiCreateButton(0.3, 0.8, 0.4, 0.15, "Close", true, Settings.gui.window)
+	local closeButton = guiCreateButton(0.3, 0.8, 0.4, 0.15, "Cerrar", true, Settings.gui.window)
 	addEventHandler("onClientGUIClick", closeButton, function()
 		Settings.toggleUI()
 	end, false)
