@@ -1074,6 +1074,13 @@ function isPlayerFinished(player)
 	return getElementData(player, 'race.finished') or false
 end
 
+-- Consulta usada por player_style para no pisar la skin que fija el mapa:
+-- solo cuando el mapa declara #skins con una lista propia (p.ej. [7]).
+function isMapSkinFixed()
+	local skins = g_MapOptions.skins
+	return skins ~= nil and skins ~= 'cj' and skins ~= 'random'
+end
+
 function distanceFromPlayerToCheckpoint(player, i)
 	local checkpoint = g_Checkpoints[i]
 	local x, y, z = getElementPosition(player)

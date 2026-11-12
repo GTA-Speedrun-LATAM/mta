@@ -89,6 +89,7 @@
 	<export function="startRaceCountdown" type="server"></export>
 	<export function="startTextCountdown" type="server"></export>
 	<export function="isVehicleColorFixed" type="server"></export>
+	<export function="isMapSkinFixed" type="server"></export>
 
 	<export function="setCheckpointText" type="client"></export>
 
