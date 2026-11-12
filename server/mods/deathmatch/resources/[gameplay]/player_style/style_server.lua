@@ -1,7 +1,8 @@
 -- player_style / style_server.lua
 -- Persistencia y aplicacion del estilo del jugador: skin y colores del vehiculo.
 -- Se guarda en la cuenta (setAccountData), asi que requiere cuenta registrada.
--- Los colores se aplican en freeroam y en carrera solo si el mapa no los fija.
+-- Los colores y la skin se aplican en freeroam y en carrera solo si el mapa
+-- no los fija (race: isVehicleColorFixed / isMapSkinFixed).
 
 local STYLE_KEY = "player:style"
 
@@ -123,8 +124,25 @@ local function colorFixedByRace(vehicle)
 	return ok and fixed and true or false
 end
 
+-- En carrera algunos mapas fijan la skin del jugador (p.ej. PouCliffJump
+-- usa #skins [7] con modelo custom): respetarla igual que los colores.
+local function skinFixedByRace()
+	local race = getResourceFromName("race")
+	if not race or getResourceState(race) ~= "running" then
+		return false
+	end
+
+	local ok, fixed = pcall(function()
+		return exports.race:isMapSkinFixed()
+	end)
+	return ok and fixed and true or false
+end
+
 local function applySkin(player)
 	if not isElement(player) or not hasSavedStyle(player) then
+		return
+	end
+	if skinFixedByRace() then
 		return
 	end
 	setElementModel(player, getStyle(player).skin)
@@ -229,7 +247,11 @@ addEventHandler("player_style:saveStyle", root, function(skin, pr, pg, pb, sr, s
 		return
 	end
 
-	setElementModel(player, newStyle.skin)
+	-- Si el mapa fija la skin no se aplica al instante; queda guardada y
+	-- vuelve a aplicar en el proximo spawn fuera de ese mapa.
+	if not skinFixedByRace() then
+		setElementModel(player, newStyle.skin)
+	end
 
 	local vehicle = getPedOccupiedVehicle(player)
 	if vehicle then
