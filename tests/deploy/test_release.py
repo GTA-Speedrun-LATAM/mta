@@ -21,6 +21,43 @@ class ReleaseTests(DeployTestCase):
                 info.mode = 0o644
                 archive.addfile(info, io.BytesIO(data))
 
+    def test_asset_url_uses_api_with_token(self) -> None:
+        import contextlib
+        import unittest.mock
+
+        from deploy_agent import release as release_mod
+
+        cfg = self.config(GITHUB_TOKEN="tok")
+        release_json = {"assets": [{"name": "server-update.tar.gz", "id": 42}]}
+        release_mod._asset_ids_cache.clear()
+        captured: list[str] = []
+
+        @contextlib.contextmanager
+        def fake_open(url, c):
+            captured.append(url)
+            yield io.StringIO(json.dumps(release_json))
+
+        with unittest.mock.patch.object(release_mod, "_open", fake_open):
+            url = release_mod.asset_url(cfg, "v1.0.0", "server-update.tar.gz")
+        self.assertEqual(
+            url, "https://api.github.com/repos/test/repo/releases/assets/42"
+        )
+        self.assertTrue(captured[0].endswith("/releases/tags/v1.0.0"))
+
+    def test_asset_url_public_without_token(self) -> None:
+        cfg = self.config(GITHUB_TOKEN="")
+        url = release.asset_url(cfg, "v1.0.0", "server-update.tar.gz")
+        self.assertEqual(
+            url,
+            "https://github.com/test/repo/releases/download/v1.0.0/server-update.tar.gz",
+        )
+
+    def test_current_token_reads_volume_file(self) -> None:
+        cfg = self.config(GITHUB_TOKEN="")
+        self.assertEqual(cfg.current_token(), "")
+        (cfg.state_dir / "github.token").write_text(" tok \n", encoding="utf-8")
+        self.assertEqual(cfg.current_token(), "tok")
+
     def test_load_manifest_local_and_ensure_asset(self) -> None:
         cfg = self.config()
         download = cfg.download_dir

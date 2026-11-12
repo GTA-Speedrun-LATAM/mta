@@ -28,7 +28,44 @@ if [ -n "${GITHUB_TOKEN:-}" ]; then
     CURL_ARGS+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
 fi
 
-curl "${CURL_ARGS[@]}" "$URL" -o "$TMP/server-template.tar.gz"
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+    # Repos privados: browser_download_url responde 404 aunque el PAT sea
+    # valido; resolver el asset por la API (octet-stream). SERVER_TEMPLATE_URL
+    # sigue siendo respetado: si la URL trae tag, se pide ese release.
+    TAG_PART=$(printf '%s' "$URL" | sed -n 's#.*/releases/download/\([^/]*\)/.*#\1#p' || true)
+    if [ -n "$TAG_PART" ]; then
+        REL_JSON=$(curl "${CURL_ARGS[@]}" -sS "https://api.github.com/repos/${REPO}/releases/tags/${TAG_PART}")
+    else
+        REL_JSON=$(curl "${CURL_ARGS[@]}" -sS "https://api.github.com/repos/${REPO}/releases/latest")
+    fi
+    ASSET_ID=$(printf '%s' "$REL_JSON" | python3 -c '
+import json, sys
+
+try:
+    data = json.load(sys.stdin)
+    ids = [a["id"] for a in data.get("assets", []) if a.get("name") == "server-template.tar.gz"]
+    print(ids[0] if ids else "")
+except (ValueError, OSError, KeyError):
+    print("")
+')
+    if [ -z "$ASSET_ID" ]; then
+        echo "[install] asset server-template.tar.gz not found via API" >&2
+        exit 1
+    fi
+    curl "${CURL_ARGS[@]}" -H "Accept: application/octet-stream" \
+        "https://api.github.com/repos/${REPO}/releases/assets/${ASSET_ID}" \
+        -o "$TMP/server-template.tar.gz"
+    TEMPLATE_TAG=$(printf '%s' "$REL_JSON" | python3 -c '
+import json, sys
+
+try:
+    print(json.load(sys.stdin).get("tag_name") or "")
+except (ValueError, OSError):
+    print("")
+' 2>/dev/null || true)
+else
+    curl "${CURL_ARGS[@]}" "$URL" -o "$TMP/server-template.tar.gz"
+fi
 mkdir -p "$TMP/new"
 tar -xzf "$TMP/server-template.tar.gz" -C "$TMP/new"
 

@@ -62,11 +62,54 @@ def _release_url(cfg: Config, tag: str, name: str) -> str:
     return f"{cfg.release_base_url}/{cfg.repo}/releases/download/{tag}/{name}"
 
 
-def _request(url: str, cfg: Config) -> urllib.request.Request:
-    headers = {
-        "User-Agent": "speedrunlatam-deploy-agent/1",
-        "Accept": "application/json, application/octet-stream, */*",
+# Cache por proceso: (repo, tag) -> {asset_name: asset_id}. Los tags son
+# inmutables, asi que no hace falta invalidar.
+_asset_ids_cache: dict[tuple[str, str], dict[str, int]] = {}
+
+
+def _release_asset_ids(cfg: Config, tag: str) -> dict[str, int]:
+    key = (cfg.repo, tag)
+    cached = _asset_ids_cache.get(key)
+    if cached is not None:
+        return cached
+    url = f"https://api.github.com/repos/{cfg.repo}/releases/tags/{validate_tag(tag)}"
+    with _open(url, cfg) as response:
+        data = json.load(response)
+    assets = {
+        str(asset.get("name")): int(asset.get("id"))
+        for asset in data.get("assets", [])
+        if asset.get("name") and asset.get("id")
     }
+    _asset_ids_cache[key] = assets
+    return assets
+
+
+def asset_url(cfg: Config, tag: str, name: str) -> str:
+    """URL de descarga de un asset del release.
+
+    Con token hay que pasar por la API: github.com/.../releases/download/...
+    (browser_download_url) responde 404 en repos privados aunque el PAT sea
+    valido. Sin token se usa la URL publica de siempre.
+    """
+    if cfg.current_token():
+        asset_id = _release_asset_ids(cfg, tag).get(name)
+        if asset_id is None:
+            raise DeployError(
+                "E_ASSET", f"asset {name!r} not found in release {tag!r}"
+            )
+        return f"https://api.github.com/repos/{cfg.repo}/releases/assets/{asset_id}"
+    return _release_url(cfg, tag, name)
+
+
+def _request(url: str, cfg: Config) -> urllib.request.Request:
+    headers: dict[str, str] = {"User-Agent": "speedrunlatam-deploy-agent/1"}
+    # La API de assets solo devuelve el binario con Accept exactamente
+    # application/octet-stream; cualquier otra variante devuelve el JSON de
+    # metadatos del asset.
+    if "/releases/assets/" in url:
+        headers["Accept"] = "application/octet-stream"
+    else:
+        headers["Accept"] = "application/json, application/octet-stream, */*"
     token = cfg.current_token()
     if token and url.startswith(("http://", "https://")):
         headers["Authorization"] = f"Bearer {token}"
@@ -146,7 +189,7 @@ def load_manifest(
         except (json.JSONDecodeError, OSError) as exc:
             raise DeployError("E_MANIFEST", f"invalid manifest: {exc}") from exc
     else:
-        url = _release_url(cfg, tag, "update.json")
+        url = asset_url(cfg, tag, "update.json")
         with _open(url, cfg) as response:
             raw = response.read(cfg.max_asset_mb * 1024 * 1024)
         try:
@@ -212,7 +255,7 @@ def ensure_asset(
             local = None
 
     if local is None:
-        local = download(_release_url(cfg, str(manifest["tag"]), name), cfg.download_dir / name, cfg)
+        local = download(asset_url(cfg, str(manifest["tag"]), name), cfg.download_dir / name, cfg)
 
     size = local.stat().st_size
     if expected_size and size != expected_size:

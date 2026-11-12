@@ -308,17 +308,51 @@ def load_manifest(path: str | None, tag: str, repo: str) -> dict[str, Any]:
         with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
     else:
-        url = f"https://github.com/{repo}/releases/download/{tag}/update.json"
-        request = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "speedrunlatam-cd/1",
-                "Accept": "application/json",
-            },
-        )
         token = os.environ.get("GITHUB_TOKEN", "")
         if token:
-            request.add_header("Authorization", f"Bearer {token}")
+            # En repos privados github.com/.../releases/download/... responde
+            # 404 aunque el token sea valido: resolver el asset por la API.
+            api = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
+            try:
+                with urllib.request.urlopen(
+                    urllib.request.Request(
+                        api,
+                        headers={
+                            "User-Agent": "speedrunlatam-cd/1",
+                            "Accept": "application/json",
+                            "Authorization": f"Bearer {token}",
+                        },
+                    ),
+                    timeout=60,
+                ) as response:
+                    release_data = json.loads(response.read().decode("utf-8"))
+            except (urllib.error.URLError, json.JSONDecodeError) as exc:
+                raise DeployFailure(f"cannot load release {api}: {exc}") from exc
+            asset_id = next(
+                (
+                    asset["id"]
+                    for asset in release_data.get("assets", [])
+                    if asset.get("name") == "update.json" and asset.get("id")
+                ),
+                None,
+            )
+            if asset_id is None:
+                raise DeployFailure(
+                    f"update.json asset not found in release {tag!r}"
+                )
+            url = f"https://api.github.com/repos/{repo}/releases/assets/{asset_id}"
+            headers = {
+                "User-Agent": "speedrunlatam-cd/1",
+                "Accept": "application/octet-stream",
+                "Authorization": f"Bearer {token}",
+            }
+        else:
+            url = f"https://github.com/{repo}/releases/download/{tag}/update.json"
+            headers = {
+                "User-Agent": "speedrunlatam-cd/1",
+                "Accept": "application/json",
+            }
+        request = urllib.request.Request(url, headers=headers)
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 data = json.loads(response.read().decode("utf-8"))
