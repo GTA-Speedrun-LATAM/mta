@@ -142,12 +142,18 @@ class PterodactylClient:
         return data.get("attributes", {}) if isinstance(data, dict) else {}
 
     def running_image(self) -> str:
-        """Imagen docker que reporta el panel para este server ('' si falla)."""
+        """Imagen docker que reporta el panel para este server ('' si falla).
+
+        La Client API expone la imagen como ``attributes.docker_image``;
+        ``container.image`` queda como fallback por si cambia el schema.
+        """
         try:
-            container = (self.server_info() or {}).get("container") or {}
+            attrs = self.server_info() or {}
         except Exception:
             return ""
-        return str(container.get("image") or "").strip()
+        container = attrs.get("container") or {}
+        image = str(attrs.get("docker_image") or container.get("image") or "").strip()
+        return image
 
     def wait_install(self, timeout: int) -> None:
         """Wait for a Pterodactyl Reinstall to finish, then ensure it runs."""
@@ -621,6 +627,10 @@ class Deployer:
             return False
         running = self.api.running_image()
         if not running:
+            print(
+                "[deploy] cannot read the container image from the panel; "
+                "cannot auto-detect, use --allow-reinstall/--allow-image-current"
+            )
             return False
         if running.lower() == expected:
             print(
