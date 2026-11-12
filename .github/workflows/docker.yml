@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, homelab]
     outputs:
       docker: ${{ steps.diff.outputs.docker }}
     steps:
@@ -55,7 +55,7 @@ jobs:
   build:
     needs: changes
     if: needs.changes.outputs.docker == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, homelab]
     steps:
       - uses: actions/checkout@v4
 

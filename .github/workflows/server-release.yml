@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, homelab]
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
     env:
