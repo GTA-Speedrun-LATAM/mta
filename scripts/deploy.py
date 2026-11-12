@@ -141,6 +141,14 @@ class PterodactylClient:
         data = self._request("GET", self._url(""))
         return data.get("attributes", {}) if isinstance(data, dict) else {}
 
+    def running_image(self) -> str:
+        """Imagen docker que reporta el panel para este server ('' si falla)."""
+        try:
+            container = (self.server_info() or {}).get("container") or {}
+        except Exception:
+            return ""
+        return str(container.get("image") or "").strip()
+
     def wait_install(self, timeout: int) -> None:
         """Wait for a Pterodactyl Reinstall to finish, then ensure it runs."""
         deadline = time.monotonic() + timeout
@@ -595,8 +603,46 @@ class Deployer:
                 pass
 
     # -- actions --------------------------------------------------------
+    def expected_image(self) -> str:
+        repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+        if not repo:
+            return ""
+        return f"ghcr.io/{repo.lower()}:latest"
+
+    def image_already_current(self) -> bool:
+        """True si el panel reporta que el contenedor corre la imagen esperada.
+
+        docker.yml publica ghcr.io/<repo>:latest desde main; si el server ya
+        corre esa imagen (Reinstall previo), el deploy puede aplicar solo el
+        delta sin pedir --allow-image-current.
+        """
+        expected = self.expected_image()
+        if not expected:
+            return False
+        running = self.api.running_image()
+        if not running:
+            return False
+        if running.lower() == expected:
+            print(
+                f"[deploy] container already runs {running}; "
+                "applying only server-side changes"
+            )
+            return True
+        print(
+            f"[deploy] container runs {running!r}, expected {expected!r}; "
+            "the image needs a Reinstall"
+        )
+        return False
+
     def deploy(self) -> int:
         mode = str(self.manifest.get("mode") or "")
+        if (
+            mode == "recreate"
+            and not self.opts.allow_reinstall
+            and not self.opts.allow_image_current
+            and self.image_already_current()
+        ):
+            self.opts.allow_image_current = True
         if mode == "recreate" and self.opts.allow_image_current:
             # The image was already updated (Reinstall). Rewrite the manifest
             # for the agent that is already running in the container, which may
