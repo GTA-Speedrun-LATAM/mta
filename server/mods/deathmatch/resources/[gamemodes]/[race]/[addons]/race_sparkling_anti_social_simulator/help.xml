@@ -1,19 +1,21 @@
-<help title="Race Sparkling Anti Social Simulator (SASS)" popup="yes">Allows you to play Multi Theft Auto in peace, without worrying about another player being in your face.
+<help title="SASS - Ocultar a otros jugadores" popup="yes">Te permite correr en paz, sin que otro jugador te estorbe.
 
-To use, enter "/hide ui" to open its UI to change settings. They're stored locally and are per server.
+USO
+- /hide ui: abre la interfaz para cambiar los ajustes (se guardan localmente, por servidor).
+- /hide &lt;número&gt;: cambia el tipo de ocultación.
+- /hide: rota entre los tipos disponibles.
 
-Additionally, you can type "/hide" followed by a number to switch just the hide type. Or "/hide" without anything to cycle through available types.
+TIPOS
+- 0 (Desactivado): sin ocultación adicional, solo la transparencia normal.
+- 1 (Fundido): la transparencia de los demás depende de la distancia.
+- 2 (Fundido+): como 1, pero además oculta a los que están muy cerca.
+- 3 (Ocultar): oculta por completo a los demás jugadores.
 
-"/hide 0" (Disabled) - Turns off SASS - No additional hiding beyond normal transparency will be applied
-"/hide 1" (Fade) - Turns on distance based SASS - Players will change transparency based on distance
-"/hide 2" (Fade+) - Turns on advanced distance based SASS - Works the same as 1, but also hides players if they're too close
-"/hide 3" (Hide) - Turns on full SASS - Fully hides other players
+OPCIONES
+- Modo fantasma alternativo: deja opaco tu vehículo (o el del jugador que espectás).
+- Modificar al espectar: trata al jugador que espectás como si fueras vos, aplicando el tipo elegido. Si está desactivado, usa el tipo 0 (desactivado).
 
-When "Alt. Ghost Mode" is enabled it will set your own vehicle (or the one of the player you're spectating) opaque.
-When "Enable When Spectating" is enabled it will treat the player you're spectating as "you" and will apply the hide type you have selected.
-If it's disabled it will treat it as hide type 0 (disabled)
-
-SASS only works on non-collision requiring races. Not on Destruction Derbies or (most) minigames and not on races that have collision turned on.
-
-SASS will attempt to remember your settings between races, and if you're logged into an account it will store your last selected state in your account data.
+NOTAS
+- Solo funciona en carreras sin colisiones (no en Destruction Derby, minijuegos ni carreras con colisión activada).
+- Recuerda tus ajustes entre carreras; si inicias sesión, los guarda en tu cuenta.
 </help>

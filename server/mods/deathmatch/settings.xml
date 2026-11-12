@@ -3,7 +3,7 @@
     <setting name="race_ghost.ghostserver" value="http://127.0.0.1:5000"/>
     <setting name="race_ghost.recordpersonalbests" value="[ true ]"/>
     <setting name="*mapnameupdateassistant.updatesdone" value="[25]"/>
-    <setting name="*race.addons" value="[&quot;race_traffic_sensor,race_ghost,race_playerstatsgui,race_afkkicker,mapratings,race_playerstats,race_toptimes&quot;]"/>
+    <setting name="*race.addons" value="[&quot;race_traffic_sensor,race_ghost,race_playerstatsgui,race_afkkicker,mapratings,race_playerstats,race_toptimes,race_sparkling_anti_social_simulator&quot;]"/>
     <setting name="race_ghost.validatetime" value="[false]"/>
     <setting name="race_ghost.validatespawn" value="[false]"/>
 </settings>
