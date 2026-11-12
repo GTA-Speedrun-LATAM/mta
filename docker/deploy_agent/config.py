@@ -4,9 +4,10 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_REPO = "ferecece/speedrunlatam"
+DEFAULT_REPO = "GTA-Speedrun-LATAM/speedrunlatam"
 DEFAULT_RELEASE_BASE = "https://github.com"
 DEFAULT_READY_PATTERN = "Server started and is ready to accept connections!"
+TOKEN_FILE_NAME = "github.token"
 
 
 def env_bool(name: str, default: bool) -> bool:
@@ -45,6 +46,7 @@ class Config:
     repo: str
     release_base_url: str
     github_token: str
+    token_file: Path
 
     enabled: bool
     dry_run: bool
@@ -88,6 +90,7 @@ class Config:
                 "DEPLOY_RELEASE_BASE_URL", DEFAULT_RELEASE_BASE
             ).rstrip("/"),
             github_token=os.environ.get("GITHUB_TOKEN", "").strip(),
+            token_file=state_dir / TOKEN_FILE_NAME,
             enabled=env_bool("DEPLOY_AGENT", True),
             dry_run=env_bool("DEPLOY_DRY_RUN", False),
             backup_keep=env_int("DEPLOY_BACKUP_KEEP", 3),
@@ -125,6 +128,21 @@ class Config:
             self.backups_dir,
         ):
             directory.mkdir(parents=True, exist_ok=True)
+
+    def current_token(self) -> str:
+        """Token vigente para descargar assets del release.
+
+        Prioridad: la variable de entorno GITHUB_TOKEN; si no, el archivo
+        .deploy/github.token del volumen (mantenido por sl-cred-sync.sh en el
+        homelab). El archivo se relee en cada llamada para poder rotar el
+        token sin reiniciar el agente ni el server.
+        """
+        if self.github_token:
+            return self.github_token
+        try:
+            return self.token_file.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
 
     @property
     def server_log(self) -> Path:

@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-DEFAULT_REPO = "ferecece/speedrunlatam"
+DEFAULT_REPO = "GTA-Speedrun-LATAM/speedrunlatam"
 DEFAULT_TIMEOUT = 900
 JSON_ACCEPT = "application/vnd.pterodactyl.v1+json"
 RETRY_STATUS = {429, 500, 502, 503, 504}

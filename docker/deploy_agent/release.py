@@ -67,8 +67,9 @@ def _request(url: str, cfg: Config) -> urllib.request.Request:
         "User-Agent": "speedrunlatam-deploy-agent/1",
         "Accept": "application/json, application/octet-stream, */*",
     }
-    if cfg.github_token and url.startswith(("http://", "https://")):
-        headers["Authorization"] = f"Bearer {cfg.github_token}"
+    token = cfg.current_token()
+    if token and url.startswith(("http://", "https://")):
+        headers["Authorization"] = f"Bearer {token}"
     return urllib.request.Request(url, headers=headers)
 
 

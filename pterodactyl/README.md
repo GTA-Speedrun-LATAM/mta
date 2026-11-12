@@ -8,17 +8,39 @@ Archivo:
 egg-speedrun-latam.json
 ```
 
-El egg usa la imagen pública:
+El egg usa la imagen privada:
 
 ```text
-ghcr.io/ferecece/speedrunlatam:latest
+ghcr.io/gta-speedrun-latam/speedrunlatam:latest
 ```
 
 El instalador descarga el template desde:
 
 ```text
-https://github.com/ferecece/speedrunlatam/releases/latest/download/server-template.tar.gz
+https://github.com/GTA-Speedrun-LATAM/speedrunlatam/releases/latest/download/server-template.tar.gz
 ```
+
+## Credenciales en el homelab (repositorio privado)
+
+El repo es privado: el pull de la imagen y las descargas de assets del release
+necesitan el mismo PAT. Se configura una sola vez en el homelab, sin inputs en
+el panel:
+
+1. Crear `/etc/speedrunlatam/gh.env` con permisos `600`:
+
+   ```text
+   GITHUB_TOKEN=ghp_xxx   # PAT clasico: scopes `repo` + `read:packages`
+   GHCR_USER=ferecece
+   ```
+
+2. Correr `sudo pterodactyl/sl-cred-sync.sh`. Hace `docker login ghcr.io` en el
+   daemon (Wings puede pullear la imagen privada) y sincroniza el token a
+   `<volumen>/.deploy/github.token` de cada server con agente.
+
+El install del egg y el deploy agent leen `.deploy/github.token` del volumen;
+`.deploy/` sobrevive a los reinstalls porque esta excluido del rsync del
+template. Para rotar el token: editar `gh.env` y volver a correr el script; el
+agente relee el archivo en cada descarga, no hace falta reiniciar.
 
 El servidor necesita tres allocations:
 
@@ -39,7 +61,7 @@ solo hay que asignar la allocation.
 - `OWNER_EMAIL`: contacto del servidor. Opcional.
 - `HTTP_DOWNLOAD_URL`: URL pública de descargas. Debe apuntar al puerto de descargas.
 - `DEPLOY_AGENT`: `1` arranca el agente de actualización en caliente; `0` lo apaga. Default `1`.
-- `DEPLOY_ALLOWED_REPO`: repo del que se aceptan releases. Default `ferecece/speedrunlatam`.
+- `DEPLOY_ALLOWED_REPO`: repo del que se aceptan releases. Default `GTA-Speedrun-LATAM/speedrunlatam`. El install del egg usa esta variable como repo del template.
 - `DEPLOY_BACKUP_KEEP`: snapshots de DB/ghosts/autologin y backups de código a conservar. Default `3`.
 - `DEPLOY_MAX_ASSET_MB`: tamaño máximo del bundle de actualización. Default `160`.
 

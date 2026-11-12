@@ -2,7 +2,7 @@
 set -euo pipefail
 
 TARGET="${1:-/mnt/server}"
-REPO="${GITHUB_REPOSITORY:-ferecece/speedrunlatam}"
+REPO="${DEPLOY_ALLOWED_REPO:-${GITHUB_REPOSITORY:-GTA-Speedrun-LATAM/speedrunlatam}}"
 URL="${SERVER_TEMPLATE_URL:-https://github.com/${REPO}/releases/latest/download/server-template.tar.gz}"
 # Wings mounts a 100MB tmpfs on /tmp. That is enough for the compressed
 # template but not for the extracted server, so stage on the container's
@@ -17,6 +17,13 @@ echo "[install] template: $URL"
 echo "[install] target: $TARGET"
 
 CURL_ARGS=(-fL --retry 3 --retry-delay 2)
+# En el homelab el token vive en .deploy/github.token del volumen (lo escribe
+# sl-cred-sync.sh). El volumen persiste entre reinstalls, asi que el archivo
+# esta disponible incluso cuando no hay variable de entorno.
+if [ -z "${GITHUB_TOKEN:-}" ] && [ -n "${TARGET:-}" ] && [ -f "$TARGET/.deploy/github.token" ]; then
+    GITHUB_TOKEN="$(tr -d '[:space:]' < "$TARGET/.deploy/github.token")"
+    export GITHUB_TOKEN
+fi
 if [ -n "${GITHUB_TOKEN:-}" ]; then
     CURL_ARGS+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
 fi

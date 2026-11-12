@@ -10,7 +10,7 @@
   "description": "Servidor Speedrun LATAM. Motor: San Andreas Online.",
   "features": null,
   "docker_images": {
-    "ghcr.io/ferecece/speedrunlatam:latest": "ghcr.io/ferecece/speedrunlatam:latest"
+    "ghcr.io/gta-speedrun-latam/speedrunlatam:latest": "ghcr.io/gta-speedrun-latam/speedrunlatam:latest"
   },
   "file_denylist": [],
   "startup": "./mta-server64 --port {{SERVER_PORT}} --httpport 22007 -n",
@@ -23,7 +23,7 @@
   "scripts": {
     "installation": {
       "script": "#!/bin/bash\n/opt/install-server.sh /mnt/server",
-      "container": "ghcr.io/ferecece/speedrunlatam:latest",
+      "container": "ghcr.io/gta-speedrun-latam/speedrunlatam:latest",
       "entrypoint": "bash"
     }
   },
@@ -209,16 +209,6 @@
       "field_type": "text"
     },
     {
-      "name": "GitHub Token",
-      "description": "Opcional. Solo si el repositorio o el release son privados.",
-      "env_variable": "GITHUB_TOKEN",
-      "default_value": "",
-      "user_viewable": false,
-      "user_editable": true,
-      "rules": "nullable|string",
-      "field_type": "text"
-    },
-    {
       "name": "Deploy Agent",
       "description": "Activa el agente de actualización en caliente. 1 lo arranca en background; 0 lo desactiva. No hace nada hasta que GitHub Actions escribe un pedido en .deploy/request.json.",
       "env_variable": "DEPLOY_AGENT",
@@ -232,7 +222,7 @@
       "name": "Deploy Repository",
       "description": "Repositorio de GitHub del que se aceptan releases. El agente rechaza cualquier otro repo.",
       "env_variable": "DEPLOY_ALLOWED_REPO",
-      "default_value": "ferecece/speedrunlatam",
+      "default_value": "GTA-Speedrun-LATAM/speedrunlatam",
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:120",

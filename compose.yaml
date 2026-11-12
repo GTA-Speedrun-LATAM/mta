@@ -1,6 +1,6 @@
 services:
   server:
-    image: ghcr.io/ferecece/speedrunlatam:latest
+    image: ghcr.io/gta-speedrun-latam/speedrunlatam:latest
     build:
       context: ./docker
       dockerfile: Dockerfile
@@ -27,7 +27,7 @@ services:
       NEON_REGISTRY_ACCENT: ${NEON_REGISTRY_ACCENT:-}
       TZ: ${TZ:-America/Argentina/Buenos_Aires}
       DEPLOY_AGENT: ${DEPLOY_AGENT:-0}
-      DEPLOY_ALLOWED_REPO: ${DEPLOY_ALLOWED_REPO:-ferecece/speedrunlatam}
+      DEPLOY_ALLOWED_REPO: ${DEPLOY_ALLOWED_REPO:-GTA-Speedrun-LATAM/speedrunlatam}
       DEPLOY_BACKUP_KEEP: ${DEPLOY_BACKUP_KEEP:-3}
       DEPLOY_MAX_ASSET_MB: ${DEPLOY_MAX_ASSET_MB:-160}
       # Dev only: allow duplicate serials for local multi-client testing.
