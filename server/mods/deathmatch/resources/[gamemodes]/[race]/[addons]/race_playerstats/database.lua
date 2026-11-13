@@ -1,4 +1,3 @@
-
 dbSchemaPlayers = {
 	Name = "PlayerStats_Players",
 	Columns = {

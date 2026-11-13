@@ -1,4 +1,3 @@
-
 getPlayerKey = getPlayerName
 getPlayerFromKey = getPlayerFromName
 
@@ -105,4 +104,3 @@ addEventHandler("onResourceStart", resourceRoot, cacheResourceSettings)
 
 addEvent("onSettingChange")
 addEventHandler("onSettingChange", resourceRoot, cacheResourceSettings)
-
