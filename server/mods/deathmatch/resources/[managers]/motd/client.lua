@@ -32,18 +32,18 @@ function createEditGui()
 
 	editgui.window = guiCreateWindow(screenWidth/2 - width/2, screenHeight/2 - height/2,width,height,"Edit Motd/Rules", false )
 
-	-- New: Tab Panel
+	-- Tab Panel
 	editgui.tabPanel = guiCreateTabPanel(14,30,width - 14*2,height - 100,false,editgui.window)
 
-	-- New: MOTD Tab
+	-- MOTD Tab
 	editgui.motdTab = guiCreateTab("Changelog (MOTD)",editgui.tabPanel)
-    -- FIX: Memo size is now calculated based on the tab size, minus a small buffer for internal tab padding
+	-- Memo size is now calculated based on the tab size, minus a small buffer for internal tab padding
 	local editTabW, editTabH = guiGetSize(editgui.motdTab, false)
 	editgui.motdMemo = guiCreateMemo(0, 0, editTabW, editTabH, "Loading...", false, editgui.motdTab)
 
-	-- New: Rules Tab
+	-- Rules Tab
 	editgui.rulesTab = guiCreateTab("Rules",editgui.tabPanel)
-    -- FIX: Memo size is now calculated based on the tab size, minus a small buffer for internal tab padding
+	-- Memo size is now calculated based on the tab size, minus a small buffer for internal tab padding
 	local editTabW, editTabH = guiGetSize(editgui.rulesTab, false)
 	editgui.rulesMemo = guiCreateMemo(0, 0, editTabW, editTabH, "Loading...", false, editgui.rulesTab)
 
@@ -61,7 +61,7 @@ function createEditGui()
 	guiSetVisible(editgui.window,false)
 end
 
--- New: Function to track which tab is active for saving
+-- Function to track which tab is active for saving
 function onEditTabSwitched()
 	local selectedTab = guiGetSelectedTab(editgui.tabPanel)
 	if selectedTab == editgui.motdTab then
@@ -72,7 +72,7 @@ function onEditTabSwitched()
 	updateEditGuiTexts()
 end
 
--- New: Function to update the memo text and window title
+-- Function to update the memo text and window title
 function updateEditGuiTexts()
 	if editgui.window == nil then return end
 
@@ -188,7 +188,7 @@ function createGui()
 	local tabPanelY = 30 + imageHeightScaled
 
 	-- 3. Tab Panel Height: Calculated space between its start Y and the Close Button's Y, MINUS content padding.
-	--    We remove the extra buffer to avoid unnecessary subtraction. The memo size inside the tab will handle the rest.
+	--	We remove the extra buffer to avoid unnecessary subtraction. The memo size inside the tab will handle the rest.
 	local tabPanelHeight = closeButtonY - tabPanelY - paddingContentToButton
 
 	-- Tab Panel
@@ -196,14 +196,14 @@ function createGui()
 
 	-- Rules Tab (Default)
 	gui.rulesTab = guiCreateTab("Rules", gui.tabPanel)
-	-- **FIX:** Memo size MUST be calculated relative to the tab's internal usable area (W and H) to prevent cut-off.
+	-- Memo size MUST be calculated relative to the tab's internal usable area (W and H) to prevent cut-off.
 	local tabW, tabH = guiGetSize(gui.rulesTab, false)
 	gui.rulesMemo = guiCreateMemo(0, 0, tabW, tabH, rulesText, false, gui.rulesTab)
 	guiMemoSetReadOnly(gui.rulesMemo, true)
 
 	-- Changelog Tab
 	gui.motdTab = guiCreateTab("Changelog (MOTD)", gui.tabPanel)
-	-- **FIX:** Memo size MUST be calculated relative to the tab's internal usable area (W and H) to prevent cut-off.
+	-- Memo size MUST be calculated relative to the tab's internal usable area (W and H) to prevent cut-off.
 	local tabW, tabH = guiGetSize(gui.motdTab, false)
 	gui.motdMemo = guiCreateMemo(0, 0, tabW, tabH, motdText, false, gui.motdTab)
 	guiMemoSetReadOnly(gui.motdMemo, true)
@@ -220,10 +220,12 @@ function createGui()
 	local labelY = checkboxY + 4 * scale
 
 	local checked = getSettings()
-	gui.checkbox = guiCreateCheckBox(margin + 6*scale, checkboxY, 240 * scale, checkboxHeight,"Don't show again until text changes",checked,false,gui.window)
+	gui.checkbox = guiCreateCheckBox(margin, checkboxY, 240 * scale, checkboxHeight,"Don't show again until text changes",checked,false,gui.window)
 	addEventHandler("onClientGUIClick",gui.checkbox,toggleCheckbox,false)
 
-	gui.label = guiCreateLabel(w - 160*scale, labelY, 200 * scale, checkboxHeight,"Last changed",false,gui.window)
+	local labelX = margin + (240 + 10) * scale
+	gui.label = guiCreateLabel(labelX, labelY, w - labelX - margin, checkboxHeight,"Last changed",false,gui.window)
+	guiLabelSetHorizontalAlign(gui.label, "right", false)
 
 	-- Initial label update (will default to the Rules tab's timestamp)
 	updateGuiLabel()
@@ -231,7 +233,7 @@ function createGui()
 	guiSetVisible(gui.window,false)
 end
 
--- New: Function to update the label based on the active tab
+-- Function to update the label based on the active tab
 function updateGuiLabel()
 	if gui.window == nil then return end
 
@@ -247,7 +249,7 @@ function updateGuiLabel()
 	guiSetText(gui.label, labelText)
 end
 
--- New: Handler for when the user switches tabs in the main window
+-- Handler for when the user switches tabs in the main window
 function onGuiTabSwitched()
 	updateGuiLabel()
 end
@@ -301,8 +303,9 @@ end
 addCommandHandler("motd",openGui)
 
 
--- FIX: Added /editmotd command handler
-addCommandHandler("editmotd",function() sendMessageToServer("edit") end)
+addCommandHandler("editmotd",function()
+	sendMessageToServer("edit")
+end)
 
 
 --[[
@@ -375,7 +378,7 @@ end
 -- ]]
 function updateLastViewedMotdVersion(motdVer, rulesVer)
 	settings:setAttribute(serverNode,"lastViewedMotdVersion",motdVer)
-	settings:setAttribute(serverNode,"lastViewedRulesVersion",rulesVer) -- New: Track rules version
+	settings:setAttribute(serverNode,"lastViewedRulesVersion",rulesVer) -- Track rules version
 end
 
 -- ## on start of resource
