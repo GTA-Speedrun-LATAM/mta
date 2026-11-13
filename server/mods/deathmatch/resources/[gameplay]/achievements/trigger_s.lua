@@ -1042,12 +1042,40 @@ addEventHandler("onPlayerWasted", root, function(_, killer, deathType)
 end )
 
 -- Maps handler
+local function getMapRaceType(map)
+	local raceType = getResourceInfo(map, "racetype")
+	if raceType and raceType ~= "" then
+		return raceType
+	end
+
+	raceType = get(getResourceName(map) .. ".racetype")
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("&quot;", '"')
+	local decoded = fromJSON(raceType)
+	if type(decoded) == "table" then
+		raceType = decoded[1]
+	elseif type(decoded) == "string" then
+		raceType = decoded
+	else
+		raceType = raceType:gsub("^%s*%[%s*", ""):gsub("%s*%]%s*$", "")
+	end
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("^%s+", ""):gsub("%s+$", "")
+	return raceType ~= "" and raceType or nil
+end
+
 addEventHandler("onMapStarting", root, function(mapInfo)
 	g_MapAuthor = mapInfo.author or nil
 	local currentMap = call(getResourceFromName("mapmanager"), "getRunningGamemodeMap")
 	if currentMap then
 		g_currentMap = getResourceName(currentMap)
-		g_currentMap_Type = getResourceInfo(currentMap, "racetype") or "god knows what"
+		g_currentMap_Type = getMapRaceType(currentMap) or "Unknown Race Type"
 	end
 
 	finishTimes = {} -- Photo Finish reset
@@ -1115,21 +1143,23 @@ addEventHandler("onRaceStateChanging", root, function(newState, oldState)
 	end
 end )
 
--- Achievement trigger for "First!", "Double Time", "Wise Man" and also derby support
 addEventHandler("onElementDataChange", root, function(theKey, oldValue, newValue)
-
 	if getElementType(source) ~= "player" then
 		return
 	end
 
+	-- First!
 	if theKey == "ach_topTime1" and newValue > (oldValue or 0) then
 		triggerAchievement(source, "general4")
 
+		-- Double Time
 		if newValue >= 2 then
 			triggerAchievement(source, "general6")
 		end
+	end
 
-		-- Stunting/skill maps for Taurus
+	-- Taurus
+	if theKey == "ach_topTime3" and newValue > (oldValue or 0) then
 		if g_currentMap == "10000PercentDifficult"
 		or g_currentMap == "AerodromeAgility"
 		or g_currentMap == "AnnoyingCraneOfAbsoluteDoom"

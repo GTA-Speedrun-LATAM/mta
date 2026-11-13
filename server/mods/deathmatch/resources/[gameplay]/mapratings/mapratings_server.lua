@@ -1,5 +1,11 @@
 local g_MapResName
 
+local function formatRating(rating)
+	local formatted = string.format("%.2f", tonumber(rating))
+	formatted = formatted:gsub("0+$", ""):gsub("%.$", "")
+	return formatted
+end
+
 addEventHandler('onGamemodeMapStart', root,
 	function(mapres)
 		g_MapResName = getResourceName(mapres)
@@ -8,7 +14,7 @@ addEventHandler('onGamemodeMapStart', root,
 			local playername = getPlayerName(thePlayer)
 			local sql = executeSQLQuery("SELECT rating FROM mapratings WHERE mapname=? AND playername=?", g_MapResName, playername)
 			if #sql > 0 then -- check to see if the player has rated
-				outputChatBox("You've rated this map " .. getRatingColorAsHex(sql[1].rating) .. sql[1].rating .. "/10#E1AA5A.",thePlayer,225, 170, 90, true)
+				outputChatBox("You've rated this map " .. getRatingColorAsHex(sql[1].rating) .. formatRating(sql[1].rating) .. "/10#E1AA5A.",thePlayer,225, 170, 90, true)
 			else
 				outputChatBox("You've not yet rated this map, use /rate to rate!",thePlayer,225, 170, 90, true)
 			end
@@ -60,18 +66,46 @@ function updateMapRating(player, mapresname, rating)
 		-- outputDebugString("mapratings: update mapratings "..playername.." "..rating.." "..tostring(success))
 		if not success then return end
 		if sql[1].rating == rating then
-			outputChatBox("You already rated this map "..getRatingColorAsHex(rating)..rating.."/10#FF0000.", player, 255, 0, 0, true)
+			outputChatBox("You already rated this map "..getRatingColorAsHex(rating)..formatRating(rating).."/10#FF0000.", player, 255, 0, 0, true)
 		else
-			outputChatBox("Changed rating from "..getRatingColorAsHex(sql[1].rating)..sql[1].rating.."/10 #E1AA5Ato "..getRatingColorAsHex(rating)..rating.."/10#E1AA5A.", player, 225, 170, 90, true)
+			outputChatBox("Changed rating from "..getRatingColorAsHex(sql[1].rating)..formatRating(sql[1].rating).."/10 #E1AA5Ato "..getRatingColorAsHex(rating)..formatRating(rating).."/10#E1AA5A.", player, 225, 170, 90, true)
 		end
 	else
 		local success = executeSQLQuery("INSERT INTO mapratings VALUES (?,?,?)", mapresname, playername, rating)
 		-- outputDebugString("mapratings: insert mapratings "..playername.." "..rating.." "..tostring(success))
 		if not success then return end
-		outputChatBox("Rated '"..(getResourceInfo(getResourceFromName(mapresname), "name") or mapresname).."' "..getRatingColorAsHex(rating)..rating.."/10#E1AA5A.", player, 225, 170, 90, true)
+		outputChatBox("Rated '"..(getResourceInfo(getResourceFromName(mapresname), "name") or mapresname).."' "..getRatingColorAsHex(rating)..formatRating(rating).."/10#E1AA5A.", player, 225, 170, 90, true)
 		triggerEvent("onPlayerRateMap", player, mapresname, rating, getMapRating(mapresname))
 	end
 	triggerEvent("onMapRatingChange", player, getMapRating(mapresname), rating)
+end
+
+local function getMapRaceType(map)
+	local raceType = getResourceInfo(map, "racetype")
+	if raceType and raceType ~= "" then
+		return raceType
+	end
+
+	raceType = get(getResourceName(map) .. ".racetype")
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("&quot;", '"')
+	local decoded = fromJSON(raceType)
+	if type(decoded) == "table" then
+		raceType = decoded[1]
+	elseif type(decoded) == "string" then
+		raceType = decoded
+	else
+		raceType = raceType:gsub("^%s*%[%s*", ""):gsub("%s*%]%s*$", "")
+	end
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("^%s+", ""):gsub("%s+$", "")
+	return raceType ~= "" and raceType or nil
 end
 
 addEvent('onPollStarting')
@@ -80,31 +114,15 @@ addEventHandler('onPollStarting', root,
 		for index, item in ipairs(poll) do
 			local mapname = item[1]
 			local map = item[4]
-			local filename = getResourceName(map)
 
 			if map then
+				local filename = getResourceName(map)
 				-- Get the average rating
 				local rating = getMapRating(getResourceName(map))
 				rating = rating and rating.average or "N/A"
 
 				-- Get the race type to add as a tag. eg: [R], [DD], [MG], [SR], [TW]
-				local racetype = getResourceInfo(map, "racetype")
-				if (not racetype) then
-					racetype = "???"
-					local meta = xmlLoadFile(":"..filename.."/meta.xml")
-					local settingsNode = xmlFindChild(meta, "settings", 0)
-					if (settingsNode) then
-						local settings = xmlNodeGetChildren(settingsNode)
-						for _, setting in ipairs(settings) do
-							local attribute = xmlNodeGetAttribute(setting, "name")
-							if (attribute == "#racetype") then
-								racetype = xmlNodeGetAttribute(setting, "value")
-								break
-							end
-						end
-					end
-				xmlUnloadFile(meta)
-				end
+				local racetype = getMapRaceType(map) or "???"
 
 				-- Get play count
 				local playCount = getMapTimesPlayed(filename)

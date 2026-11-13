@@ -3,6 +3,34 @@ g_raceGamemode = getResourceRootElement(getResourceFromName("race"))
 g_mapManager = getResourceFromName("mapmanager")
 g_mapResource = nil
 
+local function getMapRaceType(mapResource)
+	local raceType = getResourceInfo(mapResource, "racetype")
+	if raceType and raceType ~= "" then
+		return raceType
+	end
+
+	raceType = get(getResourceName(mapResource) .. ".racetype")
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("&quot;", '"')
+	local decoded = fromJSON(raceType)
+	if type(decoded) == "table" then
+		raceType = decoded[1]
+	elseif type(decoded) == "string" then
+		raceType = decoded
+	else
+		raceType = raceType:gsub("^%s*%[%s*", ""):gsub("%s*%]%s*$", "")
+	end
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("^%s+", ""):gsub("%s+$", "")
+	return raceType ~= "" and raceType or nil
+end
+
 function mapInfoChanged(theKey, oldValue, newValue)
 	if (theKey ~= "info") then return end
 	if not newValue or type(newValue) ~= "table" or not newValue.mapInfo then return end
@@ -35,7 +63,7 @@ function mapInfoChanged(theKey, oldValue, newValue)
 
 	local racetype = "???"
 	if resourceName and resourceName ~= "<none>" then
-		racetype = getResourceInfo(g_mapResource, "racetype")
+		racetype = getMapRaceType(g_mapResource) or "???"
 	end
 
 	local mapInfo = newValue.mapInfo or {}
@@ -101,7 +129,7 @@ addEventHandler("onResourceStart", resourceRoot,
 					respath = mapPath,
 					name = getResourceInfo(mapResource, "name"),
 					author = getResourceInfo(mapResource, "author"),
-					racetype = getResourceInfo(mapResource, "racetype") or getString(mapFile .. ".racetype") or "???",
+					racetype = getMapRaceType(mapResource) or "???",
 					description = getResourceInfo(mapResource, "description"),
 
 					numSpawnpoints = mapInfo.numSpawnpoints or 0,
