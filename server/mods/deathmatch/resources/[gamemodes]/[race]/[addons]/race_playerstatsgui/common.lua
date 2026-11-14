@@ -119,7 +119,9 @@ Convert = {
 		local seconds = totalSeconds % 60
 
 		local value = ""
-		if days > 0 then value = string.format("%ud, ", days) end
+		if days > 0 then
+			value = string.format("%ud, ", days)
+		end
 		value = value .. string.format("%uh%02um", hours, minutes)
 		return value
 	end,

@@ -1,4 +1,3 @@
-
 local thisResource = getThisResource()
 thisResourceName = getResourceName(thisResource)
 thisResourceFriendlyName = getResourceInfo(thisResource, "name") or thisResourceName
@@ -351,13 +350,15 @@ function table.find(t, o)
 end
 
 function table.insertUnique(t,val)
-    if not table.find(t, val) then
-        table.insert(t,val)
-    end
+	if not table.find(t, val) then
+		table.insert(t,val)
+	end
 end
 
 function Set(...)
-  local set = {}
-  for _, l in ipairs(arg) do set[l] = true end
-  return set
+	local set = {}
+	for _, l in ipairs(arg) do
+		set[l] = true
+	end
+	return set
 end

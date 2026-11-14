@@ -16,6 +16,34 @@ local vote = {
 local votePenaltyData = {}
 local activeMapVoteStarterSerial = nil
 
+local function getMapRaceType(map)
+	local raceType = getResourceInfo(map, "racetype")
+	if raceType and raceType ~= "" then
+		return raceType
+	end
+
+	raceType = get(getResourceName(map) .. ".racetype")
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("&quot;", '"')
+	local decoded = fromJSON(raceType)
+	if type(decoded) == "table" then
+		raceType = decoded[1]
+	elseif type(decoded) == "string" then
+		raceType = decoded
+	else
+		raceType = raceType:gsub("^%s*%[%s*", ""):gsub("%s*%]%s*$", "")
+	end
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("^%s+", ""):gsub("%s+$", "")
+	return raceType ~= "" and raceType or nil
+end
+
 local function getDynamicMapLockTime(playerSerial)
 	local MAX_PLAYERS = 128
 	local MAX_LOCK_TIME = 1800
@@ -838,7 +866,7 @@ function voteBetweenGamemodeCompatibleMaps(gamemode)
 			local filename = getResourceName(map)
 
 			-- Racetype tag ([R], [SR], [DD], [MG], [TW] or [F] )
-			local racetype = getResourceInfo(map, "racetype") or "???"
+			local racetype = getMapRaceType(map) or "???"
 
 			-- Rating
 			local ratingData = exports.mapratings:getMapRatingForPoll(filename)

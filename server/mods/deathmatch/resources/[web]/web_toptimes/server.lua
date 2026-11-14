@@ -1,9 +1,37 @@
+local function getMapRaceType(map)
+	local raceType = getResourceInfo(map, "racetype")
+	if raceType and raceType ~= "" then
+		return raceType
+	end
+
+	raceType = get(getResourceName(map) .. ".racetype")
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("&quot;", '"')
+	local decoded = fromJSON(raceType)
+	if type(decoded) == "table" then
+		raceType = decoded[1]
+	elseif type(decoded) == "string" then
+		raceType = decoded
+	else
+		raceType = raceType:gsub("^%s*%[%s*", ""):gsub("%s*%]%s*$", "")
+	end
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("^%s+", ""):gsub("%s+$", "")
+	return raceType ~= "" and raceType or nil
+end
+
 function getMapToptimesInfo(mapName)
 	local mapResource = getResourceFromActualName(mapName)
 	local raceType = ""
 	local mapAuthor = ""
 	if (mapResource) then
-		raceType = getResourceInfo(mapResource, "racetype") or "???"
+		raceType = getMapRaceType(mapResource) or "???"
 		mapAuthor = getResourceInfo(mapResource, "author") or "Unknown"
 	end
 
@@ -42,7 +70,7 @@ function getAllToptimesInfo()
 	local map_list = {}
 	for _, map in ipairs(maps_resources) do
 		local mapName = getResourceInfo(map, "name") or getResourceName(map)
-		local raceType = getResourceInfo(maps_resources[1], "racetype") or "???"
+		local raceType = getMapRaceType(map) or "???"
 		if (raceType == "R" or raceType == "SR" or raceType == "???" or tableContains(maps_table, mapName)) then
 			map_list[#map_list+1] = mapName
 		end

@@ -161,10 +161,10 @@ function Countdown:destroy()
 		if self.singleitem		then textDestroyTextItem(self.singleitem)		self.singleitem		= nil end
 	end
 	Countdown.instances[self.id] = nil
-	if self.timer then
+	if self.timer and isTimer(self.timer) then
 		killTimer(self.timer)
-		self.timer = nil
 	end
+	self.timer = nil
 	self.id = nil
 end
 

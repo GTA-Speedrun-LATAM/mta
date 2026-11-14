@@ -207,11 +207,22 @@ function hideTravelingScreen()
 	hideGUIComponents("travelImage", "travelTextHeader", "travelTextName", "travelTextAuthor", "travelTextConfigs", "travelTextFacts", "travelTextDescription")
 end
 
+local function getMapFolderPath()
+	local resourceName = g_MapInfo.resname
+	local resourcePath = g_MapInfo.respath
+
+	if resourceName and (not resourcePath or resourcePath == "" or resourcePath == "<none>") then
+		return resourceName
+	end
+
+	return (resourcePath and resourceName) and (resourcePath .. "/" .. resourceName) or "<none>"
+end
+
 function updateBottomLeftInformation()
 	local typeTag = "[" .. (g_MapInfo.racetype or "???") .. "] "
 	g_dxGUI.cornerContentMap:text(typeTag .. (g_MapInfo.name or "<none>"))
 	if g_Options.mapfolder == "fullpath" then
-		g_dxGUI.cornerContentFolderPath:text((g_MapInfo.respath and g_MapInfo.resname) and (g_MapInfo.respath .. "/" .. g_MapInfo.resname) or "<none>")
+		g_dxGUI.cornerContentFolderPath:text(getMapFolderPath())
 	else
 		g_dxGUI.cornerContentFolderName:text(g_MapInfo.resname or "<none>")
 	end
@@ -220,7 +231,7 @@ function updateBottomLeftInformation()
 	g_dxGUI.bigInfoContentMap:text(g_MapInfo.name or "<none>")
 	g_dxGUI.bigInfoContentAuthor:text(g_MapInfo.author or "<none>")
 	if g_Options.mapfolder == "fullpath" then
-		g_dxGUI.bigInfoContentFolderPath:text((g_MapInfo.respath and g_MapInfo.resname) and (g_MapInfo.respath .. "/" .. g_MapInfo.resname) or "<none>")
+		g_dxGUI.bigInfoContentFolderPath:text(getMapFolderPath())
 	else
 		g_dxGUI.bigInfoContentFolderName:text(g_MapInfo.resname or "<none>")
 	end

@@ -1,4 +1,3 @@
-
 -- This sucks
 StatMergeExclude = Set(
 	Stat.LAST_SEEN,

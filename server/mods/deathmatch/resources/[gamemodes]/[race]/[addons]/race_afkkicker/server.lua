@@ -57,7 +57,6 @@ function afkCheck()
 	local AFK_TRIGGER_TIME = currentAfkTimer
 	local now = getTickCount()
 	for _, player in ipairs(getElementsByType("player")) do
-		local idleTime = getPlayerIdleTime(player) / 1000
 		local veh = getPedOccupiedVehicle(player)
 		local cameraState = cameraTargetStates[player]
 		local cameraStateIsCurrent = cameraState and now - cameraState.updatedAt <= 5000
@@ -80,29 +79,36 @@ function afkCheck()
 		if not isEligible then
 			setAfkWarning(player, false)
 			if not tracker then
-				tracker = { baseline = idleTime, eligibleSince = now }
+				tracker = { eligibleSince = now }
 				idleTrackers[player] = tracker
 			end
 			tracker.eligible = false
-			tracker.lastIdleTime = idleTime
 		else
 			if not tracker then
-				tracker = { baseline = idleTime, eligibleSince = now }
+				tracker = { eligibleSince = now }
 				idleTrackers[player] = tracker
 			elseif not tracker.eligible then
 				-- Do not count time spent frozen, loading, or in a cutscene toward AFK.
-				tracker.baseline = idleTime
 				tracker.eligibleSince = now
-			elseif idleTime < tracker.lastIdleTime then
-				tracker.baseline = 0
 			end
 			tracker.eligible = true
-			tracker.lastIdleTime = idleTime
+
+			local activityElement = isElement(veh) and veh or player
+			local x, y, z = getElementPosition(activityElement)
+			local state = tracker.movementState
+			if not state or state.element ~= activityElement then
+				tracker.movementState = { element = activityElement, x = x, y = y, z = z }
+			else
+				local dx, dy, dz = x - state.x, y - state.y, z - state.z
+				local vx, vy, vz = getElementVelocity(activityElement)
+				if dx * dx + dy * dy + dz * dz >= 0.25 or vx * vx + vy * vy + vz * vz >= 0.0004 then
+					activityTicks[player] = now
+				end
+				state.x, state.y, state.z = x, y, z
+			end
 
 			local activityTime = math.max(activityTicks[player] or tracker.eligibleSince, tracker.eligibleSince)
-			local timeSinceActivity = math.max(now - activityTime, 0) / 1000
-			local gameIdleTime = math.max(idleTime - tracker.baseline, 0)
-			local eligibleIdleTime = math.max(timeSinceActivity, gameIdleTime)
+			local eligibleIdleTime = math.max(now - activityTime, 0) / 1000
 			setAfkWarning(player, eligibleIdleTime >= AFK_TRIGGER_TIME - 5)
 
 			if eligibleIdleTime >= AFK_TRIGGER_TIME then

@@ -1,3 +1,31 @@
+local function getMapRaceType(map)
+	local raceType = getResourceInfo(map, "racetype")
+	if raceType and raceType ~= "" then
+		return raceType
+	end
+
+	raceType = get(getResourceName(map) .. ".racetype")
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("&quot;", '"')
+	local decoded = fromJSON(raceType)
+	if type(decoded) == "table" then
+		raceType = decoded[1]
+	elseif type(decoded) == "string" then
+		raceType = decoded
+	else
+		raceType = raceType:gsub("^%s*%[%s*", ""):gsub("%s*%]%s*$", "")
+	end
+	if type(raceType) ~= "string" then
+		return nil
+	end
+
+	raceType = raceType:gsub("^%s+", ""):gsub("%s+$", "")
+	return raceType ~= "" and raceType or nil
+end
+
 -- Starts a next map vote with selected map
 addEvent("mapsearcher_votemap", true)
 addEventHandler("mapsearcher_votemap", root, function(resname)
@@ -33,7 +61,7 @@ addEventHandler("mapsearcher_getmaps", root, function()
 				table.insert(tableOut, {
 					name = getResourceInfo(map, "name") or getResourceName(map),
 					resname = getResourceName(map),
-					racetype = getResourceInfo(map, "racetype") or "???",
+					racetype = getMapRaceType(map) or "???",
 					author = getResourceInfo(map, "author") or "Unknown",
 					rating = rate,
 					lastplayed = tryExportedFunctionCall("mapratings", "getMapLastTimePlayed", getResourceName(map)) or "Unknown",

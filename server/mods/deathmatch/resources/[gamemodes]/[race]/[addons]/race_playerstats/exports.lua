@@ -1,4 +1,3 @@
-
 local c_MaxStatValue = 1000
 
 ---

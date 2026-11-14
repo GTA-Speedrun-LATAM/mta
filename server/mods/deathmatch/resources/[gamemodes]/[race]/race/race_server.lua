@@ -350,6 +350,12 @@ function loadMap(res)
 			iprint(string.format("[Race] Dropping invalid spawnpoint (ID: %s) due to missing or corrupt position data.", tostring(sp.id or "unknown")))
 		end
 	end
+	if g_MapOptions.shufflespawns then
+		for i = #g_Spawnpoints, 2, -1 do
+			local j = math.random(i)
+			g_Spawnpoints[i], g_Spawnpoints[j] = g_Spawnpoints[j], g_Spawnpoints[i]
+		end
+	end
 	g_MapInfo.numSpawnpoints = #g_Spawnpoints
 	-- iprint("[Race] Spawnpoints count: " .. g_MapInfo.numSpawnpoints)
 

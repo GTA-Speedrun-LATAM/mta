@@ -1,4 +1,3 @@
-
 local vehicle = nil
 
 g_Odometer = {
@@ -82,7 +81,7 @@ function SyncStats()
 
 	local nonZero = false
 	local i
-	for i = 1,5 do
+	for i = 1, #g_Odometer.Distance do
 		if g_Odometer.Distance[i] > g_Odometer.MovementThreshold then nonZero = true end
 		playerStats[Stat[i]] = math.floor(g_Odometer.Distance[i]) -- / 1000
 		g_Odometer.Distance[i] = 0
@@ -106,7 +105,7 @@ function RecordDistance()
 	local delta = getDistanceBetweenPoints3D(x, y, z, g_Odometer.Position[1], g_Odometer.Position[2], g_Odometer.Position[3])
 	if delta > 30000 then
 		-- Warning: delta is too damn high!
-		for i = 1,5 do
+		for i = 1, #g_Odometer.Distance do
 			g_Odometer.Distance[i] = 0
 		end
 		return
@@ -124,8 +123,11 @@ function RecordDistance()
 end
 
 
+local isRecording = false
+
 local function startRecording(softFade)
-	if softFade then return end
+	if softFade or isRecording then return end
+	isRecording = true
 	g_NextStatUpdate = getTickCount() + g_SyncPeriod
 	addEventHandler("onClientRender", root, RecordDistance)
 end
@@ -133,7 +135,8 @@ addEvent("onClientScreenFadedIn", true)
 addEventHandler("onClientScreenFadedIn", root, startRecording)
 
 local function stopRecording (softFade)
-	if softFade then return end
+	if softFade or not isRecording then return end
+	isRecording = false
 	removeEventHandler("onClientRender", root, RecordDistance)
 end
 addEvent("onClientScreenFadedOut", true)
@@ -150,4 +153,3 @@ addEvent("onClientListPlayers", true)
 function AddStatColumn(statKey, description, category, formatFunction)
 	outputDebugString("The function AddStatColumn is deprecated. Use the onClientAddStatColumn event instead.")
 end
-
