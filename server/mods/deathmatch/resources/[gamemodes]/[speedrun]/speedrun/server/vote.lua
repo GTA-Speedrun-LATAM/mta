@@ -1,7 +1,9 @@
 -- Votacion de la proxima mision tras los resultados, y al llegar desde race (Vote.startOnStart).
 -- Las opciones llaman eventos locales (addEvent sin remoto) que dispara votemanager.
 -- Las misiones de prueba (meta.xml <info speedrun_test="true"/> o def.test = true) no se ofrecen
--- ni se eligen solas: solo se cargan a mano (/changemode speedrun <mapa>, /srtest).
+-- ni se eligen solas. Ademas, mapmanager excluye de sus listas los mapas con
+-- mapmanager_test="true" (sr-dummy), asi que tampoco llegan a compatibleMissions.
+-- sr-dummy esta deshabilitada del todo (sin gamemodes): no se carga ni a mano.
 -- Nunca se detiene una votacion ajena (p. ej. un votekick): si hay una abierta se reintenta.
 Vote = {}
 

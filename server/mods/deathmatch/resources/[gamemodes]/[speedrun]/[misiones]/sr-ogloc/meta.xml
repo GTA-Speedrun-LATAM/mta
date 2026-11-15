@@ -1,5 +1,5 @@
 <meta>
-    <info author="MTA Neon" name="OG Loc" description="Speedrun de la mision OG Loc (SMOKE1)" version="0.1.0" type="map" gamemodes="speedrun" speedrun_test="true" />
+    <info author="MTA Neon" name="OG Loc" description="Speedrun de la mision OG Loc (SMOKE1)" version="0.1.0" type="map" gamemodes="speedrun" />
     <oop>true</oop>
 
     <script src="shared.lua" type="shared" />

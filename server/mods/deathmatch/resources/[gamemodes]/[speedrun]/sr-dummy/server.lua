@@ -1,4 +1,8 @@
 -- sr-dummy: mision de prueba del gamemode speedrun.
+-- Deshabilitada: sin gamemodes="speedrun" y con mapmanager_test="true", mapmanager no la
+-- elige, no aparece en votemanager y ningun comando la puede cargar. El guard de register()
+-- evita que un `start sr-dummy` la deje disponible para /srtest.
+-- Para volver a probarla: reactivar gamemodes="speedrun" y quitar mapmanager_test en meta.xml.
 -- Objetivo: caminar desde el inicio hasta el marcador. La muerte la maneja la base.
 
 local START = { x = 2495.0, y = -1680.0, z = 13.5, rot = 0 }
@@ -8,8 +12,8 @@ local GOAL_RADIUS = 3.0
 local DEF = {
     id = "dummy",
     title = "Prueba: caminar al punto",
-    -- Mision de prueba: no entra en votaciones ni en elecciones al azar. Se carga a mano con
-    -- /changemode speedrun sr-dummy (y /srtest). Lo mismo dice speedrun_test en meta.xml.
+    -- Mision de prueba: no entra en votaciones ni en elecciones al azar. Ya no se carga a mano:
+    -- esta deshabilitada por meta.xml (sin gamemodes y con mapmanager_test).
     test = true,
     -- timeLimitMs / extraAfterFirstMs omitidos: se usan los valores por defecto de la base
     populationStage = "postCleaningTheHood", -- poblacion de peatones de esa etapa (Task 7)
@@ -79,6 +83,11 @@ addEventHandler("onPlayerQuit", root, function()
 end)
 
 local function register()
+    -- Deshabilitada: no registrar ni siquiera si alguien corre `start sr-dummy`.
+    if getResourceInfo(getThisResource(), "mapmanager_test") == "true" then
+        outputServerLog("sr-dummy: deshabilitada (mapmanager_test)")
+        return
+    end
     local base = getResourceFromName("speedrun")
     if base and getResourceState(base) == "running" then
         call(base, "registerMission", DEF)

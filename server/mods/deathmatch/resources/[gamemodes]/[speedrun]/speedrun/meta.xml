@@ -8,7 +8,10 @@
     <script src="logic/round_logic.lua" type="shared" />
     <script src="logic/results.lua" type="shared" />
     <script src="logic/ambient_logic.lua" type="shared" />
+    <script src="logic/parked_logic.lua" type="shared" />
+    <script src="logic/mission_env.lua" type="shared" />
     <script src="shared/population_stages.lua" type="shared" />
+    <script src="shared/parked_vehicles.lua" type="shared" />
     <script src="shared/driveby.lua" type="shared" />
     <script src="logic/wanted_rules.lua" type="shared" />
 
@@ -18,6 +21,8 @@
     <script src="server/driveby.lua" type="server" />
     <script src="server/instances.lua" type="server" />
     <script src="server/ambient.lua" type="server" />
+    <script src="server/parked.lua" type="server" />
+    <script src="server/environment.lua" type="server" />
     <script src="server/wanted.lua" type="server" />
     <script src="server/records.lua" type="server" />
     <script src="server/vote.lua" type="server" />

@@ -133,6 +133,13 @@ function getMaps()
 	return mapList
 end
 
+-- Mapa marcado como test: queda fuera de las listas automaticas (mapmanager y, por lo tanto,
+-- votemanager). La compatibilidad estricta no cambia: /changemode puede seguir cargandolo si
+-- ademas conserva gamemodes.
+function isMapManagerTest(map)
+	return isMap(map) and getResourceInfo(map, "mapmanager_test") == "true"
+end
+
 function getMapsCompatibleWithGamemode(gamemode)
 	local compatibleMaps
 
@@ -141,7 +148,8 @@ function getMapsCompatibleWithGamemode(gamemode)
 
 		compatibleMaps = {}
 		for i,theResource in ipairs(resourceList) do
-			if isMap(theResource) and #getGamemodesCompatibleWithMap(theResource) == 0 then
+			if isMap(theResource) and #getGamemodesCompatibleWithMap(theResource) == 0
+				and not isMapManagerTest(theResource) then
 				table.insert(compatibleMaps, theResource)
 			end
 		end
@@ -150,7 +158,8 @@ function getMapsCompatibleWithGamemode(gamemode)
 
 		compatibleMaps = {}
 		for i,theResource in ipairs(resourceList) do
-			if isMap(theResource) and isMapCompatibleWithGamemode(theResource, gamemode) then
+			if isMap(theResource) and isMapCompatibleWithGamemode(theResource, gamemode)
+				and not isMapManagerTest(theResource) then
 				table.insert(compatibleMaps, theResource)
 			end
 		end

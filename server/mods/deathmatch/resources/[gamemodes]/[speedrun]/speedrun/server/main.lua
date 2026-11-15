@@ -103,6 +103,7 @@ local function spawnInLobby(player)
     -- Ni los stats ni las armas de la mision pasan al lobby (defaultstats esta detenido).
     takeAllWeapons(player)
     PlayerState.applyBaseline(player)
+    PlayerState.applyDefaultClothes(player)
     setElementHealth(player, 100)
     setFrozen(player, false)
     setCameraTarget(player, player)
@@ -358,6 +359,8 @@ local function endRound(reason, stopping)
     else
         releaseSpectators()
     end
+    -- Devolver el horario/clima que habia antes de la ronda (lobby, proxima ronda).
+    MissionEnv.restore(roundInfo.envBefore)
     round, roundInfo = nil, nil
 
     local function logCleanup(skipInUse)
@@ -498,9 +501,12 @@ local function startRound(players, missionResource, def, isTest)
     cancelLoading()
     cancelVote()
     awaitingMap = nil
+    -- Horario/clima inicial de la mision (def.time/def.weather): se aplica antes de
+    -- crear las copias para que la intro ya arranque con ese entorno.
+    local envBefore = MissionEnv.apply(def)
     round = RoundLogic.new({ timeLimitMs = def.timeLimitMs, extraAfterFirstMs = def.extraAfterFirstMs })
     roundInfo = { resource = missionResource, def = def, order = {}, names = {}, ended = false, accounts = {}, countries = {},
-                  test = isTest and true or false }
+                  test = isTest and true or false, envBefore = envBefore }
     Instances.setMission(missionResource, def)
     -- Los stats de cada copia son la base de partida nueva + los de la mision (player_state.lua).
     local overrides = 0
@@ -523,6 +529,7 @@ local function startRound(players, missionResource, def, isTest)
     end
 
     if #roundInfo.order == 0 then
+        MissionEnv.restore(roundInfo.envBefore)
         round, roundInfo = nil, nil
         srLog("round", "waiting", "reason=no_players")
         return false

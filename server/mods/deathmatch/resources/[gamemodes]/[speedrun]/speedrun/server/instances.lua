@@ -106,6 +106,8 @@ local function createFor(player, dim)
     srLog("start", getPlayerName(player), "dim=" .. dim, "mission=" .. tostring(def.id), "token=" .. token)
     -- Ambiente propio de la copia (server/ambient.lua): poblacion de la etapa, trafico y peatones.
     Ambient.startCopy(player, dim, def.populationStage)
+    -- Vehiculos estacionados del mundo original (server/parked.lua): botes de SF, etc.
+    Parked.startCopy(player, dim, def.parkedSet)
     -- Wanted/policia dimension-aware (server/wanted.lua): habilitar en la copia.
     if type(setNativeWantedEnabled) == "function" then setNativeWantedEnabled(player, true) end
     return true
@@ -125,6 +127,7 @@ function Instances.restartInstance(player)
     local inst = instances[player]
     if not inst then return Instances.startInstance(player) end
     Ambient.stopCopy(player)
+    Parked.stopCopy(player)
     callMission("srDestroyInstance", player, inst.token)
     instances[player] = nil
     return createFor(player, inst.dim)
@@ -141,6 +144,7 @@ function Instances.endInstance(player)
     if type(setNativeWantedEnabled) == "function" then setNativeWantedEnabled(player, false) end
     if type(clearNativeWanted) == "function" then clearNativeWanted(player) end
     Ambient.stopCopy(player)
+    Parked.stopCopy(player)
     local inst = instances[player]
     if inst then
         instances[player] = nil
