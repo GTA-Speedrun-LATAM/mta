@@ -145,7 +145,7 @@ local DEF = {
     title = "OG Loc",
     respect = 5,
     populationStage = "postCleaningTheHood",
-    test = true,
+    test = false,
     playerState = {
         skin = 0,
         x = 2072.9, y = -1690.6, z = 13.5, rot = 33.0,

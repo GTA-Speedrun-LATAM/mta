@@ -1641,6 +1641,10 @@ local function bust(s)
         if not isElement(player) then return end
         if not isPedDead(player) then
             spawnPlayer(player, station[1], station[2], station[3], station[4], getElementModel(player), 0, 0)
+            -- El respawn del arresto recrea el ped y resetea la ropa de CJ.
+            if PlayerState and PlayerState.applyDefaultClothes then
+                PlayerState.applyDefaultClothes(player)
+            end
             setCameraTarget(player, player)
         end
         fadeCamera(player, true, 1.5)

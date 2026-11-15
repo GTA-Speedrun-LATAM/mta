@@ -1,5 +1,5 @@
 <meta>
-    <info author="dinojoaco" name="Prueba: caminar al punto" description="Mision de prueba del gamemode speedrun: caminar hasta el marcador" version="0.1.0" type="map" gamemodes="speedrun" speedrun_test="true" />
+    <info author="dinojoaco" name="Prueba: caminar al punto" description="Mision de prueba deshabilitada del gamemode speedrun" version="0.1.0" type="map" speedrun_test="true" mapmanager_test="true" />
 
     <script src="server.lua" type="server" />
 

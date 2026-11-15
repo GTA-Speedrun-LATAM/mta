@@ -16,6 +16,20 @@ local function lerpAngle(a, b, k)
     return a + d * k
 end
 
+-- Outfit inicial del SP para CJ fantasma: el modelo 0 crudo trae el tank negro
+-- de MTA. Solo torso (el resto del modelo base ya viene bien), igual que
+-- PlayerState.applyDefaultClothes del server.
+local CJ_GHOST_CLOTHES = {
+    {"vest", "vest", 0},        -- White Tank
+}
+
+local function applyDefaultClothes(ped)
+    if not isElement(ped) or getElementModel(ped) ~= 0 then return end
+    for _, clothes in ipairs(CJ_GHOST_CLOTHES) do
+        pcall(addPedClothes, ped, clothes[1], clothes[2], clothes[3])
+    end
+end
+
 local function destroyGhost(id)
     local g = ghosts[id]
     if not g then return end
@@ -38,7 +52,10 @@ local function createGhostElement(entry, kind)
         -- los autos lo empujan. Congelado + colisiones off queda inmovil; igual
         -- lo reposicionamos cada frame via setElementPosition (ver onClientPreRender).
         element = createPed(skin, entry.x, entry.y, entry.z, tonumber(entry.rz) or 0)
-        if element then setElementFrozen(element, true) end
+        if element then
+            setElementFrozen(element, true)
+            applyDefaultClothes(element)
+        end
     else
         element = createVehicle(model, entry.x, entry.y, entry.z)
         if element then
@@ -49,6 +66,7 @@ local function createGhostElement(entry, kind)
             -- vehiculo vacio flotando.
             driver = createPed(skin, entry.x, entry.y, entry.z, tonumber(entry.rz) or 0)
             if driver then
+                applyDefaultClothes(driver)
                 warpPedIntoVehicle(driver, element, tonumber(entry.seat) or 0)
                 setElementAlpha(driver, ghostAlpha)
                 setElementCollisionsEnabled(driver, false)

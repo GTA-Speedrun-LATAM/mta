@@ -22,6 +22,9 @@ function Missions.validate(def)
     end
     -- test = true: mision de prueba, fuera de las votaciones y de las elecciones al azar (vote.lua).
     if def.test ~= nil and type(def.test) ~= "boolean" then return false, "test invalido" end
+    -- Horario/clima inicial opcional (server/environment.lua). Se validan al registrar.
+    if def.time ~= nil and MissionEnv.timeSpec(def.time) == nil then return false, "time invalido" end
+    if def.weather ~= nil and MissionEnv.weatherId(def.weather) == nil then return false, "weather invalido" end
     local ps = def.playerState
     if type(ps) ~= "table" then return false, "playerState falta" end
     if not (isNumber(ps.x) and isNumber(ps.y) and isNumber(ps.z)) then
@@ -30,6 +33,7 @@ function Missions.validate(def)
     if ps.stats ~= nil and type(ps.stats) ~= "table" then return false, "playerState.stats invalido" end
     if ps.weapons ~= nil and type(ps.weapons) ~= "table" then return false, "playerState.weapons invalido" end
     if ps.money ~= nil and (not isNumber(ps.money) or ps.money < 0) then return false, "playerState.money invalido" end
+    if ps.currentWeapon ~= nil and not isNumber(ps.currentWeapon) then return false, "playerState.currentWeapon invalido" end
     return true
 end
 

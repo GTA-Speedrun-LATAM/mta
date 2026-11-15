@@ -14,6 +14,13 @@ local function isRaceMode()
 	return race and getResourceState(race) == "running" or false
 end
 
+-- El speedrun controla el look del jugador (CJ con el outfit inicial) y los
+-- colores de los autos son parte del mundo de cada mision: no aplicar estilo.
+local function isSpeedrunMode()
+	local speedrun = getResourceFromName("speedrun")
+	return speedrun and getResourceState(speedrun) == "running" or false
+end
+
 local function defaultStyle()
 	return {
 		skin = 0,
@@ -142,7 +149,7 @@ local function applySkin(player)
 	if not isElement(player) or not hasSavedStyle(player) then
 		return
 	end
-	if skinFixedByRace() then
+	if isSpeedrunMode() or skinFixedByRace() then
 		return
 	end
 	setElementModel(player, getStyle(player).skin)
@@ -156,6 +163,9 @@ local function applyColors(player, vehicle)
 		return
 	end
 
+	if isSpeedrunMode() then
+		return
+	end
 	if isRaceMode() and colorFixedByRace(vehicle) then
 		return
 	end
@@ -248,8 +258,9 @@ addEventHandler("player_style:saveStyle", root, function(skin, pr, pg, pb, sr, s
 	end
 
 	-- Si el mapa fija la skin no se aplica al instante; queda guardada y
-	-- vuelve a aplicar en el proximo spawn fuera de ese mapa.
-	if not skinFixedByRace() then
+	-- vuelve a aplicar en el proximo spawn fuera de ese mapa (el speedrun
+	-- viste a CJ por su cuenta).
+	if not isSpeedrunMode() and not skinFixedByRace() then
 		setElementModel(player, newStyle.skin)
 	end
 
