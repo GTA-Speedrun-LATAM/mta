@@ -16,8 +16,8 @@ local GHOST_SOFT_DIST = 0.35   -- desvio a partir del cual se corrige
 local GHOST_SNAP_DIST = 2.5    -- desvio a partir del cual se teletransporta
 local GHOST_CORRECT_RATE = 7   -- que tan rapido se aplica la correccion
 local GHOST_AIM_SEND_MS = 100  -- frecuencia del punto de mira del cliente
-local GHOST_COLLISION_REFRESH_MS = 1000
-local GHOST_COLLISION_RANGE = 100
+-- Tipos que el ped fantasma no debe poder empujar.
+local GHOST_COLLIDABLE_TYPES = { player = true, ped = true, vehicle = true }
 local GHOST_WHEEL_RADIUS_DEFAULT = 0.35
 -- Si en la prueba visual las ruedas giran al reves, pasar esto a -1.
 local GHOST_WHEEL_SPIN_SIGN = 1
@@ -201,22 +201,24 @@ end
 -- El ped fantasma necesita colisiones con el mundo para caminar, pero no debe
 -- empujar al jugador local, vehiculos ni otros peds. setElementCollidableWith
 -- desactiva solo esos pares y deja intacta la colision con el terreno.
-local function isolateGhost(g)
-    if not isElement(g.element) or type(setElementCollidableWith) ~= "function" then return end
-    local dim = getElementDimension(g.element)
-    local px, py, pz = getElementPosition(g.element)
-    local function hide(el)
-        if not isElement(el) or el == g.element or el == g.driver then return end
-        if getElementDimension(el) ~= dim then return end
-        local ex, ey, ez = getElementPosition(el)
-        if getDistanceBetweenPoints3D(px, py, pz, ex, ey, ez) <= GHOST_COLLISION_RANGE then
-            setElementCollidableWith(g.element, el, false)
-            setElementCollidableWith(el, g.element, false)
+-- El streaming ya implica misma dimension y proximidad, asi que no hace falta
+-- chequear ninguna de las dos.
+local function isolateFrom(g, el)
+    if not isElement(g.element) or not isElement(el) then return end
+    if el == g.element or el == g.driver then return end
+    if not GHOST_COLLIDABLE_TYPES[getElementType(el)] then return end
+    setElementCollidableWith(g.element, el, false)
+    setElementCollidableWith(el, g.element, false)
+end
+
+-- Pase inicial al crear el fantasma: solo lo que ya esta streameado. Lo que
+-- entre despues lo cubre onClientElementStreamIn.
+local function isolateStreamed(g)
+    for _, elementType in ipairs({ "player", "ped", "vehicle" }) do
+        for _, el in ipairs(getElementsByType(elementType, root, true)) do
+            isolateFrom(g, el)
         end
     end
-    for _, el in ipairs(getElementsByType("player")) do hide(el) end
-    for _, el in ipairs(getElementsByType("ped")) do hide(el) end
-    for _, el in ipairs(getElementsByType("vehicle")) do hide(el) end
 end
 
 local function updateGhost(entry)
@@ -269,7 +271,7 @@ local function updateGhost(entry)
         if kind == "ped" then
             applyWeapon(g)
             applyControls(g)
-            isolateGhost(g)
+            isolateStreamed(g)
         end
     else
         g.tx, g.ty, g.tz = entry.x, entry.y, entry.z
@@ -429,13 +431,15 @@ addEventHandler("onClientRender", root, function()
     end
 end)
 
--- Los elementos cercanos cambian (jugador entra/sale del auto, aparece trafico).
--- Refrescamos los pares no-colisionables periodicamente.
-setTimer(function()
+-- Los elementos streameados cambian todo el tiempo (jugador entra/sale del auto,
+-- aparece trafico). En vez de refrescar los pares periodicamente, se aplican
+-- cuando el elemento entra en streaming: es el unico momento en que aparece uno
+-- nuevo. Los pares viejos se descartan solos al destruirse el elemento.
+addEventHandler("onClientElementStreamIn", root, function()
     for _, g in pairs(ghosts) do
-        if g.kind == "ped" then isolateGhost(g) end
+        if g.kind == "ped" then isolateFrom(g, source) end
     end
-end, GHOST_COLLISION_REFRESH_MS, 0)
+end)
 
 -- Limpieza en transiciones de ronda y al parar el resource.
 addEventHandler("sr:countdown", resourceRoot, function() clearGhosts() end)
