@@ -1,245 +1,391 @@
 # sr-photoop — cobertura y decisiones (Photo Opportunity, `SYN1`)
 
-Fuente: `main.scm GTA SA 1.01.txt`, mision 58 (`:SYN1`, lineas 220731-223431).
-Referencia de arquitectura: `sr-ogloc` (mismo contrato con el gamemode `speedrun`).
+Fuente: `main.scm GTA SA 1.01.txt`, misión 58 (`:SYN1`, líneas 220731-223431).
+
+Estado actual: misión implementada y en rotación normal (`DEF.test = false`). El
+debug interno (`SPO.debug`, tecla 9 y HUD de foto) está apagado en producción.
+En pruebas locales del 2026-11-14 el recorrido completo cerró con
+`SRPHOTOOP|PASS|...|accepted=true` y `SR|finish|<jugador>|<tiempo>`.
+
+Última revisión de este documento: 2026-11-15, contrastada contra el código
+vigente de `shared.lua`, `client.lua`, `server/stages.lua` y
+`server/instance.lua`.
+
+## Archivos y contrato con el gamemode
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `shared.lua` | `SPO`: coordenadas, modelos, audio/GXT, tiempos, rutas, playback y flags de debug. |
+| `server/instance.lua` | Ciclo de vida de la copia, token, cola cliente, registro de `DEF` en `speedrun` y log de cliente. |
+| `server/stages.lua` | Máquina de estados de la misión, entidades SCM, cohortes, playbacks, occupancy y validaciones. |
+| `client.lua` | Textos GXT, audio, HUD, cámaras de guion, objetivos, escenas y validación de fotos. |
+| `meta.xml` | 4 scripts, `oop`, 3 exports de servidor y el export de cliente `srShowMissionBigText`. |
+
+Contrato con `speedrun`:
+
+| Export | Firma | Uso |
+| --- | --- | --- |
+| `srCreateInstance` | `(player, dim, token)` | Crea la copia; solo acepta llamadas de `speedrun`. |
+| `srInstanceGo` | `(player, token, goTick)` | Arranca la misión cuando la base da la señal. `goTick` se acepta por contrato y no se usa. |
+| `srDestroyInstance` | `(player, token)` | Destruye la copia si el token coincide. |
+| `srShowMissionBigText` | `(key, duration, number)` | Presta el lease GXT y el tune de pass al cartel de la base. |
+
+`sr-photoop` no incluye los runtimes nativos: `speedrun/meta.xml` incluye
+`native-task-runtime` y `story-world-runtime`, y de ahí salen los exports que
+usa `server/stages.lua`.
+
+Cada jugador juega su propia copia en su propia dimensión. `mission.players`
+contiene solo al líder: no hay co-op dentro de una misma copia.
 
 ## Flujo implementado
 
 | Stage (server) | SCM | Detalle |
 | --- | --- | --- |
-| `scene:intro_call` | `SYN1_3538`-`5223` | Llamada telefonica en el garaje de Doherty: camara fija + dolly de 3500 ms con easing (`moveScriptCamera`/`trackScriptCamera`), CJ con telefono (`PED/phone_in`+`phone_talk`), audio 25304-25312 y 10401 con subtitulos `MCES10A`-`MCES10J` (la linea 1 no lleva subtitulo en el SCM). Skipeable (space/enter/f/click). |
-| `go_cesar` | `34@=1` | Cesar (292) junto a su Savanna (567, `_LVA4L__`, color 3/3) en `-54.0, -432.0` con `BOMBER/bom_plant_loop`. Objetivo `SYN1_02`. Al tomar el volante de la Savanna, Cesar sube de acompanante (occupancy). Fails: `SYN1_06` (Cesar), `SYN1_08` (auto). |
-| `drive_vantage` | `34@=2-3` | Viaje con Cesar hasta `-2163.49, -2404.16` (radio 4, swept). Dialogo `SYN1_FC`/`SYN1_FD` a +3500 ms. Al llegar: Cesar baja y sube la escalera (secuencia 385@ con 7 `go_to`). Objetivo `SYN1_13`, luego `SYN1_14` al borde. |
-| `climb_roof` -> `rooftop_prepare` -> `rooftop` | `SYN1_8362`-`8726` | Fade 100 ms: Savanna re posicionada (`-2160.06, -2409.63, h191.19`), health 1000, damage-proof, wanted 0, camara (43) x30000, ayuda `SYN1_44`, texto `SYN1_12`. Pose: `freeze` por default (CJ congelado en el borde con aim/fire/zoom); el PCJ-600 invisible + `attachElements` del SCM queda solo documentado (rompe el ped en MTA). Playback 190 (Ryder) a +8 s, dialogo `SYN1_IA` a +10 s. |
-| fotos (rooftop) | `35@=0..13` | 4 objetivos encadenados por foto: Ryder (Picador 600 `_SHERM__`, pasajero Balla 102, playback 190), T-Bone (ZR-350 477, playback **191 a 0.6**), Toreno (Washington 421 `_OMEGA__`, playback 192), Jizzy (Broadway 575 `HO_2_HO_` color 123/5, mujer 237, playback 193; Walton 478 de apoyo; playback 194 de salida cuando Jizzy pausa en `route[2]`). Cada uno: playback -> salida nativa (`leave_car` en el cliente) -> blip + `SYN1_04` + cohorte `sequence` (`go_to` walk) -> foto validada. Comentario de audio por foto (`SYN1_ZK/ZN/ZW/ZM`). Fail `SYN1_09` si el objetivo muere o llega a la plaza (ultimo waypoint < 2.5 m) sin foto. |
-| `outro` | `SYN1_12744`-`14536` | Escalera (camara en el hueco, Cesar camina con cohorte, CJ teleportado al pie en negro), 4500 ms, warps a la Savanna, playback 197 con corte de camara a +1 s (track) y +6 s (muelle), al terminar: CJ baja, +2000 ms Cesar al volante + `SYN1_YH` + camara A, +1000 `SYN1_YJ` (look-ats), +1000 `SYN1_YK` + camara B + playback 198, +3000 ms pass. |
-| pass | `SYN1_14568` | `reportCompleted` (la base muestra `M_PASSR` con respeto 15 + tune), camara 24 de munichon. |
+| `starting` / `scene:intro_call` | `SYN1_3538`-`5223` | Llamada en el garaje de Doherty. El server posiciona a CJ en `-2030.3121, 148.0136, 28.8359` (Z de script +1.0), lo congela y manda `spo:start`. El cliente funde a negro, pide el lease GXT y arranca la escena: cámara fija + dolly de 3500 ms, CJ con `PED/phone_in` y `phone_talk`, audio 25304-25312 y 10401 con subtítulos `MCES10A`-`MCES10J` (la primera línea no lleva subtítulo en el SCM). Se puede saltar con space/enter/f o click izquierdo. |
+| `go_cesar` | `34@=1` | Cesar (292) y su Savanna (567, `_LVA4L__`, color 3/3) en `-54.0, -432.0`. Se crean de forma diferida cuando el jugador está a ≤ 150 m (`spawnCesar`); antes de eso el stage solo muestra el marker del auto y `SYN1_02`. El cliente anima a Cesar con `BOMBER/bom_plant_loop` cuando entra en stream. Al tomar el volante (asiento 0) se pide una occupancy y Cesar sube al asiento 1. Fails: `SYN1_06` (Cesar muerto), `SYN1_08` (Savanna destruida), solo desde que Cesar fue spawneado. |
+| `drive_vantage` | `34@=2-3` | Viaje con Cesar hasta `-2163.4893, -2404.1592` (radio 4, distancia al segmento recorrido para no saltear el marker a alta velocidad). Objetivo `SYN1_13`; diálogo `SYN1_FC`/`SYN1_FD` 3500 ms después de entrar al stage (`audio = "drive"`). La llegada exige jugador al volante y Cesar en la Savanna. |
+| `climb_roof` | `SYN1_8362`-`8726` | Objetivo `SYN1_14` en el techo (`-2171.1733, -2422.8206, 33.2969`, radio 1.2). Cesar baja del auto con la nativa `leave_car` y recién ahí sube la escalera con una cohorte de 7 `go_to` walk (secuencia 385@ del SCM). El jugador debe llegar a pie a ≤ 2 m del techo. |
+| `rooftop_prepare` | `SYN1_8499` | El cliente funde a negro 100 ms. 250 ms después el server reubica la Savanna en `-2160.0603, -2409.6306` (rot 191.1948), la deja sin motor, health 1000 y damage-proof, pone wanted 0, teleporta a CJ al borde del techo, lo rota a `231.2754`, le da la cámara 43 (30000) y arma la pose. |
+| `rooftop` | `35@=0..13` | Texto `SYN1_12` y ayuda `SYN1_44`; `photoActive = true`. Ryder (Picador 600 `_SHERM__`, pasajero Balla 102) arranca con playback 190 a los 8 s; el diálogo `SYN1_IA` suena a los 10 s. Cada objetivo: playback → salida nativa del auto (`leave_car`) → blip + `SYN1_04` → cohorte `go_to` hacia la reunión → foto. Comentario de audio por foto (`SYN1_ZK/ZN/ZW/ZM`). Jizzy (Broadway 575, pasajera 237, Walton 478 de utilería) tiene pausa de 1500 ms en el primer waypoint (`task_stand_still`) y ahí arranca el playback 194. |
+| `outro` | `SYN1_12744`-`14536` | Escalera: cámara fija en el hueco, Cesar camina con cohorte, CJ aparece al pie durante el negro. A los 4500 ms: fade out, reubicación de la Savanna, doble de CJ al volante (el playback 197 no acepta player drivers), Cesar de acompañante, playback 197, corte de cámara a +1000 ms (track) y +6000 ms (muelle). Al terminar 197: +2000 ms, Cesar pasa al asiento 0, audio `SYN1_YH/YJ/YK`, cámara A y look-ats; +1000 ms segundo look-at; +1000 ms cámara B + playback 198. |
+| `passed` | `SYN1_14568` | `reportCompleted`; la base muestra `M_PASSR` con respeto 15 y tune. El server además entrega la cámara 43 con 24 balas. El cliente libera cámara y objetivos y funde a normal. |
 
-## Validacion de foto (reemplazo de `has_char_been_photographed`)
+### Detalle de los cuatro objetivos
 
-En el frame del disparo de la camara (43), `onClientPlayerWeaponFire` (solo player local):
+| Objetivo | Ped | Auto | Playback | Ruta / notas |
+| --- | --- | --- | --- | --- |
+| Ryder | 300 | Picador 600 `_SHERM__`, color 84 | 190 a 1.0 | 6 puntos de `go_to` walk; pasajero Balla 102 en asiento 1. |
+| T-Bone | **273** | ZR-350 477, color 84 | 191 a **0.6** | 6 puntos. Ver limitación conocida: el `targets` sigue usando 273 (`mediatr`) aunque `SPO.models.tbone = 307`. |
+| Toreno | 295 | Washington 421 `_OMEGA__`, color 84 | 192 a 1.0 | 4 puntos. |
+| Jizzy | 296 | Broadway 575 `HO_2_HO_`, color 123/5 | 193 a 1.0 + salida 194 | 4 puntos, pasajera 237, pausa `1500 ms` y Walton 478 estacionado en el muelle. |
 
-1. **Encuadre/oclusion**: tres vias (la primera que acierta define la foto):
-   `direct` (`hitElement == ped`, rayo del disparo), `frame` (torso a +0.8 del
-   origen, dentro de pantalla por `getScreenFromWorldPosition` y con
-   `isLineOfSightClear` camara->torso ignorando al ped) o `muzzle` (rayo de
-   `getPedWeaponMuzzlePosition` al torso con el ped como primer impacto). Los
-   snippets de la wiki no alcanzan solos: `getPlayersInPhotograph` solo itera
-   players y agrega a cualquiera a pie; `isElementInPhotograph` apunta al origen
-   (a los pies) y no mide zoom. El zoom es condicion separada (punto 2).
-2. **Zoom** (`get_camera_fov < 20.0`): FOV horizontal efectivo derivado de la
-   matriz de render con dos rayos (`getWorldFromScreenPosition` centro y borde
-   derecho) porque `getCameraFieldOfView` solo devuelve el override de
-   `setCameraFieldOfView`, no el zoom vivo del aim.
-3. **Angulo**: el SCM (`SYN1_9430`) **rechaza** el heading dentro de
-   [120, 240] (`338@=120`, `339@=240`): con `if or heading>240 / 120>heading`
-   seguido de `goto_if_false @SYN1_9607` (el print de `SYN1_10`), la foto solo
-   cuenta cuando el OR es verdadero, o sea **fuera** del rango. No es una
-   ventana de tiempo: el mirador queda al norte de la ruta, asi que [120,240]
-   es el objetivo de espaldas. En el primer tramo Ryder camina al oeste
-   (rot ~68-86) y ya se lo puede fotografiar apenas baja del auto; los tramos
-   con rot 120-233 son los que muestran `SYN1_10`.
+## Validación de foto (reemplazo de `has_char_been_photographed`)
 
-Veredicto -> `spo:photo` al server: `ok` avanza el objetivo; `no_zoom` muestra
-`SYN1_05`; `bad_angle` muestra `SYN1_10`. Foto sin encuadre: nula y trazada como
-`no_frame` al server log. Con `SPO.debug` (apagado en produccion) un HUD
-(`onClientRender`) muestra en vivo `target rot=... OK/NO fov=... OK/NO` para no
-adivinar el momento del disparo.
+En el frame del disparo de la cámara (43), `onClientPlayerWeaponFire` del
+jugador local llama a `evaluatePhoto(weapon, hitElement)`:
+
+1. **Precondiciones**: `weapon == 43`, `state.rooftopActive`, objetivo actual
+   válido y vivo.
+2. **Encuadre/oclusión** (`photoFramed`), tres vías; la primera que acierta
+   define la foto:
+   - `direct`: `hitElement == ped` (el rayo del disparo le pegó).
+   - `frame`: el torso (`z + 0.8`) cae dentro de pantalla con 8 px de margen y
+     hay línea de visión libre desde la cámara, ignorando al ped.
+   - `muzzle`: rayo desde `getPedWeaponMuzzlePosition` al torso y el primer
+     impacto es el ped.
+   Si ninguna acierta: foto nula, log `SRPHOTOOP|photo|no_frame ...` y **no** se
+   reporta al server.
+3. **Zoom**: FOV horizontal efectivo calculado con dos rayos de
+   `getWorldFromScreenPosition` (centro y borde derecho) sobre la matriz de
+   render. `getCameraFieldOfView` no sirve: solo devuelve el override de
+   `setCameraFieldOfView`, no el zoom vivo del aim. Si `fovH >= 20.0` se muestra
+   `SYN1_05` y se reporta `no_zoom`. Si el FOV no se puede calcular, el chequeo
+   se omite.
+4. **Ángulo**: el SCM (`SYN1_9430`) rechaza el heading dentro de `[120, 240]`:
+   `if heading > 240 or 120 > heading` seguido de `goto_if_false @SYN1_9607`.
+   Con el OR verdadero (fuera del rango) la foto cuenta; con el OR falso se
+   imprime `SYN1_10`. No es una ventana de tiempo: el mirador queda al norte de
+   la ruta, así que ese rango es el objetivo de espaldas. Se lo puede fotografiar
+   apenas baja del auto (primer tramo, ~68-86) o de frente, no cuando camina al
+   sur. Se reporta `bad_angle`.
+
+Veredicto al server por `spo:photo`:
+
+| Resultado | Texto | Efecto |
+| --- | --- | --- |
+| `ok` | — | `advancePhoto`: marca foto, limpia objetivo, audio de comentario, siguiente objetivo a los 150 ms o inicio del outro. |
+| `no_zoom` | `SYN1_05` | No avanza. |
+| `bad_angle` | `SYN1_10` | No avanza. |
+| sin encuadre | — | No se reporta; solo log de cliente. |
+
+Con `SPO.debug` (apagado en producción) un `onClientRender` dibuja en pantalla
+`[foto] <key> rot=... OK/NO fov=... OK/NO` para no adivinar el momento del
+disparo, y el server traza `debug_target` cada 10 ticks.
+
+## Fails y pass
+
+| Origen | `reason` | Texto | Condición |
+| --- | --- | --- | --- |
+| `validateMission` | `cesar_dead` | `SYN1_06` | Cesar muerto en `go_cesar`, `drive_vantage` o `climb_roof`, después del spawn diferido. |
+| `validateMission` | `cesar_car_destroyed` | `SYN1_08` | Savanna explosionada en las mismas tres etapas. |
+| `validateMission` | `target_dead` | `SYN1_09` | Objetivo muerto, al caminar o antes de la salida del auto. |
+| `validateMission` | `target_reached` | `SYN1_09` | Objetivo a ≤ 2.5 m del último waypoint sin foto. |
+| `barrier` | `<kind> <name> no termino` | — | Escena sin ACK en 150 s. |
+| placement / occupancy / cohorte / playback | texto con el motivo | — | El runtime rechaza o falla la operación. |
+| `onPlayerQuit` | `participante desconectado` | — | El líder se desconecta. |
+| runtime stopping | `story-world-runtime` / `native-task-runtime` | — | Alguno de los runtimes incluidos se detiene. |
+
+`failMission` corta timers y entidades, avisa a la base con `reportFailed`,
+loguea `[sr-photoop] FAIL: <reason>` y limpia a los 5 s restaurando el snapshot
+del jugador.
+
+`passMission` entrega la cámara 43 con 24 balas, avisa a la base con
+`reportCompleted`, loguea `[sr-photoop] PASS: SYN1, ...` y limpia a los 5 s.
+
+## Protocolo cliente ↔ servidor
+
+Todos los eventos server→cliente llevan el `token` de la instancia como primer
+argumento; los handlers lo comparan con `mission.token` (o con el estado del
+cliente). Los eventos cliente→servidor cuyo primer argumento es el token lo
+declaran explícitamente (`spo:photo`, `spo:debugJump`): omitirlo hace que el
+primer parámetro real se lea como token y el reporte se descarte en silencio.
+
+| Evento | Dirección | Firma | Notas |
+| --- | --- | --- | --- |
+| `srphotoop:clientReady` | cliente → server | — | El cliente avisa que el resource arrancó; el server vacía la cola de eventos pendientes. |
+| `srphotoop:clientLog` | cliente → server | `(token, kind, detail)` | Solo `kind` de la whitelist; rate limit 20 líneas / 10 s / jugador, detalle máx. 200. |
+| `spo:barrierDone` | cliente → server | `(id, ok, reason)` | Cierra la escena; el callback corre 50 ms después para evitar reentrada. |
+| `spo:photo` | cliente → server | `(token, key, verdict)` | `verdict = {ok, reason}`. |
+| `spo:debugJump` | cliente → server | `(token)` | Solo con `SPO.debug` y fuera de una escena. |
+| `spo:start` | server → cliente | `(token, id, leader, dim)` | Limpia estado, funde a negro y activa la misión. |
+| `spo:scene` | server → cliente | `(token, id, name, leader, payload)` | Hoy solo `intro_call`; cualquier otro nombre cierra la barrera con error. |
+| `spo:stage` | server → cliente | `(token, stage, payload)` | Textos, objetivos, HUD, cámara, audio de `drive`, anim de Cesar. |
+| `spo:audio` | server → cliente | `(token, lines)` | Cola de audio con subtítulos. |
+| `spo:cesar` | server → cliente | `(token, ped, anim)` | Anim de Cesar cuando el ped streamea. |
+| `spo:camera` | server → cliente | `(token, cmd)` | `fixed`, `trackPoint`, `fade` o `restore`. |
+| `spo:lookAt` | server → cliente | `(token, ped, target, ms)` | `task_look_at_char` del outro; `ms < 0` se traduce a 60000. |
+| `spo:pedExit` | server → cliente | `(token, key, ped, vehicle)` | Ejecuta `leave_car` nativo en el cliente. |
+| `spo:pedStandStill` | server → cliente | `(token, key, ped, ms)` | Pausa de Jizzy antes de caminar al muelle. |
+| `spo:photoTarget` | server → cliente | `(token, key, ped)` | `key/ped` nulos limpian el objetivo. |
+| `spo:passed` | server → cliente | `(token)` | Limpia objetivo y blip de foto. |
+| `spo:cleanup` | server → cliente | `(token, id)` | Limpieza total del cliente. |
+| `srphotoop:end` | server → cliente | `(token)` | La copia se destruyó del lado server (fin, quit o reemplazo). |
+
+### Ciclo de vida de la copia
+
+- `Stages.create` arma el estado vacío (entidades, timers, cohortes, playbacks,
+  placements, occupancies, objetivos y contador de escenas).
+- `Instance.send` encola los eventos si el cliente todavía no mandó
+  `srphotoop:clientReady`; al llegar el ACK se vacían en orden.
+- `destroyFor` se dispara al reemplazar la copia, al quit del jugador o cuando
+  la base llama `srDestroyInstance`. En ese camino `clearMission(false)` no
+  restaura el snapshot (lo maneja la base). `failMission`, `passMission`,
+  `onResourceStop` y los handlers de runtime stopping sí limpian con
+  `clearMission(true)`, que restaura posición, rotación, interior, dimensión,
+  frozen, alpha, colisiones, vida, armadura y modelo del jugador, y reactiva
+  todos los controles.
+- Los eventos nativos (`onStoryScmVehicleStateChange`,
+  `onStoryVehicleOccupancyStateChange`, `onNativeTaskCohortStateChange`,
+  `onNativeRecordedVehiclePlaybackStateChange`, `onStoryWorldRuntimeStopping`,
+  `onNativeTaskRuntimeStopping`) se declaran con `addEvent(..., false)` al
+  arrancar el resource, para que los handlers sigan enganchados aunque un
+  runtime incluido se reinicie después.
+
+### Logs
+
+- `[sr-photoop-jsonl] {...}`: trazas de stages, barreras, ocupación, cohortes,
+  playbacks, salidas, fotos y failures.
+- `SRPHOTOOP|...`: `create`, `cleanup`, y logs de cliente con whitelist
+  (`text_missing`, `audio_missing`, `audio_dropped`, `prep`, `task_refused`,
+  `task`, `photo`, `camera`, `cam_live`).
+- `[sr-photoop] PASS` / `[sr-photoop] FAIL`.
 
 ## Decisiones y simplificaciones (vs SCM)
 
-- **Occupancy tras placement ready**: `createStoryScmVehicle` reserva el auto
-  mientras vive el placement; pedir una occupancy en ese estado rechaza con
-  "overlaps another story world operation" (falla real del run del
-  14-11 17:59). Los warps del objetivo van dentro del `onReady` del placement
-  (deferido 50 ms); los peds se crean igual antes.
-
 - **IDs de skin**: el SCM no usa IDs de `ped.ide` para los actores: llama
-  `load_special_character N 'NOMBRE'` con N como slot destino arbitrario, asi
-  que la identidad es el nombre. En MTA esos personajes tienen ID fijo
-  (Character Skins, pagina 290-312): CESAR 292, RYDER (ryder2) 300, TBONE 307,
-  TORINO 295, JIZZY 296, mas Balla 102 y mujer 237. 273 es "mediatr" (el
-  reportero): skin equivocada de T-Bone hasta el fix del 14-11.
-- **Items de cohorte**: toda secuencia de cohortes exige `task` y `timeout`
-  por item ("etape de sequence N invalide"); `goToItems` arma los `go_to` para
-  escalera, ruta de objetivos y stairRoute del outro.
+  `load_special_character N 'NOMBRE'` y la identidad es el nombre. En MTA esos
+  personajes tienen ID fijo: CESAR 292, RYDER 300 (`ryder2`), TBONE 307,
+  TORINO 295, JIZZY 296, más Balla 102 y mujer 237. `SPO.models.tbone = 307`
+  quedó declarado, pero el objetivo de T-Bone todavía usa `ped = 273`
+  (`mediatr`, el reportero). Ver limitaciones conocidas.
+- **Spawn diferido de Cesar/Savanna** (`SYN1_6549`): el placement exige que el
+  syncer streamee el auto. Crear la Savanna a 2 km nunca calibra y queda
+  flotando, sin colisiones y congelada. Por eso `spawnCesar` corre recién a
+  ≤ 150 m (2D) y `ensureCesarAtVantage` reubica a Cesar si quedó a más de 30 m
+  del pie de la escalera (pasa al usar el debug jump).
+- **Occupancy tras placement ready**: mientras vive un placement, el auto está
+  reservado y una occupancy se rechaza con "overlaps another story world
+  operation". Los warps de los objetivos van dentro del `onReady` del placement
+  (diferido 50 ms); los peds se crean antes.
+- **Salida del auto**: `leave_car` no puede ir en una cohorte: el runtime exige
+  `member.vehicle` y a la vez mata la cohorte por el sample de 500 ms cuando el
+  miembro deja ese asiento. `removePedFromVehicle` server-side teletransporta al
+  ped al techo del auto sin animación. Solución: el cliente ejecuta la nativa
+  `leave_car` con `setPedTaskSequence` (`spo:pedExit`) y el server sondea
+  `isPedInVehicle` cada 100 ms hasta que el ped pisa el piso; recién ahí arranca
+  la cohorte de `go_to` y se manda el blip/`SYN1_04`. Fallback a los 3 s:
+  `removePedFromVehicle`. Se usa para los cuatro objetivos y para Cesar al
+  llegar al mirador.
 - **Pose del techo**: `attachElements` sobre un PLAYER en MTA rompe el ped
-  client-side (arma 0, controles muertos; confirmado 14-11): el truco del SCM
-  era sobre chars. Default `poseMode = "freeze"`; el camino attach queda en el
-  codigo por si se necesita para un char. La rotacion del SCM
-  (`attach_char_to_bike ... Facing.Left` sobre el PCJ con heading 141.2754)
-  se replica con `poseHeading = 231.2754`: sin eso CJ conserva el heading con
-  el que venia manejando y queda mirando para cualquier lado.
-- **Salida del auto**: `leave_car` no puede ir en la cohorte — el runtime exige
-  `member.vehicle` en el descriptor y a la vez mata la cohorte por sample de
-  500 ms cuando el miembro deja ese asiento ("siege de cohorte perdu";
-  confirmado 14-11 18:28) — y `removePedFromVehicle` server-side lo
-  teletransporta al techo del auto sin animacion (confirmado por el usuario).
-  Solucion: el cliente ejecuta la nativa `leave_car` con `setPedTaskSequence`
-  (`spo:pedExit`, `neon:function:setPedTaskSequence`, client-side global) y el
-  server sondea `isPedInVehicle` cada 100 ms hasta que el ped pisa el piso;
-  recien ahi arranca la cohorte de `go_to` (sin `vehicle` declarado) y se manda
-  el blip/`SYN1_04`. Fallback a los 3 s: `removePedFromVehicle`. Se usa tanto
-  para los objetivos como para Cesar al llegar al mirador.
-- **Playback 197 (outro) y player driver**: `startVehiclePlayback` devuelve
-  false con un jugador de conductor (catalogo: "false for ... player drivers");
-  el SCM manda a CJ al volante y arranca el playback, cosa imposible en Neon.
-  Se crea un doble ped con el modelo del jugador en el asiento 0, el jugador
-  queda oculto (`setElementAlpha 0`, sin colisiones) y vuelve junto al auto al
-  terminar 197. El 198 ya lo maneja Cesar (ped), asi que no aplica.
-- **RPC cliente->server**: `spo:photo` y `spo:debugJump` reciben `token` como
-  primer argumento y lo comparan con `mission.token`; `Instance.send` ya lo
-  antepone en sentido server->cliente. Omitirlo en la firma hace que `key`
-  reciba el token y el reporte se descarte en silencio (bug del 14-11 18:48:
-  siete `photo ok` en cliente, cero `photo_report` en el server).
-- **Skip a `climb_roof` y Cesar**: el debug jump no pasa por `arriveVantage` y
-  `setElementPosition` sobre el Savanna no mueve a los ocupantes; Cesar quedaba
-  en el punto de encuentro (o bajo el mapa, z=-62) mientras la cohorte lo hacia
-  caminar 2.5 km. `ensureCesarAtVantage()` lo reubica al pie de la escalera si
-  esta a mas de 30 m (confirmado 14-11 19:51 run 2).
-- **Comentarios de audio**: el SCM tiene una maquina de estados (`337@`) que
-  reparte 3 lineas de charla por fase; acá se toca una por foto (la final de
-  cada gap: elementos 27/30/39/29 -> `SYN1_ZK/ZN/ZW/ZM`).
-- **Pausa de Jizzy**: el SCM encadena `leave_car`, `go_to wp1`,
-  `task_stand_still 1500` y recien despues el resto de la caminata
-  (`SYN1_11750`). Esa pausa es la unica ventana con heading valido: el resto
-  del recorrido mira al sur (rango rechazado) y el auto queda parado en wp1.
-  Se implementa con `setPedStandStill` (nativa client-side) tras la salida y
-  retrasando la cohorte de caminata `pauseMs + 100`; el playback 194 del
-  Broadway arranca en ese mismo punto, como el `get_sequence_progress == 1`
-  del SCM (antes se disparaba por proximidad a `route[2]`).
-- **Camara de script (Neon)**: cada corte del outro libera el lease y re-adquiere
-  uno nuevo (patron `fixedCamera` de sr-ogloc), sin `persist`/`reset`/`nearClip`.
-  Reutilizar el lease con varios `setScriptCameraFixed` deja la camara clavada
-  en la posicion del lease anterior: los `fixed` devuelven true pero no
-  reposicionan (el `track` si entra). `setScriptCameraPersist(pos=true)` retiene
-  la posicion vieja y empeora el caso. Fallback a `setCameraMatrix` si
-  `fixed`/`track` devuelven false, con log `SRPHOTOOP|camera|...`.
-  Ojo con el orden de los locales: `clientLog` tiene que estar declarado antes
-  de `applyCamera`; cuando estaba despues, la llamada resolvia a un global nil y
-  el handler abortaba justo despues de `fixed`, dejando el outro en negro (el
-  `fade-in` nunca corria).
+  client-side (arma 0, controles muertos; confirmado el 14-11). El truco del SCM
+  era sobre chars. Default `poseMode = "freeze"`: CJ congelado, rotado a
+  `poseHeading = 231.2754` (la moto del SCM tiene heading 141.2754 y CJ va
+  `Facing.Left`), con aim/fire/zoom de la cámara 43 habilitados. El camino
+  `attach` (PCJ-600 invisible) sigue disponible cambiando `poseMode`, pero con
+  players está descartado.
+- **Playback 197 y player driver**: `startVehiclePlayback` devuelve false con un
+  jugador de conductor. Se crea un doble ped con el modelo del jugador en el
+  asiento 0, el jugador queda oculto (`setElementAlpha 0`, sin colisiones) y
+  vuelve junto al auto al terminar 197. El 198 ya lo maneja Cesar (ped).
+- **Instancia por jugador**: no hay co-op. El estado del cliente se identifica
+  con el token; eventos con token viejo se ignoran (o cierran la barrera con
+  error, según el caso).
+- **Cámara de script (Neon)**: cada corte del outro libera el lease y adquiere
+  uno nuevo (patrón `fixedCamera` de sr-ogloc), sin `persist`/`reset`/`nearClip`
+  en los `fixed` del outro. Reutilizar un lease con varios `setScriptCameraFixed`
+  deja la cámara clavada en la posición anterior: los `fixed` devuelven true
+  pero no reposicionan (el `track` sí entra). `setScriptCameraPersist(pos=true)`
+  retiene la posición vieja y empeora el caso. Fallback a `setCameraMatrix` si
+  `fixed`/`track` fallan, con log `SRPHOTOOP|camera|...`.
+- **Intro**: un único lease sí usa `reset` → `persist` → `nearClip` → `fixed` →
+  dolly, en el orden del SCM (`SYN1_3696-3698`) y con widescreen ON. El
   `releaseCamera` hace `resetScriptCamera` antes de `releaseScriptCamera`: si el
   lease se suelta a mitad de un `moveScriptCamera` (skip del intro), GTA deja la
-  interpolacion de posicion congelada en ese punto y el lease siguiente la
-  hereda — los `fixed` devuelven true pero la camara no se mueve (visto 14-11
-  21:11: camara clavada en el 50% del dolly del intro, -2027.3/140.4/34.5).
-- **Outro escalera**: CJ se teleporta al pie durante el negro (la camara mira
-  el hueco de escalera); Cesar baja caminando con su cohorte. El SCM hace
-  caminar a ambos con una secuencia sobre `$scplayer`, que MTA no permite
-  aplicar a un player.
-- **Timing del dialogo del muelle**: el SCM entra al estado de la escena cuando
-  TERMINA el playback 197 y recien ahi espera 2000 ms (`SYN1_13795`); antes se
-  restaba el tiempo desde el inicio del playback y la escena arrancaba pegada
-  al final de 197. Las tres lineas van en una sola cola (`spo:audio` con el
-  array): el SCM las reproduce de a una esperando `has_mission_audio_finished`
-  (slots 332@/333@), y mandarlas sueltas hacia que `playQueue` cortara la linea
-  en curso. Los cortes de camara y los `lookAt` siguen en su propia linea de
-  tiempo (2000 / +1000 / +1000).
-- **Cierre de la cinematica**: `SYN1_14397` hace `restore_camera_jumpcut`,
-  `set_camera_behind_player` y `switch_widescreen False` antes del pass. Se
-  replica con `spo:camera {kind="restore"}` (libera el lease de camara de
-  script y devuelve la camara al jugador) mas `releaseCamera()` en el stage
-  `passed`.
-- **Widescreen del outro**: no se replica (`switch_widescreen True` del SCM).
-  En Neon el widescreen se restaura en cada `releaseScriptCamera` con el valor
-  capturado en el `acquire`, y con el patron de lease nuevo por corte se
-  libera antes de que termine la animacion de salida: las barras quedan
-  pegadas al final. El intro si lo usa porque tiene un unico lease y su release
-  restaura OFF.
-- **Sin teclas debug del SCM**: el original permite pass instantaneo (tecla S)
-  y salto al techo (space) por PS2 keyboard; romperian el speedrun.
-- **Objetivo a Cesar**: el SCM usa blip sobre el ped y el auto; acá un marker
-  + blip en la posicion del auto (convencion del gamemode).
+  interpolación congelada y el lease siguiente la hereda (visto el 14-11 21:11,
+  cámara clavada en el 50% del dolly).
+- **`clientLog` declarado antes de `applyCamera`**: cuando estaba después, la
+  llamada resolvía a un global nil y el handler abortaba justo después de
+  `fixed`, dejando el outro en negro (el fade-in nunca corría).
+- **Audio en cola**: el SCM reproduce las líneas de a una esperando
+  `has_mission_audio_finished`. El cliente hace lo mismo con
+  `requestMissionAudio` → `isMissionAudioLoaded` → `playMissionAudio` →
+  `isMissionAudioFinished` (poll de 50 ms, timeout de carga 10 s y de
+  reproducción 30 s). Si falta el audio, muestra el GXT 4500 ms y sigue a los
+  4700 ms. Las tres líneas del muelle van en una sola cola: mandarlas como
+  eventos sueltos hacía que cada `playQueue` cortara la línea en curso.
+- **Timing del diálogo del muelle**: el SCM entra al estado de la escena cuando
+  **termina** el playback 197 y recién ahí espera 2000 ms (`SYN1_13795`). Antes
+  se restaba el tiempo desde el inicio del playback y la escena arrancaba pegada
+  al final de 197. El server usa `shuffleDelay = max(200, 2000)` desde el evento
+  `completed`.
+- **Pausa de Jizzy**: el SCM encadena `leave_car`, `go_to wp1`,
+  `task_stand_still 1500` y recién después el resto de la caminata
+  (`SYN1_11750`). Esa pausa es la única ventana con heading válido: el resto del
+  recorrido mira al sur (rango rechazado) y el auto queda parado en wp1. Se
+  implementa con `setPedStandStill` (nativa client-side) tras la salida,
+  retrasando la cohorte de caminata `pauseMs + 100`; el playback 194 arranca en
+  ese mismo punto, como el `get_sequence_progress == 1` del SCM.
+- **Outro escalera**: CJ se teleporta al pie durante el negro (la cámara mira el
+  hueco); Cesar baja caminando con su cohorte. El SCM hace caminar a ambos con
+  una secuencia sobre `$scplayer`, que MTA no permite aplicar a un player.
+- **Widescreen del outro**: no se replica. El stage `outro` manda
+  `wideScreen = true` en el payload, pero el cliente no lo lee. En Neon el
+  widescreen se restaura en cada `releaseScriptCamera` con el valor capturado en
+  el `acquire`; con el patrón de lease nuevo por corte, las barras quedarían
+  pegadas al final. El outro se ve igual sin barras. El intro sí lo usa porque
+  tiene un único lease.
+- **HUD del outro**: el payload manda `hudHidden`, pero el cliente oculta el HUD
+  incondicionalmente al entrar al stage `outro` (y lo restaura en `passed`,
+  `failed` o `cleanup`).
+- **Look-at de cierre**: `playback198Completed` manda `spo:lookAt` con target
+  nil para soltar la mirada; el handler exige un elemento, así que ese mensaje
+  no hace nada. La mirada se libera igual al limpiar la instancia.
+- **Objetivo a Cesar**: el SCM usa blip sobre el ped y el auto; acá un marker +
+  blip en la posición del auto (convención del gamemode).
 - **Estado inicial de CJ**: 15% de vida, $19.250 y 1 satchel (arma 39). El
-  satchel queda en el inventario sin equipar (`currentWeapon = 0`) para no
-  tapar la animacion del celular en la intro; se equipa con la rueda/teclas de
-  arma como en el juego original.
+  satchel queda en el inventario sin equipar (`currentWeapon = 0`) para no tapar
+  la animación del celular en la intro; se equipa con la rueda/teclas de arma
+  como en el juego original.
 - **Botes estacionados de San Fierro**: `DEF.parkedSet = "sf"` hace que el
-  gamemode cree los 35 botes de la seccion `cars` de los IPL de SF en la
-  dimension de la copia (speedrun/shared/parked_vehicles.lua). Es el tramo
-  Doherty -> Cesar: el SCM no da vehiculo, y el trafico ambiente no genera
-  botes. Quedan congelados hasta que el jugador los aborda; sin respawn dentro
-  de la misma copia. Se excluye el Tropic de `sfe_stream1` (junto al Squalo).
-  No estan en el `main.scm` ni en los IPL de texto: son IPL binarios
-  (`*_stream*.ipl`), ver el encabezado de la tabla.
-- **Horario/clima del inicio**: `DEF.time = "06:36"` y `DEF.weather =
-  "FoggySf"` (ID 9). El gamemode los aplica con `setTime`/`setWeather` antes
-  de crear las copias (server/environment.lua) y restaura el estado previo al
-  terminar la ronda. `Missions.validate` rechaza horarios/climas invalidos.
+  gamemode cree los 35 botes de la sección `cars` de los IPL de SF en la
+  dimensión de la copia (`speedrun/shared/parked_vehicles.lua`). Es el tramo
+  Doherty → Cesar: el SCM no da vehículo y el tráfico ambiente no genera botes.
+  Quedan congelados hasta que el jugador los aborda; sin respawn dentro de la
+  misma copia. El set de 35 no incluye el Tropic de `sfe_stream1` (junto al
+  Squalo). No están
+  en el `main.scm` ni en los IPL de texto: son IPL binarios (`*_stream*.ipl`).
+- **Horario/clima del inicio**: `DEF.time = "06:36"` y `DEF.weather = "FoggySf"`
+  (ID 9). El gamemode los aplica con `setTime`/`setWeather` antes de crear las
+  copias (`server/environment.lua`) y restaura el estado previo al terminar la
+  ronda. `Missions.validate` rechaza horarios/climas inválidos.
+- **Proofs**: los objetivos que caminan llevan cohorte con
+  `proofs = {bullet, fire, explosion, collision, melee}` y `neverTargeted`.
+  Cesar en la escalera usa `suffersCriticalHits = false`,
+  `canBeDraggedOut = false`, `onlyDamagedByPlayer = true` y `neverTargeted`.
+  Los autos de objetivo se marcan `setVehicleDamageProof`; la Savanna queda
+  damage-proof desde el setup del techo (`SYN1_8613`).
 - **`SYN1_15`** (hint a 8-30 m de Cesar) no se reimplementa; `SYN1_02` cubre.
 - **Radio**: el SCM pone Playback FM al subir a la Savanna; no se replica.
-- **Modelos 330/367 del intro**: se piden en el SCM y jamas se crean (muertos
-  en el binario); no se precargan.
-- **Walton 478**: el original lo deja filtrado en el mundo tras la mision; acá
-  se crea (esta a la vista en la escena del muelle) y el cleanup lo borra.
-- **Proofs**: objetivos con cohorte `proofs` completas al caminar + autos con
-  `setVehicleDamageProof` (el SCM usa `SET_CAR_PROOFS` en todos). Savanna de
-  Cesar queda damage-proof desde el setup del techo (`SYN1_8613`).
-- **Cleanup**: espejo de `SYN1_14662`: entidades destruidas, controles/camara/
-  HUD/GXT liberados, snapshot del jugador restaurado.
+- **Modelos 330/367 del intro**: se piden en el SCM y jamás se crean (muertos en
+  el binario); no se precargan.
+- **Walton 478**: el original lo deja filtrado en el mundo tras la misión; acá
+  se crea (está a la vista en la escena del muelle) y el cleanup lo borra.
+- **Sin teclas debug del SCM**: el original permite pass instantáneo (tecla S) y
+  salto al techo (space) por teclado de PS2; romperían el speedrun. Acá solo
+  existe la tecla 9 del debug interno, apagada con `SPO.debug = false`.
+- **Cleanup**: espejo de `SYN1_14662`: entidades destruidas, controles/cámara/
+  HUD/GXT liberados y snapshot del jugador restaurado (cuando corresponde).
 
-## Diagnostico neon (init/check sobre el workspace)
+## Limitaciones conocidas / pendientes
 
-`neon init` con todos los resources del proyecto termina `status: fail` y hace
-rollback de los archivos por los errores CONOCIDOS del catalogo (mismo
-comportamiento que sr-ogloc; AGENTS.md lo documenta):
+1. **Skin de T-Bone**: el objetivo usa `ped = 273` (`mediatr`, el reportero) en
+   `SPO.targets[2]`, mientras `SPO.models.tbone = 307` existe pero no se usa.
+   Pendiente alinear el target con 307.
+2. **`spo:lookAt` con target nil** no libera la mirada (el handler exige un
+   elemento). Es inocuo porque el pass limpia la instancia.
+3. **Payload del outro**: `hudHidden` y `wideScreen` se envían pero el cliente
+   no los consume; el HUD se oculta por stage y el widescreen no se replica.
+4. **`srInstanceGo`** acepta `goTick` por contrato y lo ignora.
+5. **Cesar en la escalera** no tiene `proofs` completas, solo las flags de
+   cohorte; si se lo quiere inmune a balas/fuego hay que sumarlas.
 
-- `EVENT_CONFLICT onClientPlayerWeaponFire` (client.lua): el contrato del
-  evento tiene 7 vs 10 parametros segun definicion (el catalogo lo marca
-  `conflict`). El handler esta escrito tolerante; verificar en juego el orden
-  real de parametros.
-- `EVENT_CONFLICT onPlayerQuit` (instance.lua, stages.lua): conflicto conocido
-  del catalogo, ya documentado para sr-ogloc.
-- `RESOURCE_EVENT_OPAQUE` / `RESOURCE_EXPORT_OPAQUE` / `RESOURCE_EXPORT_UNKNOWN`:
-  warnings porque nuestros resources no tienen component manifest aprobado;
-  los exports cruzados que usamos SI estan declarados en los meta.xml de
-  `native-task-runtime` y `story-world-runtime` (verificado a mano).
+## Diagnóstico neon (revisión 2026-11-15)
 
-No hay errores de API inexistente, lado equivocado ni tipos para sr-photoop.
+Se corrió `neon init` sobre una **copia temporal** del resource en
+`/tmp/opencode/neon-photoop-ws` (nunca sobre el repo) con
+`--profile neon-pair --resource sr-photoop`. Resultado: `status: fail`,
+3 errores y 40 warnings; sin errores de API inexistente, lado equivocado ni
+tipos.
 
-## Spike a validar en juego (orden sugerido)
+Errores (los conocidos del catálogo):
 
-Con la tecla **9** (activa solo con `SPO.debug`, apagado en produccion) se salta a la seccion
-siguiente segun el stage: `go_cesar` crea a Cesar/Savanna y teleporta al lado;
-`drive_vantage` warpea a ambos al marker de Angel Pine; `climb_roof` arma el
-techo y lanza el objetivo 1 sin el delay de 8 s; `rooftop` con foto pendiente
-lanza el objetivo, con foto tomada va al outro; `outro` pasa la mision.
+- `EVENT_CONFLICT onClientPlayerWeaponFire` (`client.lua:450`): el contrato
+  declara 7 vs 10 parámetros. El handler usa la firma de 7
+  (`weapon, ammo, ammoInClip, hitX, hitY, hitZ, hitElement`), que es la que
+  entrega el evento en juego.
+- `EVENT_CONFLICT onPlayerQuit` (`server/instance.lua:138` y
+  `server/stages.lua:1168`): conflicto conocido del catálogo, ya documentado
+  para sr-ogloc.
 
-1. **Camara 43**: dar la camara y confirmar que `onClientPlayerWeaponFire`
-   dispara con la camara y que `hitElement` trae el ped apuntado; contrastar
-   el FOV derivado (`clientLog photo ...`) contra el zoom real. El trace
-   `rooftop_armed` deja poseMode/weapon/attached en el jsonl.
-2. **Intro (camara)**: orden SCM aplicado (reset -> persist -> fixed -> dolly);
-   el dolly debe quedar abajo en CJ al terminar sin volver arriba.
-2. **Spawn diferido de Cesar/Savanna (SYN1_6549)**: acercarse a <= 150 m del
-   punto de Flint County; verificar en `logs/server.log` el `placement` ready,
-   la Savanna apoyada en el piso, manejable, con Cesar animado al lado. Si el
-   placement no calibra (syncer no streamea), subir el umbral en `validateMission`.
-3. **`activateVehicle`**: Savanna al ready del placement; autos de objetivos
-   tras la occupancy y antes del playback; Walton (utileria) sin fail critico.
-4. **Pose del techo**: `poseMode = "freeze"` es el default; CJ congelado en el
-   borde, rotado a `poseHeading` (231.2754), con aim/fire/zoom de la camara 43.
-   El camino `attach` (PCJ invisible) queda descartado para players.
-5. **Recordings 190-194/197/198**: `requestVehicleRecording` disponible y
-   trazas con memoria finita; confirmar velocidad 0.6 en 191.
-6. **Cohortes `go_to`**: comprobar el esquema de descriptores aceptado por
-   `setPedTaskSequence` via cohorte (`movement`, `timeout`); si el nativo exige
-   otro campo, ajustar en `SPO`/`dispatchWalk`.
-7. **Recorrido completo**: intro -> Cesar -> viaje -> techo -> 4 fotos -> outro
-   -> pass; revisar `logs/server.log` con `[sr-photoop-jsonl]` y
-   `[sr-photoop]` PASS.
+Warnings:
+
+- 24 `RESOURCE_EVENT_OPAQUE` (eventos propios y de runtime sin component
+  manifest aprobado).
+- 4 `RESOURCE_EXPORT_OPAQUE` (`srShowMissionBigText`, `srCreateInstance`,
+  `srDestroyInstance`, `srInstanceGo`).
+- 12 `RESOURCE_EXPORT_PROVIDER_UNKNOWN` (`speedrun`, `story-world-runtime` y
+  `native-task-runtime` no están declarados en este proyecto de un solo
+  resource; sí están declarados en `speedrun/meta.xml`).
+
+No hay que correr `neon init` en el repo: crearía `.neon/`, `.neon-tooling/` y
+`NEON_AGENT.md`, y todo `server/**` commiteado entra en los tarballs del
+release.
+
+## Validación en juego
+
+Ya validado en local (2026-11-14):
+
+- Intro completo y skip por teclado/click.
+- Spawn diferido de Cesar, subida al auto y viaje al mirador.
+- Salida nativa de Cesar y de los cuatro objetivos.
+- Pose del techo en `freeze` con cámara 43.
+- Las cuatro fotos con encuadre/zoom/ángulo.
+- Outro completo, playback 197/198 y pass aceptado por la base
+  (`SRPHOTOOP|PASS|...|accepted=true`, `SR|finish|...`).
+
+Queda por mirar en cada run:
+
+1. Skin de T-Bone (273 vs 307).
+2. Ventanas de heading por objetivo, sobre todo la pausa de Jizzy.
+3. Velocidad 0.6 del playback 191.
+4. Comportamiento si se reinicia `native-task-runtime` o
+   `story-world-runtime` en medio de la misión: debe fallar limpio y restaurar
+   al jugador.
+5. En producción, revisar `logs/server.log` con `[sr-photoop-jsonl]`,
+   `[sr-photoop]` y `SRPHOTOOP|`.
+6. El registro del tiempo depende del gamemode (`speedrun`), no de
+   `sr-photoop`: la misión solo llama `reportCompleted`.
 
 ## Comandos del flujo (AGENTS)
 
 ```bash
 cd "server/mods/deathmatch/resources/[gamemodes]/[speedrun]/speedrun/tests"
-npm test   # 82 tests de regresion
+npm test   # 91 tests de regresión (2026-11-15)
 
 cd "server/mods/deathmatch/resources"
-neon self-test --json
 luac -p "[gamemodes]/[speedrun]/[misiones]/sr-photoop"/{shared.lua,client.lua,server/stages.lua,server/instance.lua}
 ```
 
-`neon init`/`check` fallan con los diagnósticos conocidos listados arriba
-(rollback incluido); no son errores del resource.
+`neon check` no está disponible sin un workspace inicializado. Si se quiere
+repetir el diagnóstico, hacerlo sobre una copia temporal como la de esta
+revisión, no en la raíz del repo.
