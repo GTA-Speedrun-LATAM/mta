@@ -14,6 +14,7 @@
     <script src="shared/parked_vehicles.lua" type="shared" />
     <script src="shared/driveby.lua" type="shared" />
     <script src="logic/wanted_rules.lua" type="shared" />
+    <script src="logic/ghost_logic.lua" type="shared" />
 
     <script src="logic/player_stats.lua" type="server" />
     <script src="server/missions.lua" type="server" />

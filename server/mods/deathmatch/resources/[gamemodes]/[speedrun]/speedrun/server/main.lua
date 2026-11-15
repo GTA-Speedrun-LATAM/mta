@@ -755,12 +755,30 @@ end)
 local GHOST_ALPHA_DEFAULT = 120
 local GHOST_UPDATE_MS = 100
 
+local GHOST_CONTROLS = {
+    "forwards", "backwards", "left", "right",
+    "sprint", "walk", "jump", "aim_weapon",
+}
+-- Ultimo punto de mira que mando el cliente de origen (getPedTargetStart/End
+-- son client-side). El server solo lo reenvia mientras este fresco.
+local GHOST_AIM_TTL_MS = 500
+local GHOST_AIM_MIN_INTERVAL_MS = 50
+
 local ghostAlpha = GHOST_ALPHA_DEFAULT
 local ghostIds = {}
 local ghostNextId = 0
+local ghostAims = {}
 
 local function applyGhostSettings()
     ghostAlpha = math.max(0, math.min(255, tonumber(get("speedrun.ghost_alpha")) or GHOST_ALPHA_DEFAULT))
+end
+
+local function ghostControls(player)
+    local controls = {}
+    for _, name in ipairs(GHOST_CONTROLS) do
+        controls[name] = getControlState(player, name) == true
+    end
+    return controls
 end
 
 local function ghostIdOf(player)
@@ -803,6 +821,13 @@ local function ghostEntry(player)
         speedElement = player
     end
     local vx, vy, vz = getElementVelocity(speedElement)
+    local forwardSpeed = 0
+    if vehicle then
+        forwardSpeed = GhostLogic.forwardSpeed(vx, vy, rz)
+    end
+    local aim = ghostAims[player]
+    if aim and getTickCount() - aim.t > GHOST_AIM_TTL_MS then aim = nil end
+    if aim then aim = { x = aim.x, y = aim.y, z = aim.z } end
     return {
         id = ghostIdOf(player),
         name = getPlayerName(player),
@@ -813,8 +838,17 @@ local function ghostEntry(player)
         x = x, y = y, z = z,
         rx = rx, ry = ry, rz = rz,
         speed = math.sqrt(vx * vx + vy * vy + vz * vz),
+        forwardSpeed = forwardSpeed,
         interior = getElementInterior(player),
         colors = colors,
+        -- Estado para que el fantasma camine/apunte con setPedControlState.
+        weapon = getPedWeapon(player),
+        weaponSlot = getPedWeaponSlot(player),
+        walkingStyle = getPedWalkingStyle(player),
+        ducked = isPedDucked(player) == true,
+        onGround = isPedOnGround(player) == true,
+        controls = ghostControls(player),
+        aim = aim,
     }
 end
 
@@ -843,6 +877,21 @@ local function startGhostTimer()
     setTimer(broadcastGhosts, GHOST_UPDATE_MS, 0)
 end
 
+-- El cliente de origen manda el punto exacto de mira (getPedTargetCollision/End
+-- son client-side). Se guarda con timestamp y se descarta si queda viejo.
+addEvent("sr:ghostAim", true)
+addEventHandler("sr:ghostAim", resourceRoot, function(x, y, z)
+    if source ~= resourceRoot then return end
+    local player = client
+    if not isElement(player) or getElementType(player) ~= "player" then return end
+    x, y, z = tonumber(x), tonumber(y), tonumber(z)
+    if not x or not y or not z then return end
+    local now = getTickCount()
+    local prev = ghostAims[player]
+    if prev and now - prev.t < GHOST_AIM_MIN_INTERVAL_MS then return end
+    ghostAims[player] = { x = x, y = y, z = z, t = now }
+end)
+
 ---------------------------------------------------------------------------
 -- Jugadores
 ---------------------------------------------------------------------------
@@ -862,6 +911,7 @@ end)
 addEventHandler("onPlayerQuit", root, function()
     local player = source
     ghostIds[player] = nil
+    ghostAims[player] = nil
     killTimerSafe(playerTimers[player])
     playerTimers[player] = nil
     spectators[player] = nil
