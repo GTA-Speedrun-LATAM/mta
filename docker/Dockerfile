@@ -27,6 +27,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -d /home/container -m container
 
+RUN python3 -m pip install --no-cache-dir --break-system-packages 'boto3>=1.34,<2'
+
 COPY ghosts_server /opt/ghosts_server
 RUN python3 -m venv /opt/ghosts-venv \
     && /opt/ghosts-venv/bin/pip install --no-cache-dir -r /opt/ghosts_server/requirements.txt

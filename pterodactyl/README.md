@@ -57,9 +57,12 @@ solo hay que asignar la allocation.
 - `SERVER_NAME`: nombre visible en el navegador de servidores.
 - `SERVER_MAXPLAYERS`: cantidad máxima de jugadores. Default `70`.
 - `SERVER_FPSLIMIT`: FPS máximo de los clientes. Default `300`, `0` usa el ajuste del cliente.
-- `SERVER_DOWNLOAD_PORT`: puerto público de descargas (nginx).
+- `SERVER_DOWNLOAD_PORT`: puerto del nginx del contenedor. Solo local (`DOWNLOAD_BACKEND=nginx`).
 - `OWNER_EMAIL`: contacto del servidor. Opcional.
-- `HTTP_DOWNLOAD_URL`: URL pública de descargas. Debe apuntar al puerto de descargas.
+- `HTTP_DOWNLOAD_URL`: URL pública de descargas. En local, el puerto de descargas; en prod, el host de R2.
+- `DOWNLOAD_BACKEND`: `nginx` (local) o `r2` (producción, apaga nginx y sincroniza a R2). Default `nginx`.
+- `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: credenciales S3 de R2.
+- `CF_ZONE_ID`, `CF_API_TOKEN`: purge por prefijo del edge de Cloudflare. Detalle en `docs/r2.md`.
 - `DEPLOY_AGENT`: `1` arranca el agente de actualización en caliente; `0` lo apaga. Default `1`.
 - `DEPLOY_ALLOWED_REPO`: repo del que se aceptan releases. Default `GTA-Speedrun-LATAM/speedrunlatam`. El install del egg usa esta variable como repo del template.
 - `DEPLOY_BACKUP_KEEP`: snapshots de DB/ghosts/autologin y backups de código a conservar. Default `3`.

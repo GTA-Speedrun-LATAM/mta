@@ -129,7 +129,7 @@ curl -s -H 'Accept-Encoding: gzip' -D- \
 ```
 
 Para estimar cuánto descargaría un jugador con un mapa custom (modelos `.dff`,
-`.txd`, `.col`), incluida la compresión de nginx:
+`.txd`, `.col`), incluida la compresión gzip de los tipos comprimibles:
 
 ```bash
 ./scripts/map-cost.py <ruta-del-mapa>
@@ -142,5 +142,8 @@ Detalle de qué mide y qué no: `docs/map-cost.md`.
 `SERVER_NAME`, `SERVER_MAXPLAYERS`, `SERVER_FPSLIMIT`, `SERVER_DOWNLOAD_PORT`,
 `OWNER_EMAIL` y `HTTP_DOWNLOAD_URL` se aplican al generar `mtaserver.conf`.
 
-`HTTP_DOWNLOAD_URL` debe apuntar al puerto de descargas. En local:
-`http://127.0.0.1:22005`. En producción, a la URL pública configurada.
+`DOWNLOAD_BACKEND=nginx` (default local) sirve las descargas con el nginx del
+contenedor; `HTTP_DOWNLOAD_URL` apunta a `http://127.0.0.1:22005`. En producción
+`DOWNLOAD_BACKEND=r2`, nginx no arranca y el agente sincroniza
+`http-client-files` a R2; `HTTP_DOWNLOAD_URL` apunta al host del bucket. Detalle:
+`docs/r2.md`.

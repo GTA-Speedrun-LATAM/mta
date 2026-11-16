@@ -24,6 +24,7 @@ HTTP_DOWNLOAD_URL="${HTTP_DOWNLOAD_URL:-}"
 SERVER_MAXPLAYERS="${SERVER_MAXPLAYERS:-70}"
 SERVER_FPSLIMIT="${SERVER_FPSLIMIT:-300}"
 SERVER_DOWNLOAD_PORT="${SERVER_DOWNLOAD_PORT:-22005}"
+DOWNLOAD_BACKEND="${DOWNLOAD_BACKEND:-nginx}"
 
 # Neon registry metadata. Empty means "not set".
 NEON_AUTH="${NEON_AUTH:-disabled}"
@@ -99,11 +100,15 @@ open(target, "w", encoding="utf-8").write(text)
 PY
 fi
 
-# Nginx serves only resource downloads. MTA keeps its HTTP server internal
-# (STARTUP uses --httpport 22007) for webadmin and web resources.
+# Nginx serves only resource downloads in local/nginx mode. In r2 mode the
+# agent syncs http-client-files to the bucket and nginx stays off. MTA keeps
+# its HTTP server internal (STARTUP uses --httpport 22007) for webadmin and
+# web resources either way.
 NGINX_TEMPLATE="/opt/nginx/nginx.conf.template"
 NGINX_CONF="/home/container/logs/nginx.conf"
-if [ -f "$NGINX_TEMPLATE" ] && command -v nginx >/dev/null 2>&1; then
+if [ "$DOWNLOAD_BACKEND" = "r2" ]; then
+    echo "[entrypoint] downloads from r2; nginx disabled"
+elif [ -f "$NGINX_TEMPLATE" ] && command -v nginx >/dev/null 2>&1; then
     SERVER_DOWNLOAD_PORT="$SERVER_DOWNLOAD_PORT" python3 - "$NGINX_TEMPLATE" "$NGINX_CONF" <<'PY'
 import os
 import sys
