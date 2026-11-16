@@ -10,6 +10,21 @@ export LANG="${LANG:-C.UTF-8}"
 
 mkdir -p /home/container/logs /home/container/ghosts_server/ghosts /home/container/.deploy
 
+# The engine is built into the image. Refresh it in the volume when the image
+# ships a different build; hot updates never replace it.
+ENGINE_SRC=/opt/mta-runtime
+if [ -x "$ENGINE_SRC/mta-server64" ]; then
+    ENGINE_WANT="$(cat "$ENGINE_SRC/version" 2>/dev/null || true)"
+    ENGINE_HAVE="$(cat /home/container/.engine-version 2>/dev/null || true)"
+    if [ ! -x /home/container/mta-server64 ] || [ "$ENGINE_WANT" != "$ENGINE_HAVE" ]; then
+        cp -a "$ENGINE_SRC/mta-server64" /home/container/mta-server64
+        rm -rf /home/container/x64
+        cp -a "$ENGINE_SRC/x64" /home/container/x64
+        printf '%s\n' "$ENGINE_WANT" > /home/container/.engine-version
+        echo "[entrypoint] engine updated to ${ENGINE_WANT:-unknown}"
+    fi
+fi
+
 # Per-deployment secrets that must never be committed.
 AUTOLOGIN_KEY="/home/container/mods/deathmatch/resources/[managers]/autologin/encryption_key.txt"
 if [ -d "$(dirname "$AUTOLOGIN_KEY")" ] && [ ! -s "$AUTOLOGIN_KEY" ]; then
@@ -24,6 +39,7 @@ HTTP_DOWNLOAD_URL="${HTTP_DOWNLOAD_URL:-}"
 SERVER_MAXPLAYERS="${SERVER_MAXPLAYERS:-70}"
 SERVER_FPSLIMIT="${SERVER_FPSLIMIT:-300}"
 SERVER_DOWNLOAD_PORT="${SERVER_DOWNLOAD_PORT:-22005}"
+DOWNLOAD_BACKEND="${DOWNLOAD_BACKEND:-nginx}"
 
 # Neon registry metadata. Empty means "not set".
 NEON_AUTH="${NEON_AUTH:-disabled}"
@@ -99,11 +115,15 @@ open(target, "w", encoding="utf-8").write(text)
 PY
 fi
 
-# Nginx serves only resource downloads. MTA keeps its HTTP server internal
-# (STARTUP uses --httpport 22007) for webadmin and web resources.
+# Nginx serves only resource downloads in local/nginx mode. In r2 mode the
+# agent syncs http-client-files to the bucket and nginx stays off. MTA keeps
+# its HTTP server internal (STARTUP uses --httpport 22007) for webadmin and
+# web resources either way.
 NGINX_TEMPLATE="/opt/nginx/nginx.conf.template"
 NGINX_CONF="/home/container/logs/nginx.conf"
-if [ -f "$NGINX_TEMPLATE" ] && command -v nginx >/dev/null 2>&1; then
+if [ "$DOWNLOAD_BACKEND" = "r2" ]; then
+    echo "[entrypoint] downloads from r2; nginx disabled"
+elif [ -f "$NGINX_TEMPLATE" ] && command -v nginx >/dev/null 2>&1; then
     SERVER_DOWNLOAD_PORT="$SERVER_DOWNLOAD_PORT" python3 - "$NGINX_TEMPLATE" "$NGINX_CONF" <<'PY'
 import os
 import sys

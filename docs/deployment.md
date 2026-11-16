@@ -12,9 +12,10 @@ Panel de Pterodactyl:
 
 - Imagen: `ghcr.io/ferecece/speedrunlatam:latest`
 - Puerto de juego: allocation UDP/TCP.
-- Puerto de descargas: allocation TCP. Lo sirve nginx.
+- Descargas: en producción las sirve Cloudflare R2 (`DOWNLOAD_BACKEND=r2`), sin
+  allocation. En local, allocation TCP con nginx.
 - ASE: allocation UDP en `puerto de juego + 123` (ej. `22003` → `22126`).
-- Variable `SERVER_DOWNLOAD_PORT`: mismo puerto de descargas asignado.
+- Variable `SERVER_DOWNLOAD_PORT`: solo para nginx local; en r2 no se usa.
 - Variables opcionales: `SERVER_MAXPLAYERS` (default `70`) y `SERVER_FPSLIMIT`
   (default `300`, `0` usa el ajuste del cliente).
 
@@ -30,8 +31,9 @@ El startup es:
 ./mta-server64 --port {{SERVER_PORT}} --httpport 22007 -n
 ```
 
-`HTTP_DOWNLOAD_URL` debe apuntar al puerto de descargas, por ejemplo la URL
-pública configurada.
+`HTTP_DOWNLOAD_URL` apunta al puerto de descargas en local y al host de R2 en
+producción. Con `DOWNLOAD_BACKEND=r2` el agente sincroniza `http-client-files`
+al bucket tras verify. Ver [r2.md](r2.md).
 
 ## Instalación
 
@@ -48,8 +50,10 @@ El install script:
 Un tag `v*` solo publica los assets. El deploy es manual desde GitHub →
 Actions → **cd-manual** (`action=deploy`, `tag=<tag>`).
 
-- Resources y gamemodes: hot/restart sin reiniciar la instancia.
-- Binario o `mtaserver.conf.template`: `power restart` corto.
+- Resources y gamemodes: hot deploy (stop, apply, refresh/reload, sync R2, start).
+- Engine o `docker/**`: Reinstall de imagen. El binario ya no se commitea: se
+  buildea en la imagen desde `docker/engine/commit` + `docker/engine/patches`.
+- `mtaserver.conf.template`: `power restart` corto.
 - `docker/**`: Reinstall de imagen.
 - Si `current.json.tag` no coincide con el `previous_tag` del release, el agente
   hace un full template + `power restart`; evitá ese caso.

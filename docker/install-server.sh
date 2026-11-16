@@ -69,14 +69,15 @@ fi
 mkdir -p "$TMP/new"
 tar -xzf "$TMP/server-template.tar.gz" -C "$TMP/new"
 
-if [ -f "$TMP/new/server/mta-server64" ]; then
+if [ -d "$TMP/new/server" ]; then
     SRC="$TMP/new/server"
 else
     SRC="$TMP/new"
 fi
 
-if [ ! -f "$SRC/mta-server64" ]; then
-    echo "[install] invalid template: mta-server64 not found" >&2
+# The engine no longer ships in the release template: the image provides it.
+if [ ! -x /opt/mta-runtime/mta-server64 ]; then
+    echo "[install] image is missing /opt/mta-runtime/mta-server64" >&2
     exit 1
 fi
 
@@ -119,7 +120,9 @@ if [ ! -f "$EXCLUDES_FILE" ]; then
     echo "[install] missing $EXCLUDES_FILE" >&2
     exit 1
 fi
-RSYNC_EXCLUDES=(--exclude-from="$EXCLUDES_FILE")
+# The engine is owned by the image, not by the template, so rsync must not
+# delete it. It is copied right after the sync.
+RSYNC_EXCLUDES=(--exclude-from="$EXCLUDES_FILE" --exclude='/mta-server64' --exclude='/x64/')
 
 if [ -f "$TARGET/mods/deathmatch/acl.xml" ]; then
     RSYNC_EXCLUDES+=(
@@ -129,6 +132,15 @@ if [ -f "$TARGET/mods/deathmatch/acl.xml" ]; then
 fi
 
 rsync -a --delete "${RSYNC_EXCLUDES[@]}" "$SRC/" "$TARGET/"
+
+# Install the engine built into this image. Reinstall is what changes the
+# engine; hot updates never touch it.
+cp -a /opt/mta-runtime/mta-server64 "$TARGET/mta-server64"
+rm -rf "$TARGET/x64"
+cp -a /opt/mta-runtime/x64 "$TARGET/x64"
+cp -a /opt/mta-runtime/version "$TARGET/.engine-version"
+chmod +x "$TARGET/mta-server64"
+echo "[install] engine: $(cat /opt/mta-runtime/version 2>/dev/null || echo unknown)"
 
 mkdir -p "$TARGET/ghosts_server/ghosts" "$TARGET/logs"
 mkdir -p "$TARGET/mods/deathmatch/resources/[gamemodes]/[race]/[addons]/race_ghost/ghosts"

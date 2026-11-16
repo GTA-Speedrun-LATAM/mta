@@ -273,9 +273,14 @@ def build_template(repo: Repo, ref: str, tag: str, repo_name: str, out: Path) ->
         with tarfile.open(target, "w:gz") as tar:
             base = extracted / "server"
             for path in sorted(base.rglob("*")):
+                rel = path.relative_to(base).as_posix()
+                # Runtime data and the image-owned engine never ship in the
+                # template.
+                if is_runtime(rel):
+                    continue
                 tar.add(
                     path,
-                    arcname=path.relative_to(base).as_posix(),
+                    arcname=rel,
                     recursive=False,
                 )
     return {

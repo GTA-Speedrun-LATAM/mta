@@ -13,6 +13,9 @@ from pathlib import PurePosixPath
 RESOURCE_ROOT = "mods/deathmatch/resources"
 
 RUNTIME_EXACT = {
+    # Engine owned by the image; releases and the agent never touch it.
+    "mta-server64",
+    ".engine-version",
     "mods/deathmatch/registry.db",
     "mods/deathmatch/internal.db",
     "mods/deathmatch/banlist.xml",
@@ -23,6 +26,8 @@ RUNTIME_EXACT = {
 }
 
 RUNTIME_PREFIXES = (
+    # Engine owned by the image.
+    "x64/",
     "mods/deathmatch/databases/",
     "mods/deathmatch/resource-cache/",
     "mods/deathmatch/logs/",
@@ -37,7 +42,6 @@ RUNTIME_PREFIXES = (
 
 # Files that the release may manage.  Runtime data is never included.
 MANAGED_EXACT = {
-    "mta-server64",
     "NOTICE",
     "LICENSE",
     "README",
@@ -45,7 +49,6 @@ MANAGED_EXACT = {
 }
 
 MANAGED_PREFIXES = (
-    "x64/",
     "mods/deathmatch/",
     "ghosts_server/",
 )

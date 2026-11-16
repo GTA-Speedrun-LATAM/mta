@@ -35,6 +35,7 @@ class FakeApi:
         self.online = True
         self.console_ok = True
         self.writes: list[str] = []
+        self.actions: list[str] = []
 
     def ensure_online(self, timeout: int = 300) -> None:
         self.online = True
@@ -49,6 +50,7 @@ class FakeApi:
             request = json.loads(content.decode("utf-8"))
             action = request["action"]
             request_id = request["id"]
+            self.actions.append(action)
             if action == "prepare":
                 self.status = {
                     "schema": 1,
@@ -62,6 +64,14 @@ class FakeApi:
                     "schema": 1,
                     "id": request_id,
                     "phase": "awaiting_restart" if self.restart else "applied",
+                    "plan": self.plan,
+                    "result": {},
+                }
+            elif action == "sync":
+                self.status = {
+                    "schema": 1,
+                    "id": request_id,
+                    "phase": "synced",
                     "plan": self.plan,
                     "result": {},
                 }
@@ -149,6 +159,40 @@ class DeployOrchestrationTests(DeployTestCase):
         self.assertEqual(deployer.deploy(), 0)
         self.assertEqual(api.commands, ["stop oldmod", "refresh", "restart race"])
         self.assertEqual(api.power_signals, [])
+
+    def test_hot_deploy_syncs_before_start(self) -> None:
+        plan = {
+            "mode": "hot",
+            "requires_process_restart": False,
+            "commands_before_apply": ["stop race"],
+            "commands_after_apply": ["refresh", "reload race"],
+            "commands_start": ["start race"],
+            "resources": {"gamemodes": ["race"]},
+        }
+        manifest = {"tag": "v1.1.0", "mode": "hot", "resources": {"gamemodes": ["race"]}}
+        api = FakeApi(plan)
+        deployer = Deployer(api, manifest, options())  # type: ignore[arg-type]
+        self.assertEqual(deployer.deploy(), 0)
+        self.assertEqual(
+            api.commands, ["stop race", "refresh", "reload race", "start race"]
+        )
+        self.assertEqual(api.actions, ["prepare", "apply", "sync", "verify"])
+
+    def test_hot_deploy_added_only_syncs_without_start(self) -> None:
+        plan = {
+            "mode": "hot",
+            "requires_process_restart": False,
+            "commands_before_apply": [],
+            "commands_after_apply": ["refresh"],
+            "commands_start": [],
+            "resources": {"gamemodes": []},
+        }
+        manifest = {"tag": "v1.1.0", "mode": "hot"}
+        api = FakeApi(plan)
+        deployer = Deployer(api, manifest, options())  # type: ignore[arg-type]
+        self.assertEqual(deployer.deploy(), 0)
+        self.assertEqual(api.commands, ["refresh"])
+        self.assertIn("sync", api.actions)
 
     def test_restart_deploy(self) -> None:
         plan = {

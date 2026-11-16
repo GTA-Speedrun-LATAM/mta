@@ -30,7 +30,7 @@
   "variables": [
     {
       "name": "Download Port",
-      "description": "Puerto público de descargas de resources (nginx). Debe estar asignado como allocation TCP.",
+      "description": "Puerto del nginx del contenedor. Solo se usa con DOWNLOAD_BACKEND=nginx (local). En producción con r2 no se asigna allocation.",
       "env_variable": "SERVER_DOWNLOAD_PORT",
       "default_value": "22005",
       "user_viewable": true,
@@ -60,7 +60,7 @@
     },
     {
       "name": "Download URL",
-      "description": "URL pública de descargas de resources. Obligatoria: debe apuntar al puerto de descargas.",
+      "description": "URL pública de descargas de resources. Con nginx apunta al puerto de descargas; con r2, al host público del bucket (sin trailing slash).",
       "env_variable": "HTTP_DOWNLOAD_URL",
       "default_value": "",
       "user_viewable": true,
@@ -256,6 +256,86 @@
       "user_viewable": true,
       "user_editable": true,
       "rules": "nullable|string|max:255",
+      "field_type": "text"
+    },
+    {
+      "name": "Download Backend",
+      "description": "nginx sirve las descargas desde el contenedor (desarrollo local). r2 apaga nginx y el agente sincroniza http-client-files a Cloudflare R2 tras verify.",
+      "env_variable": "DOWNLOAD_BACKEND",
+      "default_value": "nginx",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:nginx,r2",
+      "field_type": "text"
+    },
+    {
+      "name": "R2 Account ID",
+      "description": "ID de cuenta Cloudflare. Con esto el agente arma el endpoint S3 https://<account>.r2.cloudflarestorage.com. Solo se usa con DOWNLOAD_BACKEND=r2.",
+      "env_variable": "R2_ACCOUNT_ID",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "R2 Public URL",
+      "description": "Host público del bucket, sin trailing slash. Lo usa el agente para purgar el edge. Puede ser distinto de HTTP_DOWNLOAD_URL durante el cutover.",
+      "env_variable": "R2_PUBLIC_URL",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|url",
+      "field_type": "text"
+    },
+    {
+      "name": "R2 Bucket",
+      "description": "Bucket R2 que espeja http-client-files.",
+      "env_variable": "R2_BUCKET",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:63",
+      "field_type": "text"
+    },
+    {
+      "name": "R2 Access Key ID",
+      "description": "Access key ID de un token R2 limitado a este bucket.",
+      "env_variable": "R2_ACCESS_KEY_ID",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:128",
+      "field_type": "text"
+    },
+    {
+      "name": "R2 Secret Access Key",
+      "description": "Secret access key del token R2. Secreto: no se muestra en el panel.",
+      "env_variable": "R2_SECRET_ACCESS_KEY",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": true,
+      "rules": "nullable|string|max:256",
+      "field_type": "text"
+    },
+    {
+      "name": "Cloudflare Zone ID",
+      "description": "Zone ID de Cloudflare para purgar el edge por URL cuando cambia un resource.",
+      "env_variable": "CF_ZONE_ID",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "Cloudflare API Token",
+      "description": "Token con permiso Zone > Cache Purge. Secreto: no se muestra en el panel.",
+      "env_variable": "CF_API_TOKEN",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": true,
+      "rules": "nullable|string|max:256",
       "field_type": "text"
     }
   ]

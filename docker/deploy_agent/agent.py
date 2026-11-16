@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from . import backup, release, resources, verify
+from . import backup, r2, release, resources, verify
 from .apply import apply_delta, apply_full
 from .config import Config
 from .mta_api import MtaApi, MtaApiError
@@ -27,7 +27,7 @@ from .util import (
 
 log = logging.getLogger(__name__)
 
-ACTIONS = {"prepare", "apply", "verify", "rollback"}
+ACTIONS = {"prepare", "apply", "sync", "verify", "rollback"}
 
 RACE_META = "mods/deathmatch/resources/[gamemodes]/[race]/race/meta.xml"
 
@@ -277,6 +277,8 @@ class Agent:
                 self.handle_prepare(request)
             elif action == "apply":
                 self.handle_apply(request)
+            elif action == "sync":
+                self.handle_sync(request)
             elif action == "verify":
                 self.handle_verify(request)
             else:
@@ -588,6 +590,42 @@ class Agent:
                 **common,
             )
 
+    # -- sync -----------------------------------------------------------
+    def handle_sync(self, request: dict[str, Any]) -> None:
+        """Publica el cache HTTP en R2 antes de arrancar los resources.
+
+        El CD manda stop+apply+refresh/reload, llama esta fase y recien
+        despues start/restart, asi los clientes no descargan bytes viejos.
+        """
+        request_id = str(request["id"])
+        status = self.store.status()
+        if status.get("id") == request_id and status.get("phase") in {"synced", "failed"}:
+            return
+        state = self.store.state() or {}
+        tag = state.get("tag")
+        self.store.write_status(
+            "syncing", "Syncing downloads to R2", id=request_id, tag=tag
+        )
+        if not self.cfg.r2_configured:
+            self.store.write_status(
+                "synced",
+                "R2 not configured; sync skipped",
+                id=request_id,
+                tag=tag,
+                sync={"ok": True, "skipped": True},
+            )
+            return
+        result = r2.sync(self.cfg)
+        if not result.ok:
+            raise DeployError("E_SYNC", result.error or "R2 sync failed")
+        self.store.write_status(
+            "synced",
+            "Downloads synced to R2",
+            id=request_id,
+            tag=tag,
+            sync=result.as_dict(),
+        )
+
     # -- verify ---------------------------------------------------------
     def handle_verify(self, request: dict[str, Any]) -> None:
         request_id = str(request["id"])
@@ -674,7 +712,24 @@ class Agent:
                 **common,
             )
         else:
-            self.store.write_status("done", "Deployment verified", **common)
+            sync_result = None
+            # Sincroniza cuando hay credenciales, aunque nginx siga sirviendo:
+            # permite poblar R2 antes del cutover sin downtime.
+            if self.cfg.r2_configured:
+                sync_result = r2.sync(self.cfg)
+                common["result"]["sync"] = sync_result.as_dict()
+            if sync_result is not None and not sync_result.ok:
+                self.store.write_status(
+                    "failed",
+                    "R2 sync failed",
+                    error={
+                        "code": "E_SYNC",
+                        "message": sync_result.error,
+                    },
+                    **common,
+                )
+            else:
+                self.store.write_status("done", "Deployment verified", **common)
         self._cleanup_staging()
         backup.prune(self.cfg)
 

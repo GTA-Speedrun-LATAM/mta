@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+from deploy_agent import r2
+
+
+class TtlTests(unittest.TestCase):
+    def test_heavy_assets_long_ttl(self) -> None:
+        self.assertEqual(r2.ttl_for("map/model.dff"), r2.TTL_YEAR)
+        self.assertEqual(r2.ttl_for("map/texture.TXD"), r2.TTL_YEAR)
+
+    def test_images_thirty_days(self) -> None:
+        self.assertEqual(r2.ttl_for("img/logo.png"), r2.TTL_30D)
+
+    def test_scripts_one_hour(self) -> None:
+        self.assertEqual(r2.ttl_for("script.lua"), r2.TTL_1H)
+        self.assertEqual(r2.ttl_for("conf/settings.xml"), r2.TTL_1H)
+
+    def test_unknown_one_day(self) -> None:
+        self.assertEqual(r2.ttl_for("blob.bin"), r2.TTL_1D)
+
+    def test_cache_control_uses_ttl(self) -> None:
+        self.assertIn(f"max-age={r2.TTL_1H}", r2.cache_control("a.lua"))
+
+
+class ContentTests(unittest.TestCase):
+    def test_lua_is_octet_stream(self) -> None:
+        self.assertEqual(r2.content_type("a.lua"), "application/octet-stream")
+
+    def test_audio_and_image_types(self) -> None:
+        self.assertEqual(r2.content_type("a.mp3"), "audio/mpeg")
+        self.assertEqual(r2.content_type("a.png"), "image/png")
+
+    def test_gzip_only_text(self) -> None:
+        self.assertTrue(r2.should_gzip("a.lua"))
+        self.assertTrue(r2.should_gzip("a.xml"))
+        self.assertFalse(r2.should_gzip("a.dff"))
+        self.assertFalse(r2.should_gzip("a.png"))
+
+    def test_key_for_is_posix(self) -> None:
+        self.assertEqual(r2.key_for("\\a\\b.lua"), "a/b.lua")
+        self.assertEqual(r2.key_for("/a/b.lua"), "a/b.lua")
+
+
+class PlanTests(unittest.TestCase):
+    def _root(self) -> Path:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "res").mkdir()
+        (root / "res" / "keep.lua").write_text("a", encoding="utf-8")
+        (root / "res" / "changed.lua").write_text("b", encoding="utf-8")
+        (root / "sub").mkdir()
+        (root / "sub" / "model.dff").write_text("c", encoding="utf-8")
+        return root
+
+    def test_added_modified_deleted_and_prefixes(self) -> None:
+        root = self._root()
+        manifest = {
+            "files": {
+                "res/keep.lua": {"sha256": r2.util.sha256_file(root / "res" / "keep.lua")},
+                "res/changed.lua": {"sha256": "deadbeef"},
+                "gone/old.lua": {"sha256": "deadbeef"},
+            }
+        }
+        plan = r2.plan_sync(root, manifest)
+        self.assertEqual(plan["added"], ["sub/model.dff"])
+        self.assertEqual(plan["modified"], ["res/changed.lua"])
+        self.assertEqual(plan["deleted"], ["gone/old.lua"])
+        self.assertEqual(len(plan["files"]), 3)
+
+    def test_empty_tree_marks_previous_files_deleted(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        plan = r2.plan_sync(
+            Path(tmp.name), {"files": {"a.lua": {"sha256": "x"}}}
+        )
+        self.assertEqual(plan["deleted"], ["a.lua"])
+        self.assertEqual(plan["files"], {})
+
+    def test_nested_resource_key_is_plain_relative_path(self) -> None:
+        root = self._root()
+        nested = root / "[gamemodes]" / "[race]"
+        nested.mkdir(parents=True)
+        (nested / "map.lua").write_text("d", encoding="utf-8")
+        plan = r2.plan_sync(root, {})
+        self.assertIn("[gamemodes]/[race]/map.lua", plan["added"])
+
+
+class PurgeTests(unittest.TestCase):
+    class _Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self) -> bytes:
+            return b'{"success": true}'
+
+    def _cfg(self, **overrides):
+        base = SimpleNamespace(
+            cf_zone_id="zone",
+            cf_api_token="token",
+            r2_public_url="https://host",
+            download_url="https://host",
+        )
+        for key, value in overrides.items():
+            setattr(base, key, value)
+        return base
+
+    def test_purge_uses_purge_cache_and_exact_urls(self) -> None:
+        captured = {}
+
+        def fake_urlopen(request, timeout=30):
+            captured["url"] = request.full_url
+            captured["body"] = json.loads(request.data.decode("utf-8"))
+            return self._Response()
+
+        with mock.patch.object(r2.urllib.request, "urlopen", fake_urlopen):
+            count = r2._purge(self._cfg(), ["res/a.lua"])
+
+        self.assertEqual(count, 1)
+        self.assertTrue(captured["url"].endswith("/zones/zone/purge_cache"))
+        self.assertEqual(captured["body"]["files"], ["https://host/res/a.lua"])
+
+    def test_purge_raises_when_cloudflare_rejects(self) -> None:
+        class Rejected:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self) -> bytes:
+                return b'{"success": false, "errors": [{"message": "nope"}]}'
+
+        with mock.patch.object(
+            r2.urllib.request, "urlopen", lambda *_a, **_k: Rejected()
+        ):
+            with self.assertRaises(RuntimeError):
+                r2._purge(self._cfg(), ["res/a.lua"])
+
+    def test_purge_skips_without_token(self) -> None:
+        with mock.patch.object(r2.urllib.request, "urlopen") as urlopen:
+            count = r2._purge(self._cfg(cf_api_token=""), ["res/a.lua"])
+        self.assertEqual(count, 0)
+        urlopen.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,82 @@
+diff --git a/Server/mods/deathmatch/logic/CConsoleCommands.cpp b/Server/mods/deathmatch/logic/CConsoleCommands.cpp
+index ad66243..520bc2e 100644
+--- a/Server/mods/deathmatch/logic/CConsoleCommands.cpp
++++ b/Server/mods/deathmatch/logic/CConsoleCommands.cpp
+@@ -267,6 +267,52 @@ bool CConsoleCommands::StopResource(CConsole* pConsole, const char* szArguments,
+     return true;
+ }
+ 
++bool CConsoleCommands::ReloadResource(CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient)
++{
++    // Regenera el cache HTTP (http-client-files) de un resource detenido sin
++    // arrancarlo, para poder publicarlo antes de que los clientes descarguen.
++    if (!szArguments || !szArguments[0])
++    {
++        pEchoClient->SendConsole("* Syntax: reload <resource1> <resource2> ...");
++        return false;
++    }
++
++    if (pClient->GetNick())
++        CLogger::LogPrintf("reload: Requested by %s\n", GetAdminNameForLog(pClient).c_str());
++
++    CSplitString      resourceNames(szArguments, " ");
++    CResourceManager* resourceManager = g_pGame->GetResourceManager();
++
++    for (const std::string& resourceName : resourceNames)
++    {
++        CResource* resource = resourceManager->GetResource(resourceName.c_str());
++
++        if (!resource)
++        {
++            pEchoClient->SendConsole(SString("reload: Resource '%s' could not be found", resourceName.c_str()));
++            continue;
++        }
++
++        if (resource->IsActive())
++        {
++            pEchoClient->SendConsole(SString("reload: Resource '%s' is running; stop it first", resourceName.c_str()));
++            continue;
++        }
++
++        if (resourceManager->Reload(resource))
++        {
++            pEchoClient->SendConsole(SString("reload: Resource '%s' reloaded", resourceName.c_str()));
++        }
++        else
++        {
++            pEchoClient->SendConsole(SString("reload: Resource '%s' reload failed (%s)", resourceName.c_str(),
++                                             resource->GetFailureReason().c_str()));
++        }
++    }
++
++    return true;
++}
++
+ bool CConsoleCommands::StopAllResources(CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient)
+ {
+     if (!g_pGame->GetACLManager()->CanObjectUseRight(pClient->GetNick(), CAccessControlListGroupObject::OBJECT_TYPE_USER, "stopall",
+diff --git a/Server/mods/deathmatch/logic/CConsoleCommands.h b/Server/mods/deathmatch/logic/CConsoleCommands.h
+index 5502d5d..d9019e7 100644
+--- a/Server/mods/deathmatch/logic/CConsoleCommands.h
++++ b/Server/mods/deathmatch/logic/CConsoleCommands.h
+@@ -19,6 +19,7 @@ class CConsoleCommands
+     static bool Update(class CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient);
+     static bool StartResource(class CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient);
+     static bool StopResource(class CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient);
++    static bool ReloadResource(class CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient);
+     static bool StopAllResources(class CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient);
+     static bool RestartResource(class CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient);
+     static bool RefreshResources(class CConsole* pConsole, const char* szArguments, CClient* pClient, CClient* pEchoClient);
+diff --git a/Server/mods/deathmatch/logic/CMainConfig.cpp b/Server/mods/deathmatch/logic/CMainConfig.cpp
+index 7f1e1dc..33d6cd6 100644
+--- a/Server/mods/deathmatch/logic/CMainConfig.cpp
++++ b/Server/mods/deathmatch/logic/CMainConfig.cpp
+@@ -944,6 +944,8 @@ bool CMainConfig::LoadExtended()
+     RegisterCommand("restart", CConsoleCommands::RestartResource, false,
+                     "Usage: restart <resource1> <resource2> ...\nRestarts a running resource eg: restart admin");
+     RegisterCommand("refresh", CConsoleCommands::RefreshResources, false, "Refresh resource list to find new resources");
++    RegisterCommand("reload", CConsoleCommands::ReloadResource, false,
++                    "Usage: reload <resource1> <resource2> ...\nReload a stopped resource and regenerate its HTTP client cache without starting it");
+     RegisterCommand("refreshall", CConsoleCommands::RefreshAllResources, false, "Refresh resources and restart any changed resources");
+     RegisterCommand("list", CConsoleCommands::ListResources, false, "Shows a list of resources");
+     RegisterCommand("info", CConsoleCommands::ResourceInfo, false, "Usage: info <resource-name>\nGet info for a resource eg: info admin");
