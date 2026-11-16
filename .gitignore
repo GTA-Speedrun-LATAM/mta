@@ -28,3 +28,6 @@ server/mods/deathmatch/mtaserver.conf
 server/mta-server64
 server/x64/
 server/.engine-version
+
+# Artefactos de trabajo de skills (planes/specs locales)
+docs/superpowers/
