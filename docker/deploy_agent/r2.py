@@ -251,7 +251,7 @@ def _purge(cfg: Config, prefixes: list[str]) -> int:
         batch = urls[start : start + PURGE_BATCH]
         body = json.dumps({"prefixes": batch}).encode("utf-8")
         request = urllib.request.Request(
-            f"{CF_API}/zones/{cfg.cf_zone_id}/cache/purge",
+            f"{CF_API}/zones/{cfg.cf_zone_id}/purge_cache",
             data=body,
             method="POST",
         )
