@@ -59,6 +59,9 @@ class Config:
     ready_timeout: int
     verify_timeout: int
     reload_timeout: int
+    r2_warm: bool
+    r2_warm_concurrency: int
+    r2_warm_timeout: int
     ready_pattern: str
 
     mta_http_url: str
@@ -124,6 +127,9 @@ class Config:
             ready_timeout=env_int("DEPLOY_READY_TIMEOUT", 300),
             verify_timeout=env_int("DEPLOY_VERIFY_TIMEOUT", 120),
             reload_timeout=env_int("DEPLOY_RELOAD_TIMEOUT", 300),
+            r2_warm=env_bool("R2_WARM", True),
+            r2_warm_concurrency=env_int("R2_WARM_CONCURRENCY", 8),
+            r2_warm_timeout=env_int("R2_WARM_TIMEOUT", 300),
             ready_pattern=os.environ.get("DEPLOY_READY_PATTERN", DEFAULT_READY_PATTERN),
             mta_http_url=os.environ.get(
                 "DEPLOY_BOT_URL", "http://127.0.0.1:22007"

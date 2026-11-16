@@ -12,13 +12,15 @@ Se ejecuta después de verify. Si falla, el deploy no debe reportarse como
 from __future__ import annotations
 
 import gzip
+import hashlib
 import io
 import json
 import logging
 import mimetypes
+import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
@@ -67,6 +69,8 @@ class SyncResult:
     uploaded: int = 0
     deleted: int = 0
     purged: int = 0
+    warmed: int = 0
+    warm_failed: int = 0
     manifest_files: int = 0
     error: str = ""
 
@@ -76,6 +80,8 @@ class SyncResult:
             "uploaded": self.uploaded,
             "deleted": self.deleted,
             "purged": self.purged,
+            "warmed": self.warmed,
+            "warm_failed": self.warm_failed,
             "manifest_files": self.manifest_files,
             "error": self.error,
         }
@@ -248,6 +254,62 @@ def _purge(cfg: Config, keys: list[str]) -> int:
     return purged
 
 
+MTA_USER_AGENT = "MTA:SA Server 1.0.0.0:22003 - See http://mtasa.com/agent/"
+
+
+def _warm(cfg: Config, keys: list[str], expected: dict[str, str]) -> tuple[int, int]:
+    """Calienta el edge pidiendo cada key por el host público.
+
+    Best-effort: compara el hash servido contra el local para detectar un purge
+    todavía no propagado y reintenta una vez. Devuelve (ok, fallidos).
+    """
+    if not cfg.r2_warm or not keys:
+        return 0, 0
+    base = cfg.r2_public_url.rstrip("/")
+    if not base:
+        log.warning("warm omitido: falta R2_PUBLIC_URL/HTTP_DOWNLOAD_URL")
+        return 0, 0
+
+    def one(key: str) -> None:
+        url = f"{base}/{key.lstrip('/')}"
+        want = expected.get(key)
+        last = ""
+        for _attempt in range(2):
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": MTA_USER_AGENT, "Accept-Encoding": "gzip"},
+            )
+            with urllib.request.urlopen(request, timeout=30) as response:
+                data = response.read()
+                encoding = (response.headers.get("Content-Encoding") or "").lower()
+            if encoding == "gzip":
+                data = gzip.decompress(data)
+            got = hashlib.sha256(data).hexdigest()
+            if want is None or got == want:
+                return
+            last = got
+            time.sleep(1)
+        raise RuntimeError(f"edge stale for {key} ({last})")
+
+    executor = ThreadPoolExecutor(max_workers=max(1, cfg.r2_warm_concurrency))
+    futures = [executor.submit(one, key) for key in keys]
+    warmed = failed = 0
+    try:
+        for future in as_completed(futures, timeout=max(1, cfg.r2_warm_timeout)):
+            try:
+                future.result()
+                warmed += 1
+            except Exception as exc:  # noqa: BLE001 - calentamiento best-effort
+                failed += 1
+                log.warning("warm fallo: %s", exc)
+    except (FuturesTimeoutError, TimeoutError):
+        failed += len(keys) - warmed - failed
+        log.warning("warm timeout: %s ok, %s fallidos", warmed, failed)
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+    return warmed, failed
+
+
 def _current_tag(cfg: Config) -> str:
     try:
         return str(util.read_json(cfg.current_path, {}) or {}).get("tag", "")
@@ -283,6 +345,12 @@ def sync(cfg: Config) -> SyncResult:
         deleted = _delete(client, cfg, plan["deleted"])
         purge_keys = sorted(set(plan["modified"]) | set(plan["deleted"]))
         purged = _purge(cfg, purge_keys)
+        warmed = warm_failed = 0
+        if changed:
+            if purged:
+                time.sleep(2)  # dar tiempo a que el purge propague
+            expected = {key: plan["files"][key]["sha256"] for key in changed}
+            warmed, warm_failed = _warm(cfg, changed, expected)
     except Exception as exc:  # noqa: BLE001 - se reporta como error de sync
         return SyncResult(False, error=f"sync: {exc}")
 
@@ -296,15 +364,19 @@ def sync(cfg: Config) -> SyncResult:
         },
     )
     log.info(
-        "r2: %s subidos, %s borrados, %s urls purgadas",
+        "r2: %s subidos, %s borrados, %s sufijos purgados, %s warm ok, %s warm fallidos",
         len(changed),
         deleted,
         purged,
+        warmed,
+        warm_failed,
     )
     return SyncResult(
         True,
         uploaded=len(changed),
         deleted=deleted,
         purged=purged,
+        warmed=warmed,
+        warm_failed=warm_failed,
         manifest_files=total,
     )

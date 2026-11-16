@@ -49,6 +49,13 @@ class R2ConfigTests(unittest.TestCase):
         cfg = self._config()
         self.assertEqual(cfg.download_backend, "nginx")
         self.assertFalse(cfg.r2_enabled)
+        self.assertTrue(cfg.r2_warm)
+        self.assertEqual(cfg.r2_warm_concurrency, 8)
+        self.assertEqual(cfg.r2_warm_timeout, 300)
+
+    def test_warm_can_be_disabled(self) -> None:
+        cfg = self._config(R2_WARM="0")
+        self.assertFalse(cfg.r2_warm)
 
     def test_r2_enabled_requires_backend_and_creds(self) -> None:
         creds = {

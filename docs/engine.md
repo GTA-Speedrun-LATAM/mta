@@ -31,7 +31,7 @@ ni artifact privado.
 5. `strip` y copia `mta-server64` + `x64/` a `/opt/mta-runtime`.
 
 El cache es **local en el runner** (`DOCKER_CACHE_DIR`, default
-`/home/ghrunner/.cache/docker-build`). Cambiar `SAO_BUILD_REF`,
+`/opt/actions-runner/_work/docker-cache`). Cambiar `SAO_BUILD_REF`,
 `SAO_BUILD_NUMBER`, los parches o el Dockerfile invalida solo la etapa del
 engine. Las imágenes base están pinneadas por digest (`BUILD_BASE_IMAGE`,
 `RUNTIME_BASE_IMAGE`), también configurables por variable.

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import tempfile
 import unittest
@@ -151,6 +153,59 @@ class PurgeTests(unittest.TestCase):
         with mock.patch.object(r2.urllib.request, "urlopen") as urlopen:
             count = r2._purge(self._cfg(cf_api_token=""), ["res/a.lua"])
         self.assertEqual(count, 0)
+        urlopen.assert_not_called()
+
+
+class WarmTests(unittest.TestCase):
+    class _Response:
+        def __init__(self, body: bytes, encoding: str = "gzip") -> None:
+            self.body = body
+            self.headers = {"Content-Encoding": encoding}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self) -> bytes:
+            return self.body
+
+    def _cfg(self, enabled: bool = True):
+        return SimpleNamespace(
+            r2_warm=enabled,
+            r2_warm_concurrency=2,
+            r2_warm_timeout=5,
+            r2_public_url="https://host",
+        )
+
+    def test_warm_verifies_content_hash(self) -> None:
+        payload = b"v2"
+        body = gzip.compress(payload, 5, mtime=0)
+        expected = hashlib.sha256(payload).hexdigest()
+        with mock.patch.object(
+            r2.urllib.request,
+            "urlopen",
+            lambda req, timeout=30: self._Response(body),
+        ):
+            ok, failed = r2._warm(self._cfg(), ["a.lua"], {"a.lua": expected})
+        self.assertEqual((ok, failed), (1, 0))
+
+    def test_warm_retries_stale_content(self) -> None:
+        body = gzip.compress(b"old", 5, mtime=0)
+        expected = hashlib.sha256(b"new").hexdigest()
+        with mock.patch.object(
+            r2.urllib.request,
+            "urlopen",
+            lambda req, timeout=30: self._Response(body),
+        ), mock.patch.object(r2.time, "sleep", lambda *_: None):
+            ok, failed = r2._warm(self._cfg(), ["a.lua"], {"a.lua": expected})
+        self.assertEqual((ok, failed), (0, 1))
+
+    def test_warm_disabled_does_nothing(self) -> None:
+        with mock.patch.object(r2.urllib.request, "urlopen") as urlopen:
+            ok, failed = r2._warm(self._cfg(enabled=False), ["a.lua"], {})
+        self.assertEqual((ok, failed), (0, 0))
         urlopen.assert_not_called()
 
 
