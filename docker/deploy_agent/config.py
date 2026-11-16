@@ -67,6 +67,7 @@ class Config:
 
     download_backend: str
     download_url: str
+    r2_public_url: str
     r2_account_id: str
     r2_bucket: str
     r2_access_key_id: str
@@ -98,6 +99,10 @@ class Config:
         r2_endpoint = os.environ.get("R2_ENDPOINT", "").strip()
         if not r2_endpoint and r2_account_id:
             r2_endpoint = f"https://{r2_account_id}.r2.cloudflarestorage.com"
+        download_url = os.environ.get("HTTP_DOWNLOAD_URL", "").strip().rstrip("/")
+        r2_public_url = (
+            os.environ.get("R2_PUBLIC_URL", "").strip().rstrip("/") or download_url
+        )
         return cls(
             target=target,
             state_dir=state_dir,
@@ -127,7 +132,8 @@ class Config:
             download_backend=(
                 os.environ.get("DOWNLOAD_BACKEND", "nginx").strip().lower() or "nginx"
             ),
-            download_url=os.environ.get("HTTP_DOWNLOAD_URL", "").strip().rstrip("/"),
+            download_url=download_url,
+            r2_public_url=r2_public_url,
             r2_account_id=r2_account_id,
             r2_bucket=os.environ.get("R2_BUCKET", "speedrun-latam-files").strip(),
             r2_access_key_id=os.environ.get("R2_ACCESS_KEY_ID", "").strip(),

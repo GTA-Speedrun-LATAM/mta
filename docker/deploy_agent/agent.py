@@ -675,7 +675,9 @@ class Agent:
             )
         else:
             sync_result = None
-            if self.cfg.r2_enabled:
+            # Sincroniza cuando hay credenciales, aunque nginx siga sirviendo:
+            # permite poblar R2 antes del cutover sin downtime.
+            if self.cfg.r2_configured:
                 sync_result = r2.sync(
                     self.cfg, resources=plan.get("expected_resources")
                 )

@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 from deploy_agent import r2
 
@@ -82,6 +85,50 @@ class PlanTests(unittest.TestCase):
             root, {}, resources=["[gamemodes]/[race]", "res", "sub"]
         )
         self.assertIn("/[gamemodes]/[race]/", plan["prefixes"])
+
+
+class PurgeTests(unittest.TestCase):
+    class _Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self) -> bytes:
+            return b"{}"
+
+    def _cfg(self, **overrides):
+        base = SimpleNamespace(
+            cf_zone_id="zone",
+            cf_api_token="token",
+            r2_public_url="https://host",
+            download_url="https://host",
+        )
+        for key, value in overrides.items():
+            setattr(base, key, value)
+        return base
+
+    def test_purge_uses_purge_cache_and_full_prefix(self) -> None:
+        captured = {}
+
+        def fake_urlopen(request, timeout=30):
+            captured["url"] = request.full_url
+            captured["body"] = json.loads(request.data.decode("utf-8"))
+            return self._Response()
+
+        with mock.patch.object(r2.urllib.request, "urlopen", fake_urlopen):
+            count = r2._purge(self._cfg(), ["/res/"])
+
+        self.assertEqual(count, 1)
+        self.assertTrue(captured["url"].endswith("/zones/zone/purge_cache"))
+        self.assertEqual(captured["body"]["prefixes"], ["https://host/res/"])
+
+    def test_purge_skips_without_token(self) -> None:
+        with mock.patch.object(r2.urllib.request, "urlopen") as urlopen:
+            count = r2._purge(self._cfg(cf_api_token=""), ["/res/"])
+        self.assertEqual(count, 0)
+        urlopen.assert_not_called()
 
 
 if __name__ == "__main__":

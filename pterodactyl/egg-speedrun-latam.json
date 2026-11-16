@@ -279,6 +279,16 @@
       "field_type": "text"
     },
     {
+      "name": "R2 Public URL",
+      "description": "Host público del bucket, sin trailing slash. Lo usa el agente para purgar el edge. Puede ser distinto de HTTP_DOWNLOAD_URL durante el cutover.",
+      "env_variable": "R2_PUBLIC_URL",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|url",
+      "field_type": "text"
+    },
+    {
       "name": "R2 Bucket",
       "description": "Bucket R2 que espeja http-client-files.",
       "env_variable": "R2_BUCKET",

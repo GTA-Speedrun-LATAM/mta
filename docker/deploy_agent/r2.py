@@ -241,9 +241,9 @@ def _purge(cfg: Config, prefixes: list[str]) -> int:
     if not (cfg.cf_zone_id and cfg.cf_api_token):
         log.warning("purge omitido: falta CF_ZONE_ID o CF_API_TOKEN")
         return 0
-    base = cfg.download_url.rstrip("/")
+    base = cfg.r2_public_url.rstrip("/")
     if not base:
-        log.warning("purge omitido: falta HTTP_DOWNLOAD_URL")
+        log.warning("purge omitido: falta R2_PUBLIC_URL/HTTP_DOWNLOAD_URL")
         return 0
     urls = [f"{base}{prefix}" for prefix in prefixes]
     purged = 0

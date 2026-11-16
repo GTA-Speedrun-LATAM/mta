@@ -35,6 +35,15 @@ class R2ConfigTests(unittest.TestCase):
     def test_download_url_trailing_slash_removed(self) -> None:
         cfg = self._config(HTTP_DOWNLOAD_URL="https://host/")
         self.assertEqual(cfg.download_url, "https://host")
+        self.assertEqual(cfg.r2_public_url, "https://host")
+
+    def test_r2_public_url_overrides_download_url(self) -> None:
+        cfg = self._config(
+            HTTP_DOWNLOAD_URL="http://playit.example/",
+            R2_PUBLIC_URL="https://files.example/",
+        )
+        self.assertEqual(cfg.download_url, "http://playit.example")
+        self.assertEqual(cfg.r2_public_url, "https://files.example")
 
     def test_default_backend_is_nginx(self) -> None:
         cfg = self._config()
