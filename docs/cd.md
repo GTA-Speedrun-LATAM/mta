@@ -33,10 +33,25 @@
 
 | Cambio | Qué hace el deploy |
 | --- | --- |
-| Resources o gamemode | Hot deploy: `refresh` y `restart` del resource que estaba corriendo |
-| Binario, `x64/**`, `mtaserver.conf.template` | `power restart` corto |
-| `docker/**` | **Reinstall** de imagen |
+| Resources o gamemode | Hot deploy: stop, apply, `refresh`/`reload`, sync a R2, `start` |
+| `mtaserver.conf.template` | `power restart` corto |
+| Engine (`docker/engine/**`) o `docker/**` | **Reinstall** de imagen |
 | `current.json.tag != previous_tag` | Full template + `power restart` (evitalo) |
+
+## Orden de un hot deploy
+
+Sin reinicio de proceso, el CD hace:
+
+1. `stop` de los resources removidos y de los que se van a recargar.
+2. El agente escribe los files (`apply`).
+3. Consola MTA: `refresh` (added/removidos) y `reload` (modificados). `reload`
+   regenera `http-client-files` con el resource parado, sin avisar clientes.
+4. El agente sincroniza el cache a R2 (`sync`).
+5. Consola MTA: `start` de los resources recargados.
+6. El agente verifica que quedaron `running` (`verify`).
+
+Así el cliente nunca pide un file que todavía no está en R2. Si el release pide
+reinicio de proceso, el cache se regenera al boot y el sync corre tras el boot.
 
 ## Antes de deployar
 

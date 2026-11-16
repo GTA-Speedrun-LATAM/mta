@@ -334,19 +334,25 @@ def delta_plan(
         return plan
 
     stop = removed_resources & running_set
-    # Added resources are only loaded by refresh. Do not start resources
-    # that were not running before the deploy; MTA/mapmanager/gamemode owns
-    # that decision. Restart only resources that were already running.
-    restart = changed_resources & running_set
+    # Added resources are only loaded by refresh. Do not start resources that
+    # were not running before the deploy; MTA/mapmanager/gamemode owns that
+    # decision. Only resources that were already running need a reload.
+    reload = changed_resources & running_set
 
     plan["resources"]["stop"] = _ordered(stop, gamemodes, gamemodes_first=True)
+    plan["resources"]["reload"] = _ordered(reload, gamemodes)
     plan["resources"]["start"] = []
-    plan["resources"]["restart"] = _ordered(restart, gamemodes)
+    plan["resources"]["restart"] = _ordered(reload, gamemodes)
 
-    plan["commands_before_apply"] = [f"stop {name}" for name in plan["resources"]["stop"]]
+    # Stop every resource that will be reloaded before apply, so the reload
+    # regenerates http-client-files while the resource is stopped and clients
+    # are not downloading yet. The CD syncs to R2 and only then starts them.
+    stop_before = _ordered(stop | reload, gamemodes, gamemodes_first=True)
+    plan["commands_before_apply"] = [f"stop {name}" for name in stop_before]
     after: list[str] = ["refresh"]
-    after.extend(f"restart {name}" for name in plan["resources"]["restart"])
+    after.extend(f"reload {name}" for name in plan["resources"]["reload"])
     plan["commands_after_apply"] = after
+    plan["commands_start"] = [f"start {name}" for name in plan["resources"]["reload"]]
 
     _finish_expected(plan, autostart)
     return plan
@@ -358,6 +364,9 @@ def validate_plan(plan: dict[str, Any]) -> None:
     for key in ("mode", "commands_before_apply", "commands_after_apply", "resources"):
         if key not in plan:
             raise DeployError("E_PLAN", f"plan is missing {key}")
-    for command in plan["commands_before_apply"] + plan["commands_after_apply"]:
+    commands_start = plan.get("commands_start") or []
+    if not isinstance(commands_start, list):
+        raise DeployError("E_PLAN", "plan commands_start is not a list")
+    for command in plan["commands_before_apply"] + plan["commands_after_apply"] + commands_start:
         if not isinstance(command, str) or not command.strip():
             raise DeployError("E_PLAN", "plan contains an invalid command")

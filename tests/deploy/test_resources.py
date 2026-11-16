@@ -86,11 +86,12 @@ class ResourcePlanTests(DeployTestCase):
         self.assertEqual(plan["resources"]["added"], ["newmod"])
         self.assertEqual(plan["resources"]["removed"], ["oldmod"])
         self.assertEqual(plan["resources"]["start"], [])
-        self.assertEqual(plan["commands_before_apply"], ["stop oldmod"])
+        self.assertEqual(plan["commands_before_apply"], ["stop race", "stop oldmod"])
         self.assertEqual(
             plan["commands_after_apply"],
-            ["refresh", "restart race"],
+            ["refresh", "reload race"],
         )
+        self.assertEqual(plan["commands_start"], ["start race"])
         self.assertEqual(plan["expected_resources"], ["race"])
 
     def test_added_resource_is_only_refreshed(self) -> None:
@@ -117,6 +118,7 @@ class ResourcePlanTests(DeployTestCase):
         self.assertEqual(plan["resources"]["start"], [])
         self.assertEqual(plan["resources"]["restart"], [])
         self.assertEqual(plan["commands_after_apply"], ["refresh"])
+        self.assertEqual(plan["commands_start"], [])
         self.assertEqual(plan["expected_resources"], [])
 
     def test_changed_included_resource_is_restarted(self) -> None:
@@ -152,7 +154,8 @@ class ResourcePlanTests(DeployTestCase):
         self.assertEqual(plan["resources"]["changed"], ["killmessages"])
         self.assertIn("killmessages", plan["resources"]["included"])
         self.assertEqual(plan["resources"]["restart"], ["killmessages"])
-        self.assertEqual(plan["commands_after_apply"], ["refresh", "restart killmessages"])
+        self.assertEqual(plan["commands_after_apply"], ["refresh", "reload killmessages"])
+        self.assertEqual(plan["commands_start"], ["start killmessages"])
         self.assertEqual(plan["expected_resources"], ["killmessages"])
 
     def test_protected_forces_restart(self) -> None:
