@@ -12,7 +12,7 @@ los jugadores. R2 da egress cero y edge de Cloudflare.
 
 - `HTTP_DOWNLOAD_URL` estable (`https://<host>`), sin tag en la URL.
 - El deploy agent sincroniza `http-client-files/` a R2 después de verify.
-- Edge cache delante de R2 con TTL por extensión y purge por prefijo.
+- Edge cache delante de R2 con TTL por extensión y purge por URL exacta.
 - nginx del contenedor gateado por `DOWNLOAD_BACKEND`; en prod no corre.
 - playit (o el túnel de descargas vigente) retirado tras validar el flujo.
 
@@ -49,7 +49,7 @@ file cambiado durante la ventana falle y reconecte (<10 s).
 
 ```
 Jugador ── HTTPS ──► Cloudflare edge (files.<dominio>) ──► R2 bucket
-                              ▲ purge por prefijo
+                              ▲ purge por URL
 Deploy agent (contenedor) ────┘  sync post-verify de http-client-files/
 ```
 
@@ -59,7 +59,7 @@ Deploy agent (contenedor) ────┘  sync post-verify de http-client-files
 - Upload con pre-gzip para tipos comprimibles y `Cache-Control` por extensión.
 - Cache Rule del hostname: Cache everything + Edge TTL respect origin.
 - Sync: manifest sha256 (`.deploy/r2-manifest.json`), sube cambiados/nuevos,
-  borra removidos, purga prefijos de resources cambiados.
+  borra removidos, purga las URLs modificadas/borradas.
 
 ### TTL por extensión
 

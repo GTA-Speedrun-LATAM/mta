@@ -320,7 +320,7 @@
     },
     {
       "name": "Cloudflare Zone ID",
-      "description": "Zone ID de Cloudflare para purgar el edge por prefijo cuando cambia un resource.",
+      "description": "Zone ID de Cloudflare para purgar el edge por URL cuando cambia un resource.",
       "env_variable": "CF_ZONE_ID",
       "default_value": "",
       "user_viewable": true,

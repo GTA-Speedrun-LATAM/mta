@@ -137,11 +137,7 @@ def scan(root: Path) -> dict[str, dict[str, Any]]:
     return files
 
 
-def plan_sync(
-    root: Path,
-    manifest: dict[str, Any] | None,
-    resources: Iterable[str] | None = None,
-) -> dict[str, Any]:
+def plan_sync(root: Path, manifest: dict[str, Any] | None) -> dict[str, Any]:
     previous = (manifest or {}).get("files", {}) or {}
     current = scan(root)
 
@@ -152,36 +148,12 @@ def plan_sync(
         if k in previous and previous[k].get("sha256") != current[k].get("sha256")
     )
     deleted = sorted(k for k in previous if k not in current)
-
-    changed = added + modified
-    prefixes = sorted({_resource_prefix(key, resources) for key in changed})
     return {
         "added": added,
         "modified": modified,
         "deleted": deleted,
-        "prefixes": prefixes,
         "files": current,
     }
-
-
-def _resource_prefix(key: str, resources: Iterable[str] | None) -> str:
-    """Devuelve ``/<resource>/`` del resource dueño de ``key``.
-
-    Los nombres de resource pueden contener ``/`` (ej.
-    ``[gamemodes]/[speedrun]/speedrun``), así que no alcanza con el primer
-    segmento. Se elige el nombre más largo que sea prefijo del key.
-    """
-    best = ""
-    for name in resources or ():
-        normalized = name.strip("/")
-        if not normalized:
-            continue
-        if key == normalized or key.startswith(normalized + "/"):
-            if len(normalized) > len(best):
-                best = normalized
-    if not best:
-        best = key.split("/", 1)[0]
-    return f"/{best}/"
 
 
 def load_manifest(path: Path) -> dict[str, Any]:
@@ -235,8 +207,13 @@ def _delete(client, cfg: Config, keys: list[str]) -> int:
     return deleted
 
 
-def _purge(cfg: Config, prefixes: list[str]) -> int:
-    if not prefixes:
+def _purge(cfg: Config, keys: list[str]) -> int:
+    """Purga URLs exactas. El plan Free de Cloudflare no soporta prefijos.
+
+    Los keys nuevos no estan cacheados, asi que solo se purgan los modificados
+    y borrados.
+    """
+    if not keys:
         return 0
     if not (cfg.cf_zone_id and cfg.cf_api_token):
         log.warning("purge omitido: falta CF_ZONE_ID o CF_API_TOKEN")
@@ -245,11 +222,11 @@ def _purge(cfg: Config, prefixes: list[str]) -> int:
     if not base:
         log.warning("purge omitido: falta R2_PUBLIC_URL/HTTP_DOWNLOAD_URL")
         return 0
-    urls = [f"{base}{prefix}" for prefix in prefixes]
+    urls = [f"{base}/{key.lstrip('/')}" for key in keys]
     purged = 0
     for start in range(0, len(urls), PURGE_BATCH):
         batch = urls[start : start + PURGE_BATCH]
-        body = json.dumps({"prefixes": batch}).encode("utf-8")
+        body = json.dumps({"files": batch}).encode("utf-8")
         request = urllib.request.Request(
             f"{CF_API}/zones/{cfg.cf_zone_id}/purge_cache",
             data=body,
@@ -259,12 +236,14 @@ def _purge(cfg: Config, prefixes: list[str]) -> int:
         request.add_header("Content-Type", "application/json")
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
-                response.read()
+                payload = json.loads(response.read() or b"{}")
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:300]
             raise RuntimeError(f"purge {exc.code}: {detail}") from exc
         except urllib.error.URLError as exc:
             raise RuntimeError(f"purge unreachable: {exc.reason}") from exc
+        if not payload.get("success", False):
+            raise RuntimeError(f"purge rejected: {payload.get('errors')}")
         purged += len(batch)
     return purged
 
@@ -276,7 +255,7 @@ def _current_tag(cfg: Config) -> str:
         return ""
 
 
-def sync(cfg: Config, resources: Iterable[str] | None = None) -> SyncResult:
+def sync(cfg: Config) -> SyncResult:
     if not cfg.r2_configured:
         return SyncResult(False, error="R2 no configurado")
     root = cfg.http_client_files
@@ -284,9 +263,9 @@ def sync(cfg: Config, resources: Iterable[str] | None = None) -> SyncResult:
         return SyncResult(False, error=f"falta {root}")
 
     manifest = load_manifest(cfg.r2_manifest_path)
-    plan = plan_sync(root, manifest, resources)
+    plan = plan_sync(root, manifest)
     total = len(plan["files"])
-    if total == 0:
+    if total == 0 and not manifest.get("files"):
         return SyncResult(False, error="http-client-files vacío")
 
     changed = plan["added"] + plan["modified"]
@@ -302,7 +281,8 @@ def sync(cfg: Config, resources: Iterable[str] | None = None) -> SyncResult:
                 for future in futures:
                     future.result()
         deleted = _delete(client, cfg, plan["deleted"])
-        purged = _purge(cfg, plan["prefixes"])
+        purge_keys = sorted(set(plan["modified"]) | set(plan["deleted"]))
+        purged = _purge(cfg, purge_keys)
     except Exception as exc:  # noqa: BLE001 - se reporta como error de sync
         return SyncResult(False, error=f"sync: {exc}")
 
@@ -316,7 +296,7 @@ def sync(cfg: Config, resources: Iterable[str] | None = None) -> SyncResult:
         },
     )
     log.info(
-        "r2: %s subidos, %s borrados, %s prefijos purgados",
+        "r2: %s subidos, %s borrados, %s urls purgadas",
         len(changed),
         deleted,
         purged,

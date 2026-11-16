@@ -69,22 +69,28 @@ class PlanTests(unittest.TestCase):
                 "gone/old.lua": {"sha256": "deadbeef"},
             }
         }
-        plan = r2.plan_sync(root, manifest, resources=["res", "sub"])
+        plan = r2.plan_sync(root, manifest)
         self.assertEqual(plan["added"], ["sub/model.dff"])
         self.assertEqual(plan["modified"], ["res/changed.lua"])
         self.assertEqual(plan["deleted"], ["gone/old.lua"])
-        self.assertEqual(plan["prefixes"], ["/res/", "/sub/"])
         self.assertEqual(len(plan["files"]), 3)
 
-    def test_nested_resource_name_gets_full_prefix(self) -> None:
+    def test_empty_tree_marks_previous_files_deleted(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        plan = r2.plan_sync(
+            Path(tmp.name), {"files": {"a.lua": {"sha256": "x"}}}
+        )
+        self.assertEqual(plan["deleted"], ["a.lua"])
+        self.assertEqual(plan["files"], {})
+
+    def test_nested_resource_key_is_plain_relative_path(self) -> None:
         root = self._root()
         nested = root / "[gamemodes]" / "[race]"
         nested.mkdir(parents=True)
         (nested / "map.lua").write_text("d", encoding="utf-8")
-        plan = r2.plan_sync(
-            root, {}, resources=["[gamemodes]/[race]", "res", "sub"]
-        )
-        self.assertIn("/[gamemodes]/[race]/", plan["prefixes"])
+        plan = r2.plan_sync(root, {})
+        self.assertIn("[gamemodes]/[race]/map.lua", plan["added"])
 
 
 class PurgeTests(unittest.TestCase):
@@ -96,7 +102,7 @@ class PurgeTests(unittest.TestCase):
             return False
 
         def read(self) -> bytes:
-            return b"{}"
+            return b'{"success": true}'
 
     def _cfg(self, **overrides):
         base = SimpleNamespace(
@@ -109,7 +115,7 @@ class PurgeTests(unittest.TestCase):
             setattr(base, key, value)
         return base
 
-    def test_purge_uses_purge_cache_and_full_prefix(self) -> None:
+    def test_purge_uses_purge_cache_and_exact_urls(self) -> None:
         captured = {}
 
         def fake_urlopen(request, timeout=30):
@@ -118,15 +124,32 @@ class PurgeTests(unittest.TestCase):
             return self._Response()
 
         with mock.patch.object(r2.urllib.request, "urlopen", fake_urlopen):
-            count = r2._purge(self._cfg(), ["/res/"])
+            count = r2._purge(self._cfg(), ["res/a.lua"])
 
         self.assertEqual(count, 1)
         self.assertTrue(captured["url"].endswith("/zones/zone/purge_cache"))
-        self.assertEqual(captured["body"]["prefixes"], ["https://host/res/"])
+        self.assertEqual(captured["body"]["files"], ["https://host/res/a.lua"])
+
+    def test_purge_raises_when_cloudflare_rejects(self) -> None:
+        class Rejected:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self) -> bytes:
+                return b'{"success": false, "errors": [{"message": "nope"}]}'
+
+        with mock.patch.object(
+            r2.urllib.request, "urlopen", lambda *_a, **_k: Rejected()
+        ):
+            with self.assertRaises(RuntimeError):
+                r2._purge(self._cfg(), ["res/a.lua"])
 
     def test_purge_skips_without_token(self) -> None:
         with mock.patch.object(r2.urllib.request, "urlopen") as urlopen:
-            count = r2._purge(self._cfg(cf_api_token=""), ["/res/"])
+            count = r2._purge(self._cfg(cf_api_token=""), ["res/a.lua"])
         self.assertEqual(count, 0)
         urlopen.assert_not_called()
 
