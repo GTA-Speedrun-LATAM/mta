@@ -65,6 +65,19 @@ class Config:
     bot_password: str
     mta_http_timeout: int
 
+    download_backend: str
+    download_url: str
+    r2_account_id: str
+    r2_bucket: str
+    r2_access_key_id: str
+    r2_secret_access_key: str
+    r2_endpoint: str
+    cf_zone_id: str
+    cf_api_token: str
+
+    r2_manifest_path: Path
+    http_client_files: Path
+
     logfile: Path
     request_path: Path
     status_path: Path
@@ -81,6 +94,10 @@ class Config:
         target = Path(os.environ.get("DEPLOY_TARGET", "/home/container")).resolve()
         state_dir = target / ".deploy"
         logs_dir = target / "logs"
+        r2_account_id = os.environ.get("R2_ACCOUNT_ID", "").strip()
+        r2_endpoint = os.environ.get("R2_ENDPOINT", "").strip()
+        if not r2_endpoint and r2_account_id:
+            r2_endpoint = f"https://{r2_account_id}.r2.cloudflarestorage.com"
         return cls(
             target=target,
             state_dir=state_dir,
@@ -107,6 +124,21 @@ class Config:
             bot_user=os.environ.get("DEPLOY_BOT_USER", "deploy_bot").strip(),
             bot_password=os.environ.get("DEPLOY_BOT_PASSWORD", "").strip(),
             mta_http_timeout=env_int("DEPLOY_BOT_TIMEOUT", 10),
+            download_backend=(
+                os.environ.get("DOWNLOAD_BACKEND", "nginx").strip().lower() or "nginx"
+            ),
+            download_url=os.environ.get("HTTP_DOWNLOAD_URL", "").strip().rstrip("/"),
+            r2_account_id=r2_account_id,
+            r2_bucket=os.environ.get("R2_BUCKET", "speedrun-latam-files").strip(),
+            r2_access_key_id=os.environ.get("R2_ACCESS_KEY_ID", "").strip(),
+            r2_secret_access_key=os.environ.get("R2_SECRET_ACCESS_KEY", "").strip(),
+            r2_endpoint=r2_endpoint,
+            cf_zone_id=os.environ.get("CF_ZONE_ID", "").strip(),
+            cf_api_token=os.environ.get("CF_API_TOKEN", "").strip(),
+            r2_manifest_path=state_dir / "r2-manifest.json",
+            http_client_files=(
+                target / "mods/deathmatch/resource-cache/http-client-files"
+            ),
             logfile=logs_dir / "update-agent.log",
             request_path=state_dir / "request.json",
             status_path=state_dir / "status.json",
@@ -128,6 +160,19 @@ class Config:
             self.backups_dir,
         ):
             directory.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def r2_configured(self) -> bool:
+        return bool(
+            self.r2_endpoint
+            and self.r2_bucket
+            and self.r2_access_key_id
+            and self.r2_secret_access_key
+        )
+
+    @property
+    def r2_enabled(self) -> bool:
+        return self.download_backend == "r2" and self.r2_configured
 
     def current_token(self) -> str:
         """Token vigente para descargar assets del release.

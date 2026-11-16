@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from . import backup, release, resources, verify
+from . import backup, r2, release, resources, verify
 from .apply import apply_delta, apply_full
 from .config import Config
 from .mta_api import MtaApi, MtaApiError
@@ -674,7 +674,24 @@ class Agent:
                 **common,
             )
         else:
-            self.store.write_status("done", "Deployment verified", **common)
+            sync_result = None
+            if self.cfg.r2_enabled:
+                sync_result = r2.sync(
+                    self.cfg, resources=plan.get("expected_resources")
+                )
+                common["result"]["sync"] = sync_result.as_dict()
+            if sync_result is not None and not sync_result.ok:
+                self.store.write_status(
+                    "failed",
+                    "R2 sync failed",
+                    error={
+                        "code": "E_SYNC",
+                        "message": sync_result.error,
+                    },
+                    **common,
+                )
+            else:
+                self.store.write_status("done", "Deployment verified", **common)
         self._cleanup_staging()
         backup.prune(self.cfg)
 
