@@ -10,6 +10,7 @@ from .paths import (
     RESOURCE_ROOT,
     is_managed,
     is_resource_path,
+    is_runtime,
     is_settings_or_acl,
     normalize,
 )
@@ -67,6 +68,11 @@ def apply_delta(
     for rel in modified + added:
         if is_settings_or_acl(rel):
             raise DeployError("E_APPLY", f"refusing to overwrite preserved file: {rel}")
+        # Runtime/image-owned paths (engine, DBs, logs) are never written by a
+        # release. Old manifests may still list the engine; ignore it.
+        if is_runtime(rel):
+            result["skipped"].append(rel)
+            continue
         if not is_managed(rel):
             raise DeployError("E_APPLY", f"refusing to write unmanaged path: {rel}")
         source = staging / rel
@@ -81,6 +87,9 @@ def apply_delta(
     for rel in deleted:
         if is_settings_or_acl(rel):
             raise DeployError("E_APPLY", f"refusing to delete preserved file: {rel}")
+        if is_runtime(rel):
+            result["skipped"].append(rel)
+            continue
         if not is_managed(rel):
             raise DeployError("E_APPLY", f"refusing to delete unmanaged path: {rel}")
         destination = cfg.target / rel

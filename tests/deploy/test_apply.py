@@ -60,5 +60,43 @@ class FullApplyTests(DeployTestCase):
         self.assertFalse((target / "mods/deathmatch/resources/[gameplay]/new/new.lua").exists())
 
 
+class DeltaApplyTests(DeployTestCase):
+    def test_delta_skips_image_owned_engine(self) -> None:
+        # Old release manifests may include the engine; the agent must ignore
+        # it instead of overwriting or deleting the image-owned binary.
+        cfg = self.config()
+        target = self.root
+        (target / "mta-server64").write_text("old-engine\n", encoding="utf-8")
+        (target / "x64").mkdir()
+        (target / "x64/core.so").write_text("old-core\n", encoding="utf-8")
+        (target / "x64/xmll.so").write_text("old-xmll\n", encoding="utf-8")
+
+        staging = cfg.staging_dir / "delta"
+        staging.mkdir(parents=True)
+        (staging / "mta-server64").write_text("new-engine\n", encoding="utf-8")
+        (staging / "x64").mkdir()
+        (staging / "x64/core.so").write_text("new-core\n", encoding="utf-8")
+        (staging / "mods/deathmatch").mkdir(parents=True)
+        (staging / "mods/deathmatch/new.lua").write_text("new\n", encoding="utf-8")
+
+        manifest = {
+            "tag": "v1.1.0",
+            "changes": {
+                "modified": ["mta-server64", "x64/core.so", "mods/deathmatch/new.lua"],
+                "added": [],
+                "deleted": ["x64/xmll.so"],
+            },
+        }
+        result = apply.apply_delta(
+            cfg, staging, manifest, backup.new_backup(cfg, "v1.1.0")
+        )
+        self.assertEqual((target / "mta-server64").read_text(), "old-engine\n")
+        self.assertEqual((target / "x64/core.so").read_text(), "old-core\n")
+        self.assertTrue((target / "x64/xmll.so").is_file())
+        self.assertEqual((target / "mods/deathmatch/new.lua").read_text(), "new\n")
+        self.assertIn("mta-server64", result["skipped"])
+        self.assertIn("x64/xmll.so", result["skipped"])
+
+
 if __name__ == "__main__":
     unittest.main()
