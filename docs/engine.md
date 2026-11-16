@@ -4,6 +4,68 @@ El binario del server no se commitea. La imagen compila el **core** desde el
 mismo **tag de release de San Andreas Online** que usa el cliente, y toma el
 **net module** del asset público de ese tag (nunca del CDN de MTA).
 
+## ¿Por qué compilamos si SA:O ya publica builds?
+
+Porque el asset oficial resuelve el 99% del problema, pero **no trae el comando
+de consola `reload`**, y sin ese comando el deploy de resources no puede
+publicar el cache HTTP sin cortar el server.
+
+El flujo de producción (ver [cd.md](cd.md)) es:
+
+```text
+stop <resource>  →  apply files  →  reload <resource>  →  sync a R2  →  start <resource>
+```
+
+`reload` regenera `mods/deathmatch/resource-cache/http-client-files` con el
+resource **parado**, sin arrancarlo y sin avisar a los clientes. Eso permite
+subir a R2 exactamente los bytes nuevos **antes** de que el resource vuelva a
+estar running, y el cliente nunca pide un archivo que todavía no está en el
+bucket (ni recibe uno viejo con CRC distinto).
+
+Sin `reload`, para regenerar el cache de un resource parado solo quedan dos
+caminos, y ninguno sirve:
+
+| Alternativa | Problema |
+| --- | --- |
+| Arrancar el resource para que genere el cache | Vuelve a estar running antes de que R2 tenga los archivos; los clientes pueden descargar la versión vieja o un 404 |
+| Reiniciar el proceso del server | Corta a todos los jugadores; el hot deploy deja de ser hot |
+
+El comando vive en `deathmatch.so` (`CConsoleCommands`), o sea código compilado:
+no se le puede inyectar a un binario ya publicado. Por eso compilamos.
+
+### Qué compilamos exactamente
+
+- **La misma fuente**: el tag del release que usa el cliente, no `main`.
+- **El mismo build number**: `MTASA_VERSION_BUILD` del release.
+- **Un solo parche server-only**: `docker/engine/patches/` agrega `reload`.
+  No toca gameplay, protocolo ni nada que vea el cliente.
+- **El `net.so` del asset**: `install_data` baja el net module del CDN de MTA,
+  que no es el de SA:O; el Dockerfile lo reemplaza por el del asset del tag.
+
+El resultado se comporta como el build oficial más un comando de consola.
+
+### Por qué no buildear desde `main`
+
+`main` avanza y deja de coincidir con el build que tienen los clientes. El
+handshake compara la versión del módulo de red: si el server sale de un commit
+posterior, el cliente ve `Bad version` (nos pasó con cliente `41E6` contra un
+server `41E7`). Compilar el tag publicado evita esa deriva y hace que el binario
+sea reproducible.
+
+### Cuándo se podría dejar de compilar
+
+Si un release de SA:O incluyera `reload` (o un comando equivalente para
+regenerar `http-client-files` de un resource parado), el Dockerfile podría
+copiar el asset tal cual y saltarse el build. Hasta entonces, compilar el tag es
+la única forma de tener esa pieza sin renunciar al resto del build oficial.
+
+### Qué no hacemos
+
+- No mantenemos un fork con cambios propios: los parches son server-only y
+  mínimos.
+- No usamos `net.so` del CDN de MTA ni de otro release.
+- No buildeamos desde un commit suelto de `main`.
+
 ## Fuente
 
 - `docker/engine/repo`: `https://github.com/Dryxio/san-andreas-online.git`
@@ -29,6 +91,13 @@ ni artifact privado.
 3. Compila (`linux-build.sh`) + `install_data`.
 4. Reemplaza `Bin/server/x64/net.so`/`net_d.so` con los del asset del tag.
 5. `strip` y copia `mta-server64` + `x64/` a `/opt/mta-runtime`.
+
+Para confirmar que el parche quedó en la imagen:
+
+```bash
+docker run --rm --entrypoint sh ghcr.io/gta-speedrun-latam/speedrunlatam:latest \
+  -c "grep -a -o 'reload: Resource .* reloaded' /opt/mta-runtime/x64/deathmatch.so"
+```
 
 El cache es **local en el runner** (`DOCKER_CACHE_DIR`, default
 `/opt/actions-runner/_work/docker-cache`). Cambiar `SAO_BUILD_REF`,
