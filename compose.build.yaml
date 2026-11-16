@@ -1,0 +1,11 @@
+# Overlay para trabajar sobre la imagen: Dockerfile, entrypoint, agente de
+# deploy o engine. El desarrollo de resources usa solo compose.yaml, que
+# pullea la imagen publicada en lugar de compilarla.
+#
+#   docker compose -f compose.yaml -f compose.build.yaml build
+#   docker compose -f compose.yaml -f compose.build.yaml up -d
+services:
+  server:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile

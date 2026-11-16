@@ -1,9 +1,10 @@
 services:
   server:
-    image: ghcr.io/gta-speedrun-latam/speedrunlatam:latest
-    build:
-      context: ./docker
-      dockerfile: Dockerfile
+    # Imagen prebuilt: el desarrollo local de resources nunca compila el
+    # engine. Si falta, se pullea. Para trabajar sobre la imagen (entrypoint,
+    # agente, engine) usar compose.build.yaml.
+    image: ${SPEEDRUN_IMAGE:-ghcr.io/gta-speedrun-latam/speedrunlatam:latest}
+    pull_policy: missing
     environment:
       STARTUP: ./mta-server64 --port ${SERVER_PORT:-22003} --httpport 22007 -n
       SERVER_MEMORY: ${SERVER_MEMORY:-4096}

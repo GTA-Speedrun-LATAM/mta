@@ -56,6 +56,10 @@ la identidad del engine.
   con la imagen.
 - El agente de hot update nunca toca el engine.
 
+El desarrollo local de resources usa la imagen publicada (pull), así que no
+compila el engine ni necesita el patch `reload`, que es del agente de deploy.
+Detalle en [development.md](development.md).
+
 ## Cambiar el engine
 
 1. Setear `SAO_BUILD_REF` / `SAO_BUILD_NUMBER` al nuevo tag/build (o editar los

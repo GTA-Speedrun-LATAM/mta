@@ -4,25 +4,48 @@
 
 - Docker y Docker Compose.
 - Git.
-- Acceso al repo.
+- Acceso al repo (es privado) y a la imagen que publica el CI.
+
+## La imagen se pullea, no se buildea
+
+La imagen ya trae el engine, nginx, el server de ghosts y el agente de deploy.
+Para desarrollar resources o mapas **no hay que compilar nada**: `compose.yaml`
+usa la imagen publicada y la baja la primera vez.
+
+| Quiero | Comando |
+| --- | --- |
+| Desarrollar resources / arrancar el server | `./scripts/console.sh` |
+| Actualizar la imagen publicada | `docker compose pull` |
+| Tocar `docker/**` o el engine | `docker compose -f compose.yaml -f compose.build.yaml build` |
+
+El build completo (compila el engine desde el tag de SA:O) vive en
+`compose.build.yaml` y es solo para quien cambia la imagen. Un `up` normal
+nunca compila.
 
 ## Primer arranque
 
+La imagen está en GHCR como package privado, así que hay que autenticarse una
+sola vez. Con `gh`:
+
+```bash
+gh auth refresh -h github.com -s read:packages
+gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
+```
+
+Alternativa: un PAT con scope `read:packages`.
+
+Después:
+
 ```bash
 cp .env.example .env
-docker compose pull
 ./scripts/console.sh
 ```
 
-`console.sh` levanta el server y te deja escribir en la consola. No hace falta
-correr `docker compose up` antes.
+`console.sh` levanta el server (pulleando la imagen si falta) y te deja escribir
+en la consola. No hace falta correr `docker compose up` antes.
 
-Si estás trabajando sobre la imagen:
-
-```bash
-docker compose build
-./scripts/console.sh
-```
+En el primer arranque el entrypoint copia el engine de la imagen a `./server`
+(`mta-server64`, `x64/` y `.engine-version`). Esos archivos son gitignored.
 
 ## Comandos
 
@@ -75,11 +98,28 @@ Todo lo que va al server vive en:
 server/mods/deathmatch/resources/
 ```
 
-Los mapas nuevos van dentro de la carpeta de categoría correspondiente, por ejemplo:
+Ese directorio es un bind mount (`./server:/home/container`), así que un
+resource nuevo o editado **no requiere rebuild de la imagen ni restart del
+contenedor**. Alcanza con recargarlo desde la consola:
+
+```text
+refresh
+start mi-resource
+restart mi-resource
+```
+
+`restart` vuelve a leer los archivos del resource. `refresh` reescanea la
+carpeta de resources cuando agregaste uno nuevo.
+
+Los mapas nuevos van dentro de la carpeta de categoría correspondiente, por
+ejemplo:
 
 ```text
 server/mods/deathmatch/resources/[maps]/[R]/MiMapa/
 ```
+
+El comando `reload` del engine lo usa el agente de deploy en producción; en
+local no hace falta (y no es la vía para recargar resources).
 
 Después de agregar un resource o mapa:
 
@@ -89,7 +129,20 @@ git commit -m "Add map ..."
 git push
 ```
 
-El CI publica la imagen y el template del release.
+## Trabajar sobre la imagen
+
+Solo si cambiaste `docker/**` (Dockerfile, entrypoint, agente, engine) o
+`docker/engine/**`:
+
+```bash
+docker compose -f compose.yaml -f compose.build.yaml build
+docker compose -f compose.yaml -f compose.build.yaml up -d
+./scripts/console.sh
+```
+
+El build compila el engine desde el tag de SA:O configurado; tarda bastante.
+Cuando la imagen cambia su versión de engine, el entrypoint reemplaza
+`./server/mta-server64` y `./server/x64/` en el siguiente arranque.
 
 ## Archivos que no se commitean
 
@@ -101,6 +154,7 @@ El CI publica la imagen y el template del release.
 - ghosts.
 - backups.
 - mtaserver.conf generado.
+- el engine copiado a `server/` (`mta-server64`, `x64/`, `.engine-version`).
 
 `mtaserver.conf` se genera al arrancar desde `mtaserver.conf.template` usando las variables de entorno.
 
@@ -115,9 +169,6 @@ home/container/mods/deathmatch/resource-cache/http-client-files
 MTA mantiene su HTTP interno en `22007` solo para webadmin y web resources. No
 se publica.
 
-El binario del engine no está en el repo: viene en la imagen y el entrypoint lo
-copia a `./server` si falta o cambió. Ver [engine.md](engine.md).
-
 Probar una descarga:
 
 ```bash
@@ -130,6 +181,9 @@ Ver gzip:
 curl -s -H 'Accept-Encoding: gzip' -D- \
   http://127.0.0.1:22005/1Posibilidad/drawdistance.lua -o /dev/null
 ```
+
+Si el cliente corre en otra máquina de la LAN, `HTTP_DOWNLOAD_URL` tiene que
+apuntar a la IP de tu máquina (`http://<ip-lan>:22005`), no a `127.0.0.1`.
 
 Para estimar cuánto descargaría un jugador con un mapa custom (modelos `.dff`,
 `.txd`, `.col`), incluida la compresión gzip de los tipos comprimibles:
@@ -150,3 +204,18 @@ contenedor; `HTTP_DOWNLOAD_URL` apunta a `http://127.0.0.1:22005`. En producció
 `DOWNLOAD_BACKEND=r2`, nginx no arranca y el agente sincroniza
 `http-client-files` a R2; `HTTP_DOWNLOAD_URL` apunta al host del bucket. Detalle:
 `docs/r2.md`.
+
+`SPEEDRUN_IMAGE` sobreescribe la imagen de `compose.yaml` (por ejemplo para
+probar una build puntual). Sin valor, usa `:latest`.
+
+## Problemas comunes
+
+- **`unauthorized` al pullear**: falta el `docker login ghcr.io` o el usuario no
+  tiene acceso al repo/package.
+- **`Bad version` al conectar**: el engine de la imagen no coincide con el
+  cliente. Actualizá con `docker compose pull` y volvé a arrancar; verificá
+  `cat server/.engine-version`.
+- **La imagen no se actualiza**: `pull_policy: missing` no vuelve a bajar una
+  imagen que ya existe. Corré `docker compose pull` y después `up -d`.
+- **La consola no toma input**: recreá el contenedor con
+  `docker compose up -d --force-recreate` y volvé a adjuntar.
