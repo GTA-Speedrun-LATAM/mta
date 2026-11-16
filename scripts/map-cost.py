@@ -12,7 +12,9 @@ heavy for the server.
 
 from __future__ import annotations
 
+import argparse
 import fnmatch
+import json
 import os
 import re
 import sys
@@ -305,3 +307,188 @@ def download_seconds(wire: int, mbps: float) -> float:
 
 def largest(report: Report, limit: int = 10) -> list[FileCost]:
     return sorted(report.files, key=lambda entry: (-entry.size, entry.path))[:limit]
+
+
+def format_bytes(value: int) -> str:
+    if value < 1024:
+        return f"{value} B"
+    amount = value / 1024
+    for unit in ("KiB", "MiB", "GiB", "TiB"):
+        if amount < 1024 or unit == "TiB":
+            return f"{amount:.1f} {unit}"
+        amount /= 1024
+    return f"{amount:.1f} TiB"
+
+
+def format_seconds(seconds: float) -> str:
+    total = int(round(seconds))
+    if total < 60:
+        return f"{total} s"
+    return f"{total // 60}m {total % 60:02d}s"
+
+
+def _ratio(gzip_size: int, raw: int) -> str:
+    return f"{100 * gzip_size / raw:.0f}%" if raw else "-"
+
+
+def render_text(report: Report, top: int = 10) -> str:
+    """Human table: group totals, wire bytes and the largest files."""
+    data = totals(report)
+    lines = [f"Path: {report.root} · {len(report.files)} files", ""]
+    lines.append(
+        f"{'group':<12} {'ext':<22} {'files':>7} {'raw':>10} {'gzip5':>10} {'ratio':>7}"
+    )
+    for entry in group_totals(report):
+        extensions = " ".join(entry.extensions[:4])
+        if len(entry.extensions) > 4:
+            extensions += f" +{len(entry.extensions) - 4}"
+        lines.append(
+            f"{entry.group:<12} {extensions:<22} {entry.files:>7} "
+            f"{format_bytes(entry.raw):>10} {format_bytes(entry.gzip):>10} "
+            f"{_ratio(entry.gzip, entry.raw):>7}"
+        )
+    lines.append("-" * 72)
+    lines.append(
+        f"{'total':<12} {'':<22} {len(report.files):>7} "
+        f"{format_bytes(data.raw):>10} {format_bytes(data.gzip):>10} "
+        f"{_ratio(data.gzip, data.raw):>7}"
+    )
+    lines.append("")
+    if report.excluded:
+        dropped = sum(size for _, size in report.excluded)
+        lines.append(f"excluded: {len(report.excluded)} files ({format_bytes(dropped)})")
+    if report.skipped:
+        lines.append(f"skipped: {len(report.skipped)} files")
+    lines.append(
+        f"requests: {len(report.files)} × {report.overhead} B = {format_bytes(data.overhead)}"
+    )
+    lines.append(f"wire: {format_bytes(data.wire)}   raw: {format_bytes(data.raw)}")
+    lines.append(
+        " · ".join(
+            f"{speed:g} Mbps ≈ {format_seconds(download_seconds(data.wire, speed))}"
+            for speed in report.speeds
+        )
+    )
+    lines.append("")
+    lines.append("largest files")
+    for entry in largest(report, top):
+        lines.append(
+            f"  {format_bytes(entry.size)} → {format_bytes(entry.gzip_size)}   {entry.path}"
+        )
+    return "\n".join(lines)
+
+
+def to_dict(report: Report, top: int = 10) -> dict[str, object]:
+    """Same figures as the text table, with stable keys and byte integers."""
+    data = totals(report)
+    return {
+        "path": report.root,
+        "nginx": {
+            "config": report.nginx_conf,
+            "gzip": report.gzip.enabled,
+            "level": report.gzip.level,
+            "min_length": report.gzip.min_length,
+            "types": sorted(report.gzip.types),
+        },
+        "files": {
+            "count": len(report.files),
+            "excluded": len(report.excluded),
+            "skipped": len(report.skipped),
+        },
+        "groups": [
+            {
+                "group": entry.group,
+                "extensions": list(entry.extensions),
+                "files": entry.files,
+                "raw": entry.raw,
+                "gzip": entry.gzip,
+                "ratio": entry.gzip / entry.raw if entry.raw else 0.0,
+            }
+            for entry in group_totals(report)
+        ],
+        "totals": {
+            "raw": data.raw,
+            "gzip": data.gzip,
+            "overhead": data.overhead,
+            "wire": data.wire,
+        },
+        "download_seconds": {
+            f"{speed:g}": download_seconds(data.wire, speed) for speed in report.speeds
+        },
+        "largest": [
+            {
+                "path": entry.path,
+                "raw": entry.size,
+                "gzip": entry.gzip_size,
+                "mime": entry.mime,
+            }
+            for entry in largest(report, top)
+        ],
+        "excluded": [{"path": path, "bytes": size} for path, size in report.excluded],
+        "skipped": [{"path": path, "reason": reason} for path, reason in report.skipped],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Estimate the per-client download cost of a raw MTA map asset pack, "
+            "raw and gzip, as this server's nginx would serve it."
+        )
+    )
+    parser.add_argument("path", help="directory with the map assets")
+    parser.add_argument("--json", action="store_true", help="print JSON instead of a table")
+    parser.add_argument(
+        "--nginx-conf",
+        type=Path,
+        default=DEFAULT_NGINX_CONF,
+        help=f"nginx config with the gzip directives (default: {DEFAULT_NGINX_CONF})",
+    )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="GLOB",
+        help="skip files matching GLOB (repeatable, matched against path and name)",
+    )
+    parser.add_argument(
+        "--overhead",
+        type=int,
+        default=300,
+        metavar="BYTES",
+        help="HTTP overhead per served file (default: 300)",
+    )
+    parser.add_argument(
+        "--speed",
+        action="append",
+        type=float,
+        metavar="MBPS",
+        help="link speed for the download estimate (repeatable, default: 10 25 50)",
+    )
+    parser.add_argument(
+        "--top",
+        type=int,
+        default=10,
+        metavar="N",
+        help="how many of the largest files to list (default: 10)",
+    )
+    args = parser.parse_args(argv)
+
+    root = Path(args.path)
+    if not root.is_dir():
+        print(f"error: not a directory: {args.path}", file=sys.stderr)
+        return 1
+
+    cfg = load_gzip_config(args.nginx_conf)
+    speeds = tuple(args.speed) if args.speed else (10.0, 25.0, 50.0)
+    report = scan(root, cfg, args.exclude, args.overhead, speeds, args.nginx_conf)
+
+    if args.json:
+        print(json.dumps(to_dict(report, args.top), indent=2, ensure_ascii=False))
+    else:
+        print(render_text(report, args.top))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

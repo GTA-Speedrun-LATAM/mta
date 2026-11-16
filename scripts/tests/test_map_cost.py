@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -208,3 +210,79 @@ class ScanTest(TempDirTest):
         report = map_cost.scan(self.tmp, self.CFG)
         self.assertEqual(report.files[0].size, 16 * map_cost.CHUNK)
         self.assertLess(report.files[0].gzip_size, report.files[0].size // 4)
+
+
+class RenderTest(TempDirTest):
+    def setUp(self):
+        super().setUp()
+        self.write("gta3.img/model.dff", b"A" * 20000)
+        self.write("gta3.img/pack.txd", b"B" * 30000)
+        self.write("song.mp3", b"D" * 10000)
+        self.report = map_cost.scan(
+            self.tmp,
+            map_cost.GzipConfig(
+                enabled=True,
+                level=5,
+                min_length=1024,
+                types=frozenset({"application/octet-stream"}),
+            ),
+        )
+
+    def test_text_contains_totals_and_wire(self):
+        text = map_cost.render_text(self.report, top=2)
+        self.assertIn("total", text)
+        self.assertIn("wire:", text)
+        self.assertIn("gzip5", text)
+
+    def test_text_lists_largest_files_once(self):
+        text = map_cost.render_text(self.report, top=3)
+        self.assertEqual(text.count("song.mp3"), 1)
+
+    def test_json_shape(self):
+        data = map_cost.to_dict(self.report, top=3)
+        self.assertEqual(set(data), {
+            "path", "nginx", "files", "groups", "totals",
+            "download_seconds", "largest", "excluded", "skipped",
+        })
+        self.assertEqual(data["files"]["count"], 3)
+        self.assertEqual(data["totals"]["wire"], data["totals"]["gzip"] + data["totals"]["overhead"])
+        self.assertIn("10", data["download_seconds"])
+        self.assertIn("mp3", [f["path"].rsplit(".", 1)[-1] for f in data["largest"]])
+
+
+class CliTest(TempDirTest):
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_json_flag_prints_only_json(self):
+        self.write("a.dff", b"A" * 20000)
+        result = self.run_cli(str(self.tmp), "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["files"]["count"], 1)
+
+    def test_missing_path_exits_1(self):
+        result = self.run_cli(str(self.tmp / "nope"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("not a directory", result.stderr)
+
+    def test_file_path_exits_1(self):
+        path = self.write("a.dff", b"A")
+        result = self.run_cli(str(path))
+        self.assertEqual(result.returncode, 1)
+
+    def test_exclude_flag_is_reported(self):
+        self.write("a.dff", b"A" * 20000)
+        self.write("b.mp3", b"B" * 20000)
+        result = self.run_cli(str(self.tmp), "--exclude", "*.mp3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("excluded", result.stdout)
+
+    def test_help_works(self):
+        result = self.run_cli("--help")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("--json", result.stdout)
