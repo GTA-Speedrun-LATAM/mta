@@ -1,53 +1,66 @@
-# Engine: build desde el fork
+# Engine: build desde el release de SA:O
 
-El binario del server ya no se commitea. La imagen lo construye desde el fork
-`mtasa-neon` y lo instala en el volumen al hacer Reinstall.
+El binario del server no se commitea. La imagen compila el **core** desde el
+mismo **tag de release de San Andreas Online** que usa el cliente, y toma el
+**net module** del asset público de ese tag (nunca del CDN de MTA).
 
-## Fuente fijada
+## Fuente
 
-- `docker/engine/repo`: URL del fork.
-- `docker/engine/commit`: commit exacto (no `main`).
-- `docker/engine/patches/*.patch`: parches server-only aplicados en orden.
+- `docker/engine/repo`: `https://github.com/Dryxio/san-andreas-online.git`
+- `docker/engine/ref`: tag del release (default `neon-2026.10.29.189`).
+- `docker/engine/build`: build number de ese release (default `189`).
+- `docker/engine/patches/*.patch`: parches server-only (hoy `reload`).
 
-Hoy hay un patch: `0001-server-reload-command.patch`. Agrega el comando de
-consola `reload <resource>`, que regenera `http-client-files` de un resource
-parado sin arrancarlo. Es lo que permite sincronizar a R2 antes de que los
-clientes descarguen.
+Variables de repositorio (Settings > Variables) que sobreescriben los
+archivos:
+
+| Variable | Default | Uso |
+| --- | --- | --- |
+| `SAO_BUILD_REF` | `neon-2026.10.29.189` | tag del release a compilar |
+| `SAO_BUILD_NUMBER` | `189` | build number de ese release |
+
+El asset `MTA-Neon-Linux-Server-x64.tar.gz` del tag es público: no hay token
+ni artifact privado.
 
 ## Build
 
-`docker/Dockerfile` tiene dos stages:
+1. Clona el tag, aplica los parches.
+2. Escribe `Shared/build_overrides.h` con `MTASA_VERSION_BUILD` = el build.
+3. Compila (`linux-build.sh`) + `install_data`.
+4. Reemplaza `Bin/server/x64/net.so`/`net_d.so` con los del asset del tag.
+5. `strip` y copia `mta-server64` + `x64/` a `/opt/mta-runtime`.
 
-1. `engine`: usa `ghcr.io/multitheftauto/mtasa-blue-build:latest`, clona el
-   commit fijado, aplica los patches, escribe `Shared/build_overrides.h`
-   (identidad Neon + `MTASA_SKIP_VERSION_CHECKS`) y corre
-   `./linux-build.sh --arch=x64` + `utils/premake5 install_data`.
-2. Runtime `debian:trixie-slim`: copia `mta-server64` y `x64/` a
-   `/opt/mta-runtime/`.
+El cache es **local en el runner** (`DOCKER_CACHE_DIR`, default
+`/home/ghrunner/.cache/docker-build`). Cambiar `SAO_BUILD_REF`,
+`SAO_BUILD_NUMBER`, los parches o el Dockerfile invalida solo la etapa del
+engine. Las imágenes base están pinneadas por digest (`BUILD_BASE_IMAGE`,
+`RUNTIME_BASE_IMAGE`), también configurables por variable.
 
-`ENGINE_BUILD_NUMBER` lo pasa `docker.yml`: en un tag `v*` se deriva de la
-versión (`v1.7.3` → `10703`); en `main`, del commit del engine
-(`docker/engine/commit`), así es estable y no invalida la capa del engine en
-commits que no lo tocan.
+## Assets del release 189
+
+| Artefacto | SHA256 | Bytes |
+| --- | --- | --- |
+| `mta-server64` | `86c0fee3...` | 18.880 |
+| `x64/net.so` | `0ec49b72...` | 5.759.776 |
+| `x64/core.so` | `67691696...` | 373.656 |
+| `x64/deathmatch.so` | `410a9afd...` | 14.881.024 |
+
+El cliente `1.7.0-5.00189` (hex 41E6) corresponde a este release. La imagen
+compila ese tag con el patch `reload`, así que agrega el comando sin cambiar
+la identidad del engine.
 
 ## Instalación en el volumen
 
 - `install-server.sh` (Reinstall) copia `/opt/mta-runtime` al volumen.
 - `entrypoint.sh` refresca el engine si el marker `.engine-version` no coincide
-  con la imagen (arranque normal, local, o cambio de imagen).
+  con la imagen.
 - El agente de hot update nunca toca el engine.
 
 ## Cambiar el engine
 
-1. Editar `docker/engine/commit` (o ajustar/agregar un patch).
+1. Setear `SAO_BUILD_REF` / `SAO_BUILD_NUMBER` al nuevo tag/build (o editar los
+   archivos).
 2. Rebuild de la imagen y Reinstall.
-3. Verificar `ldd` del binario, arranque, y que el comando/patch esperado
-   exista.
+3. Verificar que el cliente conecta y que el comando/patch esperado existe.
 
-Rollback: volver al commit/patch anterior y Reinstall con la imagen previa.
-
-## Dependencias de runtime
-
-El binario enlaza `libncursesw6`, `libz`, `libstdc++6` y, para `dbconmy.so`,
-`libmysqlclient.so.21`. La imagen trae las tres primeras. `dbconmy` no se carga
-si no se usa MySQL; si algún día se usa, hay que agregar el client lib.
+Rollback: volver al tag/build anterior y Reinstall con la imagen previa.

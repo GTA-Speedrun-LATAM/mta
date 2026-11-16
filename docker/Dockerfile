@@ -1,6 +1,8 @@
-# Engine build. The source ref lives in docker/engine/commit and the
-# server-only patches in docker/engine/patches. The official MTA build image
-# already contains every compiler and library the server needs.
+# Engine build. Source is the SA:O release tag that the client uses
+# (docker/engine/ref + docker/engine/build, overridable with the
+# SAO_BUILD_REF / SAO_BUILD_NUMBER repository variables). The image compiles
+# the core and applies the server-only patches; the network module is taken
+# from that same release asset, never from MTA's CDN.
 # Base images are pinned by digest. docker.yml overrides them from the
 # BUILD_BASE_IMAGE / RUNTIME_BASE_IMAGE repository variables.
 ARG BUILD_BASE_IMAGE=ghcr.io/multitheftauto/mtasa-blue-build:latest@sha256:4a077ba7fcbe8c40902dce37c2483c330c100c380b60b1195a28bf147912abdf
@@ -10,19 +12,23 @@ FROM ${BUILD_BASE_IMAGE} AS engine
 # between RUN layers. Build in /src instead.
 WORKDIR /src
 
-# MTA build number. docker.yml derives it from the release tag.
-ARG ENGINE_BUILD_NUMBER=1
+ARG SAO_BUILD_REF=
+ARG SAO_BUILD_NUMBER=
 
-COPY engine/commit engine/repo /tmp/engine-ref/
+COPY engine/repo engine/ref engine/build /tmp/engine-ref/
 COPY engine/patches /tmp/engine-patches/
 
 RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        git ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
     repo="$(cat /tmp/engine-ref/repo)"; \
-    ref="$(cat /tmp/engine-ref/commit)"; \
+    ref="${SAO_BUILD_REF:-$(cat /tmp/engine-ref/ref)}"; \
+    build="${SAO_BUILD_NUMBER:-$(cat /tmp/engine-ref/build)}"; \
+    printf '%s\n' "$ref" > /tmp/resolved-ref; \
+    printf '%s\n' "$build" > /tmp/resolved-build; \
     git init /src; \
     cd /src; \
     git remote add origin "$repo"; \
@@ -30,9 +36,8 @@ RUN set -eux; \
     git checkout -q FETCH_HEAD; \
     for patch in /tmp/engine-patches/*.patch; do git apply "$patch"; done
 
-# Same overrides the fork's CI uses for a public server build: Neon identity
-# plus MTASA_SKIP_VERSION_CHECKS because net.so is published by MTA's CDN with
-# an official build tag.
+# Same overrides the SA:O release pipeline uses. MTASA_SKIP_VERSION_CHECKS is
+# required because the network module carries its own published build tag.
 RUN set -eux; \
     cd /src; \
     printf '%s\n' \
@@ -41,15 +46,31 @@ RUN set -eux; \
         '#undef MTASA_VERSION_TYPE' \
         '#define MTASA_VERSION_TYPE VERSION_TYPE_UNSTABLE' \
         '#undef MTASA_VERSION_BUILD' \
-        "#define MTASA_VERSION_BUILD ${ENGINE_BUILD_NUMBER}" \
+        "#define MTASA_VERSION_BUILD $(cat /tmp/resolved-build)" \
         '#define MTASA_SKIP_VERSION_CHECKS' \
         > Shared/build_overrides.h
 
 RUN cd /src && /docker-entrypoint.sh --arch=x64 && utils/premake5 install_data
 
+# install_data pulls the network module from MTA's CDN. Replace it with the one
+# shipped in the SA:O release asset for this exact tag, so client and server
+# use the same module.
+RUN set -eux; \
+    cd /src; \
+    ref="$(cat /tmp/resolved-ref)"; \
+    curl -fsSL "https://github.com/Dryxio/san-andreas-online/releases/download/$ref/MTA-Neon-Linux-Server-x64.tar.gz" \
+        -o /tmp/sao-server.tar.gz; \
+    rm -rf /tmp/sao-asset; \
+    mkdir -p /tmp/sao-asset; \
+    tar -xzf /tmp/sao-server.tar.gz -C /tmp/sao-asset; \
+    cp /tmp/sao-asset/x64/net.so Bin/server/x64/net.so; \
+    cp /tmp/sao-asset/x64/net_d.so Bin/server/x64/net_d.so
+
 # Release build carries debug symbols (deathmatch.so ~293MB). Strip before
 # packing it into the image and the volume.
 RUN cd /src && strip --strip-unneeded Bin/server/mta-server64 Bin/server/x64/*.so
+
+RUN printf '%s-%s\n' "$(cat /tmp/resolved-ref)" "$(cat /tmp/resolved-build)" > /tmp/engine-version
 
 
 ARG RUNTIME_BASE_IMAGE=debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
@@ -88,7 +109,7 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages 'boto3>=1.34,<
 # Built engine, copied into the volume by install-server.sh and entrypoint.sh.
 COPY --from=engine /src/Bin/server/mta-server64 /opt/mta-runtime/mta-server64
 COPY --from=engine /src/Bin/server/x64 /opt/mta-runtime/x64
-COPY engine/commit /opt/mta-runtime/version
+COPY --from=engine /tmp/engine-version /opt/mta-runtime/version
 
 COPY ghosts_server /opt/ghosts_server
 RUN python3 -m venv /opt/ghosts-venv \

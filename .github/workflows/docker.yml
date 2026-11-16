@@ -61,6 +61,10 @@ jobs:
       DOCKER_CACHE_DIR: ${{ vars.DOCKER_CACHE_DIR || '/home/ghrunner/.cache/docker-build' }}
       BUILD_BASE_IMAGE: ${{ vars.BUILD_BASE_IMAGE || 'ghcr.io/multitheftauto/mtasa-blue-build:latest@sha256:4a077ba7fcbe8c40902dce37c2483c330c100c380b60b1195a28bf147912abdf' }}
       RUNTIME_BASE_IMAGE: ${{ vars.RUNTIME_BASE_IMAGE || 'debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2' }}
+      # SA:O release tag that matches the client. Overridable from
+      # Settings > Variables.
+      SAO_BUILD_REF: ${{ vars.SAO_BUILD_REF || 'neon-2026.10.29.189' }}
+      SAO_BUILD_NUMBER: ${{ vars.SAO_BUILD_NUMBER || '189' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,32 +72,6 @@ jobs:
 
       - name: Prepare build cache
         run: mkdir -p "$DOCKER_CACHE_DIR"
-
-      - id: engine
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            version="${GITHUB_REF_NAME#v}"
-            version="${version%%-*}"
-            IFS=. read -r major minor patch <<< "$version"
-            build=$((10#${major:-0} * 10000 + 10#${minor:-0} * 100 + 10#${patch:-0}))
-          else
-            # Stable on main: keyed to the engine commit, not to the repo
-            # commit count. Non-engine changes keep the engine layer cached.
-            ref="$(tr -d '[:space:]' < docker/engine/commit)"
-            if [[ ! "$ref" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
-              echo "invalid docker/engine/commit: $ref" >&2
-              exit 1
-            fi
-            build=$(( 0x${ref:0:6} % 99999 ))
-            (( build < 1 )) && build=1
-          fi
-          if (( build < 1 || build > 99999 )); then
-            echo "ENGINE_BUILD_NUMBER out of range: $build" >&2
-            exit 1
-          fi
-          echo "ENGINE_BUILD_NUMBER=$build" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -119,7 +97,8 @@ jobs:
           platforms: linux/amd64
           push: true
           build-args: |
-            ENGINE_BUILD_NUMBER=${{ steps.engine.outputs.ENGINE_BUILD_NUMBER }}
+            SAO_BUILD_REF=${{ env.SAO_BUILD_REF }}
+            SAO_BUILD_NUMBER=${{ env.SAO_BUILD_NUMBER }}
             BUILD_BASE_IMAGE=${{ env.BUILD_BASE_IMAGE }}
             RUNTIME_BASE_IMAGE=${{ env.RUNTIME_BASE_IMAGE }}
           tags: ${{ steps.meta.outputs.tags }}
