@@ -6,6 +6,8 @@
 # Base images are pinned by digest. docker.yml overrides them from the
 # BUILD_BASE_IMAGE / RUNTIME_BASE_IMAGE repository variables.
 ARG BUILD_BASE_IMAGE=ghcr.io/multitheftauto/mtasa-blue-build:latest@sha256:4a077ba7fcbe8c40902dce37c2483c330c100c380b60b1195a28bf147912abdf
+# Must be declared before the first FROM to be usable in a FROM instruction.
+ARG RUNTIME_BASE_IMAGE=debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
 FROM ${BUILD_BASE_IMAGE} AS engine
 
 # The build image declares VOLUME /build, so builds written there are dropped
@@ -73,7 +75,6 @@ RUN cd /src && strip --strip-unneeded Bin/server/mta-server64 Bin/server/x64/*.s
 RUN printf '%s-%s\n' "$(cat /tmp/resolved-ref)" "$(cat /tmp/resolved-build)" > /tmp/engine-version
 
 
-ARG RUNTIME_BASE_IMAGE=debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
 FROM ${RUNTIME_BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="Speedrun LATAM" \
