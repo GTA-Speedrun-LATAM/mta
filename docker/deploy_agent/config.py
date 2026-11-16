@@ -135,7 +135,7 @@ class Config:
             download_url=download_url,
             r2_public_url=r2_public_url,
             r2_account_id=r2_account_id,
-            r2_bucket=os.environ.get("R2_BUCKET", "speedrun-latam-files").strip(),
+            r2_bucket=os.environ.get("R2_BUCKET", "").strip(),
             r2_access_key_id=os.environ.get("R2_ACCESS_KEY_ID", "").strip(),
             r2_secret_access_key=os.environ.get("R2_SECRET_ACCESS_KEY", "").strip(),
             r2_endpoint=r2_endpoint,

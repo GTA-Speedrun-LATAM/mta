@@ -292,7 +292,7 @@
       "name": "R2 Bucket",
       "description": "Bucket R2 que espeja http-client-files.",
       "env_variable": "R2_BUCKET",
-      "default_value": "speedrun-latam-files",
+      "default_value": "",
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:63",
