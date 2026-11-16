@@ -1,5 +1,28 @@
 # Deploy en Pterodactyl
 
+## Cómo llega el tráfico
+
+El homelab de producción está detrás de **CGNAT**: no tiene IP pública entrante.
+Se expone con un VPS público y un túnel WireGuard. La razón no es solo abrir el
+puerto de entrada: **la respuesta tiene que salir por el mismo camino**. MTA y
+el masterlist/ASE esperan paquetes desde la IP:puerto pública a la que
+enviaron; si la respuesta saliera directo por CGNAT, llegaría con otro origen y
+el cliente la descartaría. Por eso el default de ruteo del host es WireGuard.
+
+```text
+UDP de juego + masterlist ──► VPS público ──WireGuard──► homelab
+HTTP de resources ─────────► Cloudflare R2 (edge cache)
+Panel / Wings (HTTPS/WSS) ─► Cloudflare ──cloudflared──► homelab
+```
+
+Para no gastar el ancho de banda medido del VPS, solo el juego pasa por
+WireGuard: el panel y Wings salen por cloudflared y las descargas por R2. El
+detalle de reglas, tablas y gotchas del VPS está en el runbook de
+infraestructura del host.
+
+Si se cae WireGuard o se toca el ruteo por defecto, el juego y el masterlist
+dejan de funcionar aunque el panel siga respondiendo.
+
 ## Importar egg
 
 Panel de Pterodactyl:
@@ -10,7 +33,7 @@ Panel de Pterodactyl:
 
 ## Crear servidor
 
-- Imagen: `ghcr.io/ferecece/speedrunlatam:latest`
+- Imagen: `ghcr.io/gta-speedrun-latam/speedrunlatam:latest`
 - Puerto de juego: allocation UDP/TCP.
 - Descargas: en producción las sirve Cloudflare R2 (`DOWNLOAD_BACKEND=r2`), sin
   allocation. En local, allocation TCP con nginx.
@@ -87,7 +110,11 @@ Los snapshots incluyen `registry.db` (toptimes), `internal.db` (cuentas),
 
 ## Repositorio y GHCR públicos
 
-Para que cualquier Pterodactyl pueda instalar sin credenciales:
+Hoy el repo y el paquete de GHCR son **privados**: el nodo necesita
+`docker login ghcr.io` con un PAT que tenga `read:packages`, y el release asset
+se descarga con credenciales (`GITHUB_TOKEN` en el egg).
+
+Si en algún momento querés que cualquier Pterodactyl instale sin credenciales:
 
 1. GitHub repo Settings, cambiar la visibilidad del repositorio a Public.
 2. Packages, `speedrunlatam`, Package settings, cambiar la visibilidad a Public.
