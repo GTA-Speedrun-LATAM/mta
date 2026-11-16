@@ -1,18 +1,17 @@
-# Map download cost estimator
+# Estimar el peso de descarga de un mapa
 
-`scripts/map-cost.py` answers one question before we convert a downloaded map
-mod into an MTA resource: **how many bytes would a client download for this
-pack, raw and gzip-compressed, with this server's nginx settings?**
+`scripts/map-cost.py` responde una pregunta concreta antes de convertir un pack
+de modelos en un resource de MTA: **¿cuántos datos tendría que descargar un
+jugador para entrar, y cuánto ahorra la compresión de nginx?**
 
-The input is a raw asset pack as it comes from a mod site — a folder of `.dff`,
-`.txd`, `.col`, audio and docs. The tool does not read `meta.xml`, does not
-require a resource layout, and does not assume the map went through the MTA map
-editor.
+El punto de partida es la carpeta tal como se descarga de un sitio de mods:
+archivos `.dff`, `.txd`, `.col`, sonidos y documentación. La herramienta no
+necesita que el mapa haya pasado por el editor y no lee `meta.xml`.
 
-It prints numbers and nothing else: no verdict, no budget, no color. Whether a
-pack is too heavy is the operator's call.
+Solo informa números. No decide si un mapa es viable ni compara contra un
+límite: eso queda a criterio de quien evalúa.
 
-## Usage
+## Uso
 
 ```bash
 ./scripts/map-cost.py CadenceIsland
@@ -21,73 +20,83 @@ pack is too heavy is the operator's call.
 ./scripts/map-cost.py CadenceIsland --overhead 400 --speed 5 --speed 20 --top 20
 ```
 
-| Flag | Default | Meaning |
+| Opción | Valor por defecto | Qué hace |
 | --- | --- | --- |
-| `PATH` | — | directory with the map assets |
-| `--json` | off | print JSON instead of the table |
-| `--nginx-conf` | `docker/nginx/nginx.conf.template` | where the gzip settings come from |
-| `--exclude GLOB` | none | skip files matching the glob (repeatable, matches path and name) |
-| `--overhead BYTES` | `300` | HTTP overhead added per served file |
-| `--speed MBPS` | `10 25 50` | link speeds for the estimate (repeatable) |
-| `--top N` | `10` | how many of the largest files to list |
+| `RUTA` | — | carpeta con los archivos del mapa |
+| `--json` | desactivado | devuelve JSON en lugar de la tabla |
+| `--nginx-conf` | `docker/nginx/nginx.conf.template` | archivo del que se leen los parámetros de compresión |
+| `--exclude PATRÓN` | ninguno | omite archivos que coincidan (se puede repetir; compara la ruta y el nombre) |
+| `--overhead BYTES` | `300` | bytes de encabezados HTTP que se suman por cada archivo |
+| `--speed MBPS` | `10 25 50` | velocidades de conexión para estimar el tiempo (se puede repetir) |
+| `--top N` | `10` | cuántos archivos grandes se listan |
 
-Exit codes: `0` success, `1` runtime error (path missing or not a directory),
-`2` usage error. Never a size-based code.
+Códigos de salida: `0` si todo salió bien, `1` si la ruta no existe o no es una
+carpeta, `2` si los argumentos son inválidos. Nunca dependen del tamaño del
+mapa.
 
-## How the number is computed
+## Qué cuenta
 
-Every file under the path is counted. Nothing is excluded silently: files are
-grouped by extension (`models`, `textures`, `collision`, `audio`, `scripts`,
-`other`) so documentation or `.ide`/`.ipl` noise shows up in `other` instead of
-disappearing.
+Se recorre la carpeta completa y **se cuenta todo**. La herramienta no descarta
+archivos por su cuenta: los agrupa por extensión (`models`, `textures`,
+`collision`, `audio`, `scripts`, `other`) para que la documentación o los
+`.ide`/`.ipl` queden visibles en `other` en lugar de desaparecer.
 
-Compression mirrors what nginx does with this server's config:
+La única forma de dejar archivos afuera es `--exclude`, y el reporte indica
+cuántos archivos y cuántos bytes quedaron excluidos.
 
-- `gzip`, `gzip_comp_level`, `gzip_min_length` and `gzip_types` are read from
-  `docker/nginx/nginx.conf.template`, so the estimate follows the server. If the
-  config is missing or unreadable the tool warns and falls back to the values
-  the repo ships today (on, level 5, 1024 bytes).
-- The MIME type comes from the extension, with a fallback of
-  `application/octet-stream` (what nginx's `default_type` gives unknown
-  extensions). That is why `.dff`, `.txd` and `.col` compress — unknown
-  extension, octet-stream, and octet-stream is listed in `gzip_types` — while
-  `.mp3` (`audio/mpeg`) and `.png` (`image/png`) do not.
-- The extension table mirrors `/etc/nginx/mime.types` from the runtime image
-  (nginx 1.26.3 on Debian trixie), not a desktop nginx. Extensions that image
-  does not know — `.dff`, `.txd`, `.col`, `.lua`, and also `.wav`, `.flac`,
-  `.wma`, `.ttf` — fall back to octet-stream and therefore compress. `.m4a` is
-  `audio/x-m4a` there, so it does not. Keep the table in sync with the image.
-- `include` directives are not followed. A config with no `gzip on|off;`
-  directive at all produces a stderr warning and gzip is assumed off (nginx's
-  default), never silently treated as enabled.
-- Unreadable files and directories are listed as `skipped` instead of aborting
-  the run or disappearing from the totals.
-- Files below `gzip_min_length` are never compressed; they are sent as-is.
-- Compression is `zlib` level 5 with gzip framing, streamed in 256 KiB chunks,
-  which is what nginx produces for a static file.
+Si un archivo o una carpeta no se pueden leer por permisos, aparecen en la
+línea `skipped` y el análisis continúa. No se interrumpe ni se omite nada en
+silencio.
 
-`wire = gzip + overhead`, where `overhead = 300 bytes × number of files`: MTA
-fetches each client file as its own HTTP request, so a pack of 247 `.dff` files
-is 247 requests.
+## Cómo se calcula
 
-## What it does not model
+Para cada archivo se obtienen tres números:
 
-- **playit/CDN behavior.** Bytes are counted as leaving nginx; a cache hit or an
-  extra layer of compression in front is not part of the number.
-- **MTA client cache.** This is the first download per client. MTA caches
-  resource files, so a returning player pays nothing, and a map update only
-  re-downloads the files that changed.
-- **Resource renames.** Renaming a resource changes its cache identity, so every
-  client downloads it again in full. Do not rename maps casually.
-- **Incremental updates.** The tool measures the pack as it is, not the delta
-  against a previous version.
-- **The gamemode payload.** `[gamemodes]/[race]` downloads on every join
-  regardless of the map. Measure it separately with the same command if you want
-  the full per-join cost.
-- **Gameplay viability.** Model IDs, collision limits, `fastman92` settings from
-  the mod's readme and IDE/IPL correctness are all out of scope.
+1. **Tamaño real** en disco.
+2. **Tamaño comprimido** con los mismos parámetros que usa nginx:
+   - `gzip`, `gzip_comp_level`, `gzip_min_length` y `gzip_types` se leen de
+     `docker/nginx/nginx.conf.template`, así que el resultado cambia si cambia
+     la configuración del servidor. Si el archivo no se puede leer, se avisa
+     por stderr y se usan los valores que trae el repositorio.
+   - El tipo de archivo se deduce por la extensión. Las extensiones
+     desconocidas se tratan como `application/octet-stream`, que es lo mismo
+     que hace nginx. Eso explica el resultado: `.dff`, `.txd` y `.col` no
+     aparecen en la tabla de tipos de nginx, caen en `octet-stream`, y
+     `octet-stream` sí está en `gzip_types`, por lo que se comprimen. En cambio
+     `.mp3` (`audio/mpeg`) y `.png` (`image/png`) no se comprimen.
+   - La tabla de extensiones replica la de la imagen que corre en producción
+     (nginx 1.26.3 sobre Debian trixie). Por eso `.wav`, `.flac`, `.wma` y
+     `.ttf` se comprimen (la imagen no los conoce) y `.m4a` no (la imagen lo
+     reconoce como audio). Si se actualiza la imagen, conviene revisar esta
+     tabla.
+   - Los archivos más chicos que `gzip_min_length` viajan sin comprimir.
+   - La compresión se hace en bloques de 256 KiB, así que un `.txd` de 33 MB no
+     se carga entero en memoria.
+3. **Costo de la petición HTTP**: MTA descarga cada archivo del cliente con un
+   pedido propio, así que se suman 300 bytes por archivo (configurable). Un pack
+   de 247 `.dff` son 247 pedidos.
 
-## Example
+El total que viaja por la red (`wire` en la salida) es la suma de los tamaños
+comprimidos más el costo de las peticiones.
+
+## Qué no incluye
+
+- **playit y otras cachés.** Se cuentan los bytes que salen de nginx; si playit
+  ya tiene el archivo en caché, el jugador descarga menos.
+- **La caché del cliente de MTA.** El número es la primera descarga de un
+  jugador. MTA guarda los archivos, así que quien vuelve a entrar no vuelve a
+  descargar el mapa.
+- **Cambios de nombre del resource.** Cambiar el nombre cambia la identidad de
+  la caché y todos los jugadores descargan el mapa de nuevo.
+- **Actualizaciones parciales.** Se mide el pack como está, no la diferencia
+  contra una versión anterior.
+- **El peso del gamemode.** `[gamemodes]/[race]` se descarga en cada entrada,
+  con o sin mapa nuevo. Se puede medir con la misma herramienta apuntándola a
+  esa carpeta.
+- **Si el mapa funciona en el juego.** Los límites de modelos y colisiones, los
+  IDs y la configuración del readme del mod quedan fuera de alcance.
+
+## Ejemplo
 
 ```text
 $ ./scripts/map-cost.py CadenceIsland
@@ -112,9 +121,13 @@ largest files
   ...
 ```
 
-`--json` returns the same figures with stable keys, byte integers as values,
-`ratio` as a fraction (`gzip / raw`) and `download_seconds` keyed by speed
-(`{"10": ..., "25": ..., "50": ...}`).
+Lectura del ejemplo: 83 MiB en disco se convierten en 43,3 MiB de descarga.
+Un solo `.txd` de 33 MiB es un tercio del total y comprime a 22 MiB, y los 247
+modelos comprimen a menos de la mitad.
+
+`--json` devuelve las mismas cifras con claves estables: los tamaños en bytes,
+`ratio` como fracción y `download_seconds` indexado por velocidad (`{"10": ...,
+"25": ..., "50": ...}`).
 
 ## Tests
 
