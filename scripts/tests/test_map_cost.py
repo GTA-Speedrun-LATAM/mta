@@ -118,3 +118,93 @@ class CompressedSizeTest(TempDirTest):
 
     def test_uses_streaming_chunk_constant(self):
         self.assertEqual(map_cost.CHUNK, 262144)
+
+class ScanTest(TempDirTest):
+    CFG = map_cost.GzipConfig(
+        enabled=True,
+        level=5,
+        min_length=1024,
+        types=frozenset({"application/octet-stream"}),
+    )
+
+    def pack(self):
+        self.write("model.dff", b"A" * 20000)
+        self.write("model.txd", b"B" * 30000)
+        self.write("model.col", b"C" * 40000)
+        self.write("song.mp3", b"D" * 10000)
+        self.write("README.txt", b"doc")
+        self.write("zzpcad.ide", b"ide")
+        self.write("zzpcad.ipl", b"ipl")
+        return self.tmp
+
+    def test_counts_every_file_and_sums_groups(self):
+        report = map_cost.scan(self.pack(), self.CFG)
+        self.assertEqual(len(report.files), 7)
+        self.assertEqual(map_cost.totals(report).raw, 40000 + 30000 + 20000 + 10000 + 9)
+
+    def test_groups_are_sorted_by_raw_descending(self):
+        report = map_cost.scan(self.pack(), self.CFG)
+        names = [g.group for g in map_cost.group_totals(report)]
+        self.assertEqual(names, ["collision", "textures", "models", "audio", "other"])
+
+    def test_mp3_is_not_compressed_but_dff_is(self):
+        report = map_cost.scan(self.pack(), self.CFG)
+        by_name = {f.path: f for f in report.files}
+        self.assertEqual(by_name["song.mp3"].gzip_size, 10000)
+        self.assertLess(by_name["model.dff"].gzip_size, 2000)
+
+    def test_exclude_moves_files_out_of_totals(self):
+        report = map_cost.scan(self.pack(), self.CFG, excludes=["*.mp3", "README*"])
+        self.assertEqual(len(report.files), 5)
+        excluded = dict((name, size) for name, size in report.excluded)
+        self.assertEqual(excluded["song.mp3"], 10000)
+        self.assertNotIn("song.mp3", [f.path for f in report.files])
+
+    def test_exclude_matches_relative_path(self):
+        report = map_cost.scan(self.pack(), self.CFG, excludes=["sub/*"])
+        self.assertEqual(len(report.files), 7)
+        self.write("sub/extra.dff", b"E" * 2000)
+        report = map_cost.scan(self.tmp, self.CFG, excludes=["sub/*"])
+        self.assertEqual(len(report.excluded), 1)
+
+    def test_wire_includes_per_request_overhead(self):
+        report = map_cost.scan(self.pack(), self.CFG, overhead=300)
+        data = map_cost.totals(report)
+        self.assertEqual(data.overhead, 300 * 7)
+        self.assertEqual(data.wire, data.gzip + data.overhead)
+
+    def test_download_seconds(self):
+        self.assertAlmostEqual(map_cost.download_seconds(1_250_000, 10.0), 1.0)
+        self.assertAlmostEqual(map_cost.download_seconds(1_250_000, 25.0), 0.4)
+
+    def test_empty_directory_reports_zeros(self):
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual(report.files, [])
+        self.assertEqual(map_cost.totals(report).wire, 0)
+        self.assertEqual(map_cost.group_totals(report), [])
+
+    def test_zero_byte_file(self):
+        self.write("empty.dff", b"")
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual(report.files[0].size, 0)
+        self.assertEqual(report.files[0].gzip_size, 0)
+
+    def test_non_ascii_and_bracket_names(self):
+        self.write("[maps]/ñandú.dff", b"A" * 2000)
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual(report.files[0].path, "[maps]/ñandú.dff")
+
+    def test_broken_symlink_is_skipped(self):
+        (self.tmp / "broken.dff").symlink_to(self.tmp / "missing.dff")
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual(report.files, [])
+        self.assertEqual(len(report.skipped), 1)
+
+    def test_large_file_is_measured_in_chunks(self):
+        path = self.tmp / "big.txd"
+        with path.open("wb") as handle:
+            for _ in range(16):
+                handle.write(b"Z" * map_cost.CHUNK)
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual(report.files[0].size, 16 * map_cost.CHUNK)
+        self.assertLess(report.files[0].gzip_size, report.files[0].size // 4)
