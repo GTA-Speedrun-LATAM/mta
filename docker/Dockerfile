@@ -44,6 +44,10 @@ RUN set -eux; \
 
 RUN cd /src && /docker-entrypoint.sh --arch=x64 && utils/premake5 install_data
 
+# Release build carries debug symbols (deathmatch.so ~293MB). Strip before
+# packing it into the image and the volume.
+RUN cd /src && strip --strip-unneeded Bin/server/mta-server64 Bin/server/x64/*.so
+
 
 FROM debian:trixie-slim
 
