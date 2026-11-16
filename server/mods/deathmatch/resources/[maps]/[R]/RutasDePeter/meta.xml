@@ -1,0 +1,36 @@
+<meta>
+    <min_mta_version server="1.5.8-9.20957"/>
+    <script src="customMapEditorScriptingExtension_s.lua" type="server"/>
+    <info gamemodes="race" racetype="R" type="map" name="Rutas de Peter" author="joak0o" version="1.0.0"/>
+    <map src="RutasDePeter.map" dimension="0"/>
+    <settings>
+        <setting name="#skins" value="[ &quot;cj&quot; ]"/>
+        <setting name="#shufflespawns" value="[ &quot;false&quot; ]"/>
+        <setting name="#gamespeed" value="[ 1 ]"/>
+        <setting name="#countdownduration" value="[ -1 ]"/>
+        <setting name="#vehicleweapons" value="[ &quot;false&quot; ]"/>
+        <setting name="#minplayers" value="[ 0 ]"/>
+        <setting name="#respawntime" value="[ -1 ]"/>
+        <setting name="#waveheight" value="[ 0 ]"/>
+        <setting name="#firewater" value="[ &quot;false&quot; ]"/>
+        <setting name="#traffic" value="[ &quot;false&quot; ]"/>
+        <setting name="#duration" value="[ 1800 ]"/>
+        <setting name="#respawn" value="[ &quot;timelimit&quot; ]"/>
+        <setting name="#ghostmode" value="[ &quot;true&quot; ]"/>
+        <setting name="#randomclothes" value="[ &quot;false&quot; ]"/>
+        <setting name="#maxplayers" value="[ 128 ]"/>
+        <setting name="#useLODs" value="[ true ]"/>
+        <setting name="#time" value="12:0"/>
+        <setting name="#autopimp" value="[ &quot;true&quot; ]"/>
+        <setting name="#wanted" value="[ &quot;false&quot; ]"/>
+        <setting name="#classicchangez" value="[ &quot;false&quot; ]"/>
+        <setting name="#hunterminigun" value="[ &quot;false&quot; ]"/>
+        <setting name="#allowonfoot" value="[ &quot;false&quot; ]"/>
+        <setting name="#gravity" value="[ 0.0080000004 ]"/>
+        <setting name="#weather" value="[ 0 ]"/>
+        <setting name="#bikefall" value="[ &quot;false&quot; ]"/>
+        <setting name="#locked_time" value="[ false ]"/>
+        <setting name="#timeafterfirstfinish" value="[ -1 ]"/>
+        <setting name="#collisionmode" value="[ &quot;solid&quot; ]"/>
+    </settings>
+</meta>
