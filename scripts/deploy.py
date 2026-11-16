@@ -6,7 +6,7 @@ GitHub Actions only needs:
   PTERODACTYL_API_KEY   client API key (ptlc_...)
   PTERODACTYL_SERVER_ID short server UUID
 
-No Wings address, SSH, game port, playit or nginx access is required.
+No Wings address, SSH, game port or download backend access is required.
 """
 
 from __future__ import annotations

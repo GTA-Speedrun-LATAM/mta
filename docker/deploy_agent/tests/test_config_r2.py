@@ -39,10 +39,10 @@ class R2ConfigTests(unittest.TestCase):
 
     def test_r2_public_url_overrides_download_url(self) -> None:
         cfg = self._config(
-            HTTP_DOWNLOAD_URL="http://playit.example/",
+            HTTP_DOWNLOAD_URL="http://downloads.example/",
             R2_PUBLIC_URL="https://files.example/",
         )
-        self.assertEqual(cfg.download_url, "http://playit.example")
+        self.assertEqual(cfg.download_url, "http://downloads.example")
         self.assertEqual(cfg.r2_public_url, "https://files.example")
 
     def test_default_backend_is_nginx(self) -> None:

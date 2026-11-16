@@ -81,8 +81,9 @@ comprimidos más el costo de las peticiones.
 
 ## Qué no incluye
 
-- **playit y otras cachés.** Se cuentan los bytes que salen de nginx; si playit
-  ya tiene el archivo en caché, el jugador descarga menos.
+- **Cachés delante del origen.** Se cuentan los bytes que salen de nginx; en
+  producción el edge de Cloudflare R2 puede servir el archivo sin tocar el
+  origen, así que el jugador descarga menos.
 - **La caché del cliente de MTA.** El número es la primera descarga de un
   jugador. MTA guarda los archivos, así que quien vuelve a entrar no vuelve a
   descargar el mapa.
