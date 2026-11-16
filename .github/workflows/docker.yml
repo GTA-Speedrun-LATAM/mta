@@ -56,10 +56,18 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docker == 'true'
     runs-on: [self-hosted, homelab]
+    env:
+      # Overridable as repository variables (Settings > Variables).
+      DOCKER_CACHE_DIR: ${{ vars.DOCKER_CACHE_DIR || '/home/ghrunner/.cache/docker-build' }}
+      BUILD_BASE_IMAGE: ${{ vars.BUILD_BASE_IMAGE || 'ghcr.io/multitheftauto/mtasa-blue-build:latest@sha256:4a077ba7fcbe8c40902dce37c2483c330c100c380b60b1195a28bf147912abdf' }}
+      RUNTIME_BASE_IMAGE: ${{ vars.RUNTIME_BASE_IMAGE || 'debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2' }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Prepare build cache
+        run: mkdir -p "$DOCKER_CACHE_DIR"
 
       - id: engine
         shell: bash
@@ -112,7 +120,9 @@ jobs:
           push: true
           build-args: |
             ENGINE_BUILD_NUMBER=${{ steps.engine.outputs.ENGINE_BUILD_NUMBER }}
+            BUILD_BASE_IMAGE=${{ env.BUILD_BASE_IMAGE }}
+            RUNTIME_BASE_IMAGE=${{ env.RUNTIME_BASE_IMAGE }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=local,src=${{ env.DOCKER_CACHE_DIR }}
+          cache-to: type=local,dest=${{ env.DOCKER_CACHE_DIR }},mode=max

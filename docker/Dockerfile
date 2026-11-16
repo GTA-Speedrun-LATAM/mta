@@ -1,7 +1,10 @@
 # Engine build. The source ref lives in docker/engine/commit and the
 # server-only patches in docker/engine/patches. The official MTA build image
 # already contains every compiler and library the server needs.
-FROM ghcr.io/multitheftauto/mtasa-blue-build:latest AS engine
+# Base images are pinned by digest. docker.yml overrides them from the
+# BUILD_BASE_IMAGE / RUNTIME_BASE_IMAGE repository variables.
+ARG BUILD_BASE_IMAGE=ghcr.io/multitheftauto/mtasa-blue-build:latest@sha256:4a077ba7fcbe8c40902dce37c2483c330c100c380b60b1195a28bf147912abdf
+FROM ${BUILD_BASE_IMAGE} AS engine
 
 # The build image declares VOLUME /build, so builds written there are dropped
 # between RUN layers. Build in /src instead.
@@ -49,7 +52,8 @@ RUN cd /src && /docker-entrypoint.sh --arch=x64 && utils/premake5 install_data
 RUN cd /src && strip --strip-unneeded Bin/server/mta-server64 Bin/server/x64/*.so
 
 
-FROM debian:trixie-slim
+ARG RUNTIME_BASE_IMAGE=debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM ${RUNTIME_BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="Speedrun LATAM" \
       org.opencontainers.image.description="Runtime image for Speedrun LATAM (San Andreas Online engine)"
