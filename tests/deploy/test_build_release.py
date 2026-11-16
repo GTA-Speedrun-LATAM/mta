@@ -101,7 +101,8 @@ class BuildReleaseTests(DeployTestCase):
             )
         with tarfile.open(out / "server-template.tar.gz") as archive:
             self.assertIn("version.json", archive.getnames())
-            self.assertIn("mta-server64", archive.getnames())
+            # Engine ships in the image, not in the release template.
+            self.assertNotIn("mta-server64", archive.getnames())
 
     def test_restart_for_template_change(self) -> None:
         self._write(

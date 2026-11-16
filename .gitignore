@@ -23,3 +23,8 @@ server/mods/deathmatch/server-id.keys
 server/mods/deathmatch/neon-identity.keys
 server/mods/deathmatch/mtaserver.conf
 **/autologin/encryption_key.txt
+
+# Engine built into the image, copied into the volume at install/boot
+server/mta-server64
+server/x64/
+server/.engine-version

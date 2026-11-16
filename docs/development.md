@@ -115,6 +115,9 @@ home/container/mods/deathmatch/resource-cache/http-client-files
 MTA mantiene su HTTP interno en `22007` solo para webadmin y web resources. No
 se publica.
 
+El binario del engine no está en el repo: viene en la imagen y el entrypoint lo
+copia a `./server` si falta o cambió. Ver [engine.md](engine.md).
+
 Probar una descarga:
 
 ```bash

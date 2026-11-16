@@ -1,5 +1,9 @@
 # Runtime data that must never be replaced by an update.
 # Used by install-server.sh (rsync --exclude-from) and by update-agent.py.
+# Engine owned by the image.
+/mta-server64
+/x64/
+/.engine-version
 /mods/deathmatch/registry.db
 /mods/deathmatch/internal.db
 /mods/deathmatch/banlist.xml

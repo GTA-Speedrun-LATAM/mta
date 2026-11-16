@@ -50,8 +50,10 @@ El install script:
 Un tag `v*` solo publica los assets. El deploy es manual desde GitHub →
 Actions → **cd-manual** (`action=deploy`, `tag=<tag>`).
 
-- Resources y gamemodes: hot/restart sin reiniciar la instancia.
-- Binario o `mtaserver.conf.template`: `power restart` corto.
+- Resources y gamemodes: hot deploy (stop, apply, refresh/reload, sync R2, start).
+- Engine o `docker/**`: Reinstall de imagen. El binario ya no se commitea: se
+  buildea en la imagen desde `docker/engine/commit` + `docker/engine/patches`.
+- `mtaserver.conf.template`: `power restart` corto.
 - `docker/**`: Reinstall de imagen.
 - Si `current.json.tag` no coincide con el `previous_tag` del release, el agente
   hace un full template + `power restart`; evitá ese caso.

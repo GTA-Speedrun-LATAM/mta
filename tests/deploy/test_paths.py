@@ -38,8 +38,11 @@ class PathTests(DeployTestCase):
 
     def test_managed(self) -> None:
         self.assertTrue(is_managed("mods/deathmatch/resources/foo/meta.xml"))
-        self.assertTrue(is_managed("x64/deathmatch.so"))
-        self.assertTrue(is_managed("mta-server64"))
+        # Engine is owned by the image, never by a release.
+        self.assertFalse(is_managed("x64/deathmatch.so"))
+        self.assertFalse(is_managed("mta-server64"))
+        self.assertTrue(is_runtime("x64/deathmatch.so"))
+        self.assertTrue(is_runtime("mta-server64"))
         self.assertFalse(is_managed("mods/deathmatch/registry.db"))
         self.assertFalse(is_managed(".deploy/state.json"))
 

@@ -10,6 +10,21 @@ export LANG="${LANG:-C.UTF-8}"
 
 mkdir -p /home/container/logs /home/container/ghosts_server/ghosts /home/container/.deploy
 
+# The engine is built into the image. Refresh it in the volume when the image
+# ships a different build; hot updates never replace it.
+ENGINE_SRC=/opt/mta-runtime
+if [ -x "$ENGINE_SRC/mta-server64" ]; then
+    ENGINE_WANT="$(cat "$ENGINE_SRC/version" 2>/dev/null || true)"
+    ENGINE_HAVE="$(cat /home/container/.engine-version 2>/dev/null || true)"
+    if [ ! -x /home/container/mta-server64 ] || [ "$ENGINE_WANT" != "$ENGINE_HAVE" ]; then
+        cp -a "$ENGINE_SRC/mta-server64" /home/container/mta-server64
+        rm -rf /home/container/x64
+        cp -a "$ENGINE_SRC/x64" /home/container/x64
+        printf '%s\n' "$ENGINE_WANT" > /home/container/.engine-version
+        echo "[entrypoint] engine updated to ${ENGINE_WANT:-unknown}"
+    fi
+fi
+
 # Per-deployment secrets that must never be committed.
 AUTOLOGIN_KEY="/home/container/mods/deathmatch/resources/[managers]/autologin/encryption_key.txt"
 if [ -d "$(dirname "$AUTOLOGIN_KEY")" ] && [ ! -s "$AUTOLOGIN_KEY" ]; then
