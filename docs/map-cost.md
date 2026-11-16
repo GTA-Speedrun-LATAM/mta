@@ -52,6 +52,16 @@ Compression mirrors what nginx does with this server's config:
   extensions). That is why `.dff`, `.txd` and `.col` compress — unknown
   extension, octet-stream, and octet-stream is listed in `gzip_types` — while
   `.mp3` (`audio/mpeg`) and `.png` (`image/png`) do not.
+- The extension table mirrors `/etc/nginx/mime.types` from the runtime image
+  (nginx 1.26.3 on Debian trixie), not a desktop nginx. Extensions that image
+  does not know — `.dff`, `.txd`, `.col`, `.lua`, and also `.wav`, `.flac`,
+  `.wma`, `.ttf` — fall back to octet-stream and therefore compress. `.m4a` is
+  `audio/x-m4a` there, so it does not. Keep the table in sync with the image.
+- `include` directives are not followed. A config with no `gzip on|off;`
+  directive at all produces a stderr warning and gzip is assumed off (nginx's
+  default), never silently treated as enabled.
+- Unreadable files and directories are listed as `skipped` instead of aborting
+  the run or disappearing from the totals.
 - Files below `gzip_min_length` are never compressed; they are sent as-is.
 - Compression is `zlib` level 5 with gzip framing, streamed in 256 KiB chunks,
   which is what nginx produces for a static file.

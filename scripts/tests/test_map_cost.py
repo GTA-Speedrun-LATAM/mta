@@ -1,7 +1,11 @@
+import contextlib
 import importlib.util
+import io
 import json
+import os
 import subprocess
 import sys
+import tracemalloc
 import tempfile
 import unittest
 from pathlib import Path
@@ -207,9 +211,16 @@ class ScanTest(TempDirTest):
         with path.open("wb") as handle:
             for _ in range(16):
                 handle.write(b"Z" * map_cost.CHUNK)
-        report = map_cost.scan(self.tmp, self.CFG)
+        tracemalloc.start()
+        try:
+            report = map_cost.scan(self.tmp, self.CFG)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
         self.assertEqual(report.files[0].size, 16 * map_cost.CHUNK)
         self.assertLess(report.files[0].gzip_size, report.files[0].size // 4)
+        # A whole-file read of 4 MiB would blow this; streaming stays far below.
+        self.assertLess(peak, 2_000_000)
 
 
 class RenderTest(TempDirTest):
@@ -286,3 +297,98 @@ class CliTest(TempDirTest):
         result = self.run_cli("--help")
         self.assertEqual(result.returncode, 0)
         self.assertIn("--json", result.stdout)
+
+
+class ScanRobustnessTest(TempDirTest):
+    CFG = map_cost.GzipConfig(
+        enabled=True,
+        level=5,
+        min_length=1024,
+        types=frozenset({"application/octet-stream"}),
+    )
+
+    @unittest.skipIf(os.geteuid() == 0, "root can read mode 000 files")
+    def test_unreadable_file_is_skipped(self):
+        self.write("ok.dff", b"A" * 2000)
+        bad = self.write("secret.dff", b"B" * 2000)
+        bad.chmod(0o000)
+        self.addCleanup(bad.chmod, 0o600)
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual([entry.path for entry in report.files], ["ok.dff"])
+        self.assertEqual(len(report.skipped), 1)
+
+    @unittest.skipIf(os.geteuid() == 0, "root can read mode 000 directories")
+    def test_unreadable_directory_is_reported(self):
+        locked = self.tmp / "locked"
+        locked.mkdir()
+        (locked / "inside.dff").write_bytes(b"C" * 2000)
+        locked.chmod(0o000)
+        self.addCleanup(locked.chmod, 0o700)
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual(report.files, [])
+        self.assertEqual(len(report.skipped), 1)
+
+    def test_group_extensions_ignore_dots_in_directories(self):
+        self.write("maps.v2/README", b"doc")
+        report = map_cost.scan(self.tmp, self.CFG)
+        self.assertEqual(map_cost.group_totals(report)[0].extensions, ())
+
+
+class MimeProductionTableTest(unittest.TestCase):
+    """Pins the extensions where the shipped nginx mime.types differs."""
+
+    def test_m4a_is_a_known_audio_type(self):
+        self.assertEqual(map_cost.mime_for("track.m4a"), "audio/x-m4a")
+
+    def test_formats_absent_from_the_image_fall_back_to_octet_stream(self):
+        for name in ("sound.wav", "sound.flac", "sound.wma", "font.ttf"):
+            self.assertEqual(map_cost.mime_for(name), "application/octet-stream", name)
+
+    def test_bmp_matches_the_image(self):
+        self.assertEqual(map_cost.mime_for("tex.bmp"), "image/x-ms-bmp")
+
+
+class ConfigWarningTest(TempDirTest):
+    def test_readable_conf_without_gzip_directive_warns(self):
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            cfg = map_cost.load_gzip_config(self.write_conf("gzip_types text/plain;"))
+        self.assertFalse(cfg.enabled)
+        self.assertIn("gzip", stderr.getvalue())
+
+
+class ArgValidationTest(TempDirTest):
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_zero_speed_is_a_usage_error(self):
+        self.write("a.dff", b"A" * 2000)
+        result = self.run_cli(str(self.tmp), "--speed", "0")
+        self.assertEqual(result.returncode, 2)
+
+    def test_negative_overhead_is_a_usage_error(self):
+        self.write("a.dff", b"A" * 2000)
+        result = self.run_cli(str(self.tmp), "--overhead", "-1")
+        self.assertEqual(result.returncode, 2)
+
+    def test_negative_top_is_a_usage_error(self):
+        self.write("a.dff", b"A" * 2000)
+        result = self.run_cli(str(self.tmp), "--top", "-1")
+        self.assertEqual(result.returncode, 2)
+
+
+class EncodingTest(TempDirTest):
+    def test_non_ascii_output_survives_ascii_stdout(self):
+        self.write("[maps]/ñandú.dff", b"A" * 2000)
+        env = dict(os.environ, PYTHONIOENCODING="ascii", LC_ALL="C")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), str(self.tmp)],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)

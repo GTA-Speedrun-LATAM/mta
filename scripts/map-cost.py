@@ -42,17 +42,17 @@ REPO_DEFAULT_TYPES = (
     "application/octet-stream",
 )
 
-# Subset of nginx's mime.types for the extensions a map pack can carry.
-# Anything missing resolves to application/octet-stream, which is what nginx
-# does with default_type.
+# Mirrors /etc/nginx/mime.types from the runtime image (nginx 1.26.3 on
+# Debian trixie, nginx-light). Extensions the image does not know -- dff, txd,
+# col, lua, wav, flac, wma, ttf, ... -- fall back to application/octet-stream
+# via default_type, and octet-stream IS listed in gzip_types, so those files
+# compress. Keep this table in sync with the image, not with a desktop nginx.
 MIME_TYPES: dict[str, str] = {
     "html": "text/html",
     "htm": "text/html",
     "css": "text/css",
     "xml": "text/xml",
     "txt": "text/plain",
-    "text": "text/plain",
-    "conf": "text/plain",
     "js": "application/javascript",
     "json": "application/json",
     "pdf": "application/pdf",
@@ -63,19 +63,16 @@ MIME_TYPES: dict[str, str] = {
     "jpg": "image/jpeg",
     "jpeg": "image/jpeg",
     "gif": "image/gif",
-    "bmp": "image/bmp",
+    "bmp": "image/x-ms-bmp",
     "webp": "image/webp",
     "svg": "image/svg+xml",
     "ico": "image/x-icon",
     "mp3": "audio/mpeg",
     "ogg": "audio/ogg",
-    "wav": "audio/x-wav",
-    "wma": "audio/x-ms-wma",
-    "flac": "audio/flac",
+    "m4a": "audio/x-m4a",
     "mp4": "video/mp4",
     "webm": "video/webm",
     "avi": "video/x-msvideo",
-    "ttf": "font/ttf",
     "woff": "font/woff",
     "woff2": "font/woff2",
     "bin": DEFAULT_MIME,
@@ -114,6 +111,12 @@ def load_gzip_config(path: Path) -> GzipConfig:
     min_length_match = re.search(r"gzip_min_length\s+(\d+)\s*;", text)
     types_match = re.search(r"gzip_types\s+([^;]*);", text)
 
+    if switch is None:
+        print(
+            f"warning: no gzip directive in {path}; assuming gzip is off "
+            "(nginx default; include directives are not followed)",
+            file=sys.stderr,
+        )
     enabled = bool(switch) and switch.group(1) == "on"
     level = 1
     if level_match:
@@ -129,10 +132,7 @@ def load_gzip_config(path: Path) -> GzipConfig:
 
 def mime_for(name: str) -> str:
     """Resolve the MIME type nginx would use for a file name."""
-    _, dot, extension = name.rpartition(".")
-    if not dot:
-        return DEFAULT_MIME
-    return MIME_TYPES.get(extension.lower(), DEFAULT_MIME)
+    return MIME_TYPES.get(_suffix(name), DEFAULT_MIME)
 
 
 def compressed_size(path: Path, size: int, mime: str, cfg: GzipConfig) -> int:
@@ -229,7 +229,17 @@ def scan(
     excluded: list[tuple[str, int]] = []
     skipped: list[tuple[str, str]] = []
 
-    for current, dirnames, filenames in os.walk(root, followlinks=False):
+    def on_error(exc: OSError) -> None:
+        path = Path(exc.filename) if exc.filename else root
+        try:
+            relative = path.relative_to(root).as_posix()
+        except ValueError:
+            relative = str(path)
+        skipped.append((relative, str(exc)))
+
+    for current, dirnames, filenames in os.walk(
+        root, followlinks=False, onerror=on_error
+    ):
         dirnames.sort()
         for name in sorted(filenames):
             path = Path(current) / name
@@ -246,11 +256,16 @@ def scan(
                 excluded.append((relative, size))
                 continue
             mime = mime_for(name)
+            try:
+                gzip_size = compressed_size(path, size, mime, cfg)
+            except OSError as exc:
+                skipped.append((relative, str(exc)))
+                continue
             files.append(
                 FileCost(
                     path=relative,
                     size=size,
-                    gzip_size=compressed_size(path, size, mime, cfg),
+                    gzip_size=gzip_size,
                     mime=mime,
                     group=group_for(name),
                 )
@@ -277,7 +292,7 @@ def group_totals(report: Report) -> list[GroupTotal]:
         bucket[0] += 1
         bucket[1] += entry.size
         bucket[2] += entry.gzip_size
-        bucket[3].add(_suffix(entry.path))
+        bucket[3].add(_suffix(Path(entry.path).name))
 
     result = [
         GroupTotal(
@@ -429,7 +444,28 @@ def to_dict(report: Report, top: int = 10) -> dict[str, object]:
     }
 
 
+def _positive_float(text: str) -> float:
+    value = float(text)
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"must be greater than 0: {text}")
+    return value
+
+
+def _non_negative_int(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be 0 or more: {text}")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            # Names copied from a Windows mod pack can be non-UTF-8; never
+            # crash on a terminal that cannot encode them.
+            reconfigure(errors="replace")
+
     parser = argparse.ArgumentParser(
         description=(
             "Estimate the per-client download cost of a raw MTA map asset pack, "
@@ -453,7 +489,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--overhead",
-        type=int,
+        type=_non_negative_int,
         default=300,
         metavar="BYTES",
         help="HTTP overhead per served file (default: 300)",
@@ -461,13 +497,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--speed",
         action="append",
-        type=float,
+        type=_positive_float,
         metavar="MBPS",
         help="link speed for the download estimate (repeatable, default: 10 25 50)",
     )
     parser.add_argument(
         "--top",
-        type=int,
+        type=_non_negative_int,
         default=10,
         metavar="N",
         help="how many of the largest files to list (default: 10)",

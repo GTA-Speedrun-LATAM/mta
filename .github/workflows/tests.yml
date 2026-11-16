@@ -27,3 +27,6 @@ jobs:
 
       - name: Python tests
         run: python3 -m unittest discover -s tests -t . -p 'test_*.py' -v
+
+      - name: Map cost estimator tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
