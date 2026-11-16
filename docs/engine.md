@@ -26,7 +26,9 @@ clientes descarguen.
    `/opt/mta-runtime/`.
 
 `ENGINE_BUILD_NUMBER` lo pasa `docker.yml`: en un tag `v*` se deriva de la
-versión (`v1.7.3` → `10703`); en `main`, del conteo de commits.
+versión (`v1.7.3` → `10703`); en `main`, del commit del engine
+(`docker/engine/commit`), así es estable y no invalida la capa del engine en
+commits que no lo tocan.
 
 ## Instalación en el volumen
 

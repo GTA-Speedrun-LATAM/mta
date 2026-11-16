@@ -71,7 +71,15 @@ jobs:
             IFS=. read -r major minor patch <<< "$version"
             build=$((10#${major:-0} * 10000 + 10#${minor:-0} * 100 + 10#${patch:-0}))
           else
-            build=$(git rev-list --count HEAD)
+            # Stable on main: keyed to the engine commit, not to the repo
+            # commit count. Non-engine changes keep the engine layer cached.
+            ref="$(tr -d '[:space:]' < docker/engine/commit)"
+            if [[ ! "$ref" =~ ^[0-9a-fA-F]{7,40}$ ]]; then
+              echo "invalid docker/engine/commit: $ref" >&2
+              exit 1
+            fi
+            build=$(( 0x${ref:0:6} % 99999 ))
+            (( build < 1 )) && build=1
           fi
           if (( build < 1 || build > 99999 )); then
             echo "ENGINE_BUILD_NUMBER out of range: $build" >&2
