@@ -128,6 +128,15 @@ curl -s -H 'Accept-Encoding: gzip' -D- \
   http://127.0.0.1:22005/1Posibilidad/drawdistance.lua -o /dev/null
 ```
 
+Para estimar cuánto descargaría un jugador con un mapa custom (modelos `.dff`,
+`.txd`, `.col`), incluida la compresión de nginx:
+
+```bash
+./scripts/map-cost.py <ruta-del-mapa>
+```
+
+Detalle de qué mide y qué no: `docs/map-cost.md`.
+
 ## Variables
 
 `SERVER_NAME`, `SERVER_MAXPLAYERS`, `SERVER_FPSLIMIT`, `SERVER_DOWNLOAD_PORT`,
