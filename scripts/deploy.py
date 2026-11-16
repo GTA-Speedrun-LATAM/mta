@@ -483,14 +483,15 @@ class Deployer:
         commands = ["refresh"]
         seen: set[str] = set()
         # Only resources that were stopped because they were running must be
-        # started again. New plans stop the reload set before apply; old plans
-        # stopped only removed resources and restarted the changed set.
-        for key, verb in (("stop", "start"), ("reload", "start"), ("restart", "restart")):
+        # started again. New plans stop removed + running-changed before apply;
+        # old plans stopped just removed and restarted the changed set. `start`
+        # is a no-op for a resource that is already running.
+        for key in ("stop", "restart"):
             for name in resources.get(key) or []:
                 if name in seen:
                     continue
                 seen.add(name)
-                commands.append(f"{verb} {name}")
+                commands.append(f"start {name}")
         try:
             self.note("attempting best-effort recovery")
             self._execute(commands)

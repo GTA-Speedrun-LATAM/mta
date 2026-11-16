@@ -154,9 +154,65 @@ class ResourcePlanTests(DeployTestCase):
         self.assertEqual(plan["resources"]["changed"], ["killmessages"])
         self.assertIn("killmessages", plan["resources"]["included"])
         self.assertEqual(plan["resources"]["restart"], ["killmessages"])
-        self.assertEqual(plan["commands_after_apply"], ["refresh", "reload killmessages"])
+        self.assertEqual(plan["commands_after_apply"], ["reload killmessages"])
         self.assertEqual(plan["commands_start"], ["start killmessages"])
         self.assertEqual(plan["expected_resources"], ["killmessages"])
+
+    def test_engine_paths_in_legacy_manifest_are_ignored(self) -> None:
+        current = self.root / "current"
+        staging = self.root / "staging"
+        make_resource(current, "mods/deathmatch/resources/[gameplay]/joinquit")
+        shutil.copytree(current, staging)
+        (staging / "mods/deathmatch/resources/[gameplay]/joinquit/server.lua").write_text(
+            "-- changed\n", encoding="utf-8"
+        )
+        make_conf(current, {"joinquit": {"startup": "1", "protected": "0"}})
+        manifest = {
+            "mode": "hot",
+            "changes": {
+                "modified": [
+                    "mta-server64",
+                    "x64/deathmatch.so",
+                    "mods/deathmatch/resources/[gameplay]/joinquit/server.lua",
+                ],
+                "added": [],
+                "deleted": ["x64/xmll.so"],
+            },
+        }
+        plan = resources.delta_plan(
+            manifest, current, staging, running={"joinquit"}
+        )
+        self.assertFalse(plan["requires_process_restart"])
+        self.assertEqual(plan["resources"]["changed"], ["joinquit"])
+        self.assertEqual(plan["commands_after_apply"], ["reload joinquit"])
+
+    def test_changed_stopped_resource_reloads_without_starting(self) -> None:
+        current = self.root / "current"
+        staging = self.root / "staging"
+        make_resource(current, "mods/deathmatch/resources/[gameplay]/pausedmod")
+        shutil.copytree(current, staging)
+        (staging / "mods/deathmatch/resources/[gameplay]/pausedmod/server.lua").write_text(
+            "-- changed\n", encoding="utf-8"
+        )
+        make_conf(current, {"pausedmod": {"startup": "1", "protected": "0"}})
+        manifest = {
+            "mode": "hot",
+            "changes": {
+                "modified": [
+                    "mods/deathmatch/resources/[gameplay]/pausedmod/server.lua"
+                ],
+                "added": [],
+                "deleted": [],
+            },
+        }
+        plan = resources.delta_plan(manifest, current, staging, running=set())
+        self.assertFalse(plan["requires_process_restart"])
+        self.assertEqual(plan["resources"]["changed"], ["pausedmod"])
+        self.assertEqual(plan["resources"]["reload"], ["pausedmod"])
+        self.assertEqual(plan["resources"]["restart"], [])
+        self.assertEqual(plan["commands_before_apply"], [])
+        self.assertEqual(plan["commands_after_apply"], ["reload pausedmod"])
+        self.assertEqual(plan["commands_start"], [])
 
     def test_protected_forces_restart(self) -> None:
         current = self.root / "current"

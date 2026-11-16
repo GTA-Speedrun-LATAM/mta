@@ -137,7 +137,7 @@ class AgentFlowTests(DeployTestCase):
         self.assertEqual(status["phase"], "prepared")
         self.assertFalse(status["plan"]["requires_process_restart"])
         self.assertEqual(status["plan"]["resources"]["changed"], ["race"])
-        self.assertEqual(status["plan"]["commands_after_apply"], ["refresh", "reload race"])
+        self.assertEqual(status["plan"]["commands_after_apply"], ["reload race"])
         self.assertEqual(status["plan"]["commands_start"], ["start race"])
         self.assertTrue((self.root / RACE_FILE).read_text() == "old\n")
 
@@ -342,7 +342,7 @@ class AgentFlowTests(DeployTestCase):
         status = agent.store.status()
         self.assertEqual(status["phase"], "prepared")
         self.assertFalse(status["plan"]["requires_container_recreate"])
-        self.assertEqual(status["plan"]["commands_after_apply"], ["refresh", "reload race"])
+        self.assertEqual(status["plan"]["commands_after_apply"], ["reload race"])
         self.assertEqual(status["plan"]["commands_start"], ["start race"])
 
     def test_full_fallback_for_unknown_tag(self) -> None:

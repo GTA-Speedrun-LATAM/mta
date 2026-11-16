@@ -615,6 +615,16 @@ class Agent:
                 sync={"ok": True, "skipped": True},
             )
             return
+        plan = state.get("plan") or {}
+        resources = plan.get("resources") or {}
+        reload_names = [str(name) for name in resources.get("reload") or []]
+        added = [str(name) for name in resources.get("added") or []]
+        removed = [str(name) for name in resources.get("removed") or []]
+        if reload_names or added or removed:
+            start = state.get("verify_offset")
+            if start is None:
+                start = log_size(self.cfg.server_log)
+            self._wait_cache_ready(int(start), reload_names, added, removed)
         result = r2.sync(self.cfg)
         if not result.ok:
             raise DeployError("E_SYNC", result.error or "R2 sync failed")
@@ -625,6 +635,58 @@ class Agent:
             tag=tag,
             sync=result.as_dict(),
         )
+
+    def _wait_cache_ready(
+        self,
+        start_offset: int,
+        reload_names: list[str],
+        added: list[str],
+        removed: list[str],
+    ) -> None:
+        """Espera a que refresh/reload terminen de regenerar http-client-files.
+
+        El CD manda los comandos y escribe el sync enseguida. Si el agente
+        escanea el cache mientras MTA todavia copia, sube bytes parciales o
+        viejos a R2. El ack de reload sale en server.log; para added/removed
+        se consultan los estados del resource (Load setea el estado recien
+        despues de copiar el cache).
+        """
+        deadline = time.monotonic() + max(self.cfg.reload_timeout, 1)
+        offset = start_offset
+        pending_reload = set(reload_names)
+        added_set = set(added)
+        removed_set = set(removed)
+        pending_state = added_set | removed_set
+        while True:
+            text, offset = verify._read_from(self.cfg.server_log, offset)
+            for name in list(pending_reload):
+                if f"reload: Resource '{name}' reloaded" in text:
+                    pending_reload.discard(name)
+                elif f"reload: Resource '{name}' " in text:
+                    raise DeployError(
+                        "E_RELOAD", f"reload failed for resource: {name}"
+                    )
+            if pending_state:
+                try:
+                    states = self.mta.resource_states()
+                except MtaApiError:
+                    states = None
+                if states is not None:
+                    for name in list(pending_state):
+                        state = states.get(name, "missing")
+                        if name in added_set and state != "missing":
+                            pending_state.discard(name)
+                        elif name in removed_set and state == "missing":
+                            pending_state.discard(name)
+            if not pending_reload and not pending_state:
+                return
+            if time.monotonic() >= deadline:
+                raise DeployError(
+                    "E_RELOAD",
+                    "timeout waiting for cache: reload="
+                    f"{sorted(pending_reload)} resources={sorted(pending_state)}",
+                )
+            time.sleep(0.5)
 
     # -- verify ---------------------------------------------------------
     def handle_verify(self, request: dict[str, Any]) -> None:

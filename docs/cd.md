@@ -42,13 +42,18 @@
 
 Sin reinicio de proceso, el CD hace:
 
-1. `stop` de los resources removidos y de los que se van a recargar.
+1. `stop` de los resources removidos y de los que estaban running y cambiaron.
 2. El agente escribe los files (`apply`).
-3. Consola MTA: `refresh` (added/removidos) y `reload` (modificados). `reload`
-   regenera `http-client-files` con el resource parado, sin avisar clientes.
-4. El agente sincroniza el cache a R2 (`sync`).
-5. Consola MTA: `start` de los resources recargados.
-6. El agente verifica que quedaron `running` (`verify`).
+3. Consola MTA: `refresh` solo si hay added/removidos, y `reload` de **todos**
+   los resources con archivos cambiados, estén running o no. `reload` regenera
+   `http-client-files` con el resource parado, sin avisar clientes.
+4. El agente espera a que `refresh`/`reload` terminen antes de tocar R2:
+   ack de `reload` en `server.log` y, para added/removidos, sus estados en
+   `deploy_api`. Si un reload falla o no termina en `DEPLOY_RELOAD_TIMEOUT`
+   (300 s), el deploy falla.
+5. El agente sincroniza el cache a R2 (`sync`).
+6. Consola MTA: `start` de los resources que estaban running.
+7. El agente verifica que quedaron `running` (`verify`).
 
 Así el cliente nunca pide un file que todavía no está en R2. Si el release pide
 reinicio de proceso, el cache se regenera al boot y el sync corre tras el boot.

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
-from .paths import RESOURCE_ROOT, is_resource_path, normalize
+from .paths import RESOURCE_ROOT, is_resource_path, is_runtime, normalize
 from .util import DeployError
 
 log = logging.getLogger(__name__)
@@ -270,6 +270,10 @@ def delta_plan(
     removed_resources: set[str] = set()
 
     for rel in changed_paths:
+        # Legacy manifests may still list the image-owned engine; it must not
+        # force a process restart.
+        if is_runtime(rel):
+            continue
         if is_resource_path(rel):
             name = staging.map_path(rel) or current.map_path(rel)
             if name:
@@ -282,6 +286,8 @@ def delta_plan(
             plan["requires_process_restart"] = True
 
     for rel in deleted:
+        if is_runtime(rel):
+            continue
         if not is_resource_path(rel):
             _add_reason(plan, f"non-resource path deleted: {rel}")
             plan["requires_process_restart"] = True
@@ -334,25 +340,32 @@ def delta_plan(
         return plan
 
     stop = removed_resources & running_set
-    # Added resources are only loaded by refresh. Do not start resources that
-    # were not running before the deploy; MTA/mapmanager/gamemode owns that
-    # decision. Only resources that were already running need a reload.
-    reload = changed_resources & running_set
+    # Added resources are only loaded by refresh. Every resource with a
+    # changed file must regenerate its HTTP cache, running or not: a later
+    # start would otherwise download stale bytes from R2. Only resources that
+    # were already running are started again.
+    reload_all = changed_resources
+    restart = changed_resources & running_set
 
     plan["resources"]["stop"] = _ordered(stop, gamemodes, gamemodes_first=True)
-    plan["resources"]["reload"] = _ordered(reload, gamemodes)
+    plan["resources"]["reload"] = _ordered(reload_all, gamemodes)
     plan["resources"]["start"] = []
-    plan["resources"]["restart"] = _ordered(reload, gamemodes)
+    plan["resources"]["restart"] = _ordered(restart, gamemodes)
 
-    # Stop every resource that will be reloaded before apply, so the reload
-    # regenerates http-client-files while the resource is stopped and clients
-    # are not downloading yet. The CD syncs to R2 and only then starts them.
-    stop_before = _ordered(stop | reload, gamemodes, gamemodes_first=True)
+    # Stop the running resources that will be reloaded before apply, so the
+    # reload regenerates http-client-files while they are stopped and clients
+    # are not downloading yet. The CD syncs to R2 and only then starts the
+    # resources that were running.
+    stop_before = _ordered(stop | restart, gamemodes, gamemodes_first=True)
     plan["commands_before_apply"] = [f"stop {name}" for name in stop_before]
-    after: list[str] = ["refresh"]
+    # refresh only loads added resources and unloads removed ones. Existing
+    # changed resources are handled by reload.
+    after: list[str] = []
+    if plan["resources"]["added"] or plan["resources"]["removed"]:
+        after.append("refresh")
     after.extend(f"reload {name}" for name in plan["resources"]["reload"])
     plan["commands_after_apply"] = after
-    plan["commands_start"] = [f"start {name}" for name in plan["resources"]["reload"]]
+    plan["commands_start"] = [f"start {name}" for name in plan["resources"]["restart"]]
 
     _finish_expected(plan, autostart)
     return plan

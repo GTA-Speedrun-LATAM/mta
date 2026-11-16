@@ -58,6 +58,7 @@ class Config:
     poll_interval: float
     ready_timeout: int
     verify_timeout: int
+    reload_timeout: int
     ready_pattern: str
 
     mta_http_url: str
@@ -122,6 +123,7 @@ class Config:
             poll_interval=env_float("DEPLOY_POLL_INTERVAL", 2.0),
             ready_timeout=env_int("DEPLOY_READY_TIMEOUT", 300),
             verify_timeout=env_int("DEPLOY_VERIFY_TIMEOUT", 120),
+            reload_timeout=env_int("DEPLOY_RELOAD_TIMEOUT", 300),
             ready_pattern=os.environ.get("DEPLOY_READY_PATTERN", DEFAULT_READY_PATTERN),
             mta_http_url=os.environ.get(
                 "DEPLOY_BOT_URL", "http://127.0.0.1:22007"
