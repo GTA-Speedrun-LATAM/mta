@@ -286,6 +286,10 @@ addEventHandler('onGamemodeMapStart', root,
 			outputDebugString('Unloading previous map')
 			unloadAll()
 		end
+		-- Resetear la lista de activos ANTES de doLoadMap: un mapa cacheado puede
+		-- disparar mapClientLoaded en esta ventana y no debe ver el g_Players del
+		-- mapa anterior (lo tomaba como "ya spawneado" y dejaba al jugador stuck).
+		g_Players = {}
 		TimerManager.createTimerFor("raceresource","loadmap"):setTimer( doLoadMap, 50, 1 ,mapres )
 	end
 )
