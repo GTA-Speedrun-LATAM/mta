@@ -71,7 +71,7 @@
         <setting name="#traffic" value="[ &quot;false&quot; ]"/>
         <setting name="#duration" value="[ 1800 ]"/>
         <setting name="#respawn" value="[ &quot;timelimit&quot; ]"/>
-        <setting name="#respawntime" value="[ -1 ]"/>
+        <setting name="#respawntime" value="[ 1 ]"/>
         <setting name="#randomclothes" value="[ &quot;false&quot; ]"/>
         <setting name="#maxplayers" value="[ 32 ]"/>
         <setting name="#useLODs" value="[ true ]"/>
@@ -86,6 +86,6 @@
         <setting name="#bikefall" value="[ &quot;false&quot; ]"/>
         <setting name="#locked_time" value="[ false ]"/>
         <setting name="#timeafterfirstfinish" value="[ -1 ]"/>
-        <setting name="#collisionmode" value="[ &quot;solid&quot; ]"/>
+        <setting name="#collisionmode" value="[ &quot;ghost&quot; ]"/>
     </settings>
 </meta>
