@@ -1,0 +1,19 @@
+<map edf:definitions="editor_main,race">
+    <spawnpoint id="spawnpoint" vehicle="477" interior="0" posX="-1826.6" posY="1986.6" posZ="12.1" rotX="4" rotY="0" rotZ="90"/>
+    <checkpoint id="checkpoint () (1)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="4" interior="0" nextid="checkpoint () (4)" posX="-2031" posY="1988.7002" posZ="18.5" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (4)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="4" interior="0" nextid="checkpoint () (5)" posX="-2064.6001" posY="1967.1" posZ="22.1" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (5)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="4" interior="0" nextid="checkpoint () (6)" posX="-2079.3" posY="1921.4" posZ="22.6" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (6)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="3" interior="0" nextid="checkpoint () (7)" posX="-2048.3999" posY="1887.1" posZ="36.1" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (7)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="4" interior="0" nextid="checkpoint () (9)" posX="-2077" posY="1880.4" posZ="37" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (9)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="2.25" interior="0" nextid="checkpoint () (11)" posX="-2101.8" posY="1836.7" posZ="39.8" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (11)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="2.25" interior="0" nextid="checkpoint () (12)" posX="-2148.5" posY="1849.3" posZ="54.8" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (12)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="5" interior="0" nextid="checkpoint () (13)" posX="-2357.1001" posY="1877.2" posZ="90.8" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (13)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="5" interior="0" nextid="checkpoint () (14)" posX="-2306.1001" posY="2058.1001" posZ="115.7" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (14)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="4" interior="0" nextid="checkpoint () (15)" posX="-2245" posY="2102.2" posZ="120.5" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (15)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="5" interior="0" nextid="checkpoint () (16)" posX="-2186.5" posY="2101.5" posZ="125.2" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (16)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="5" interior="0" nextid="checkpoint () (17)" posX="-2147.8999" posY="2150" posZ="130.60001" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (17)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="5" interior="0" nextid="checkpoint () (18)" posX="-2164.8999" posY="2092.5" posZ="138" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (18)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="5" interior="0" nextid="checkpoint () (19)" posX="-2244.8" posY="1927.2" posZ="186.60001" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (19)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="4" interior="0" nextid="checkpoint () (20)" posX="-2235" posY="2034.8" posZ="208.2" rotX="0" rotY="0" rotZ="0"/>
+    <checkpoint id="checkpoint () (20)" type="checkpoint" color="#FE000099" extracolshapesize="4" blipsize="2" size="4" interior="0" posX="-2246.3999" posY="2002.6" posZ="253.39999" rotX="0" rotY="0" rotZ="0"/>
+</map>

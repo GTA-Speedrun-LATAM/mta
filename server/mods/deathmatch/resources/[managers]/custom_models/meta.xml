@@ -1,0 +1,8 @@
+<meta>
+    <info name="Custom models" author="speedrun-latam" version="1.0.0" type="script"
+          description="Registro de IDs logicos para los modelos custom de los mapas (DFF/TXD/COL propios)." />
+
+    <script src="server.lua" type="server" />
+    <export function="ensureModels" type="server" />
+    <export function="getModelIds" type="server" />
+</meta>

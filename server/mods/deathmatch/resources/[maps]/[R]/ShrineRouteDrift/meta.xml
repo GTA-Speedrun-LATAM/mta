@@ -1,0 +1,91 @@
+<meta>
+    <script src="shared/models.lua" type="shared"/>
+    <script src="shared/objects.lua" type="server"/>
+    <script src="server/main.lua" type="server"/>
+    <script src="client/main.lua" type="client"/>
+    <file src="vehicle/zr350.dff"/>
+    <file src="vehicle/zr350.txd"/>
+    <file src="audio/base/common.bank"/>
+    <file src="audio/base/common.strings.bank"/>
+    <file src="audio/banks/tw_mazda_rx7_aspec.bank"/>
+    <file src="audio/banks/tw_mazda_rx7_aspec.ini"/>
+    <file src="audio/vehicles.conf"/>
+    <file src="assets/ah01.col"/>
+    <file src="assets/ah01.dff"/>
+    <file src="assets/ah02.col"/>
+    <file src="assets/ah02.dff"/>
+    <file src="assets/ah03.col"/>
+    <file src="assets/ah03.dff"/>
+    <file src="assets/ahs.txd"/>
+    <file src="assets/lowshrr01.col"/>
+    <file src="assets/lowshrr01.dff"/>
+    <file src="assets/lowshrr02.col"/>
+    <file src="assets/lowshrr02.dff"/>
+    <file src="assets/lowshrr03.col"/>
+    <file src="assets/lowshrr03.dff"/>
+    <file src="assets/lowshrr04.col"/>
+    <file src="assets/lowshrr04.dff"/>
+    <file src="assets/lowshrr05.col"/>
+    <file src="assets/lowshrr05.dff"/>
+    <file src="assets/mach01.col"/>
+    <file src="assets/mach01.dff"/>
+    <file src="assets/reimu01.col"/>
+    <file src="assets/reimu01.dff"/>
+    <file src="assets/shr.col"/>
+    <file src="assets/shr.dff"/>
+    <file src="assets/shr.txd"/>
+    <file src="assets/shrr.txd"/>
+    <file src="assets/shrr01.col"/>
+    <file src="assets/shrr01.dff"/>
+    <file src="assets/shrr02.col"/>
+    <file src="assets/shrr02.dff"/>
+    <file src="assets/shrr03.col"/>
+    <file src="assets/shrr03.dff"/>
+    <file src="assets/shrr04.col"/>
+    <file src="assets/shrr04.dff"/>
+    <file src="assets/shrrgr01.col"/>
+    <file src="assets/shrrgr01.dff"/>
+    <file src="assets/shrrgr02.col"/>
+    <file src="assets/shrrgr02.dff"/>
+    <file src="assets/watcht.col"/>
+    <file src="assets/watcht.dff"/>
+    <file src="assets/watcht.txd"/>
+    <file src="assets/zztori.col"/>
+    <file src="assets/zztori.dff"/>
+    <file src="assets/zztori.txd"/>
+    <!-- ASSETS:END -->
+    <script src="customMapEditorScriptingExtension_s.lua" type="server"/>
+    <min_mta_version server="1.5.8-9.20957"/>
+    <info gamemodes="race" type="map" racetype="R" name="Shrine Route Drift" author="ZZPuma, ferecece" version="0.1.0" description="Primer mapa custom, prueba."/>
+    <map src="ShrineRouteDrift.map" dimension="0"/>
+    <settings>
+        <setting name="#skins" value="[ &quot;random&quot; ]"/>
+        <setting name="#shufflespawns" value="[ &quot;false&quot; ]"/>
+        <setting name="#gamespeed" value="[ 1 ]"/>
+        <setting name="#countdownduration" value="[ -1 ]"/>
+        <setting name="#vehicleweapons" value="[ &quot;false&quot; ]"/>
+        <setting name="#minplayers" value="[ 0 ]"/>
+        <setting name="#ghostmode" value="[ &quot;true&quot; ]"/>
+        <setting name="#waveheight" value="[ 0 ]"/>
+        <setting name="#firewater" value="[ &quot;false&quot; ]"/>
+        <setting name="#traffic" value="[ &quot;false&quot; ]"/>
+        <setting name="#duration" value="[ 1800 ]"/>
+        <setting name="#respawn" value="[ &quot;timelimit&quot; ]"/>
+        <setting name="#respawntime" value="[ -1 ]"/>
+        <setting name="#randomclothes" value="[ &quot;false&quot; ]"/>
+        <setting name="#maxplayers" value="[ 32 ]"/>
+        <setting name="#useLODs" value="[ true ]"/>
+        <setting name="#time" value="20:0"/>
+        <setting name="#autopimp" value="[ &quot;true&quot; ]"/>
+        <setting name="#wanted" value="[ &quot;false&quot; ]"/>
+        <setting name="#classicchangez" value="[ &quot;false&quot; ]"/>
+        <setting name="#hunterminigun" value="[ &quot;false&quot; ]"/>
+        <setting name="#allowonfoot" value="[ &quot;false&quot; ]"/>
+        <setting name="#gravity" value="[ 0.0080000004 ]"/>
+        <setting name="#weather" value="[ 3 ]"/>
+        <setting name="#bikefall" value="[ &quot;false&quot; ]"/>
+        <setting name="#locked_time" value="[ false ]"/>
+        <setting name="#timeafterfirstfinish" value="[ -1 ]"/>
+        <setting name="#collisionmode" value="[ &quot;solid&quot; ]"/>
+    </settings>
+</meta>

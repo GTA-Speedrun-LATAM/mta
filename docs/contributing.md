@@ -252,6 +252,26 @@ Recomendamos exportar con el editor del template. Si usas otro, avísalo en el i
 Guía extendida en inglés, de donde salen estos resources:
 https://gitlab.com/The123robot/robot-mta-server/-/blob/develop/Readme.md
 
+## Mapas con modelos custom
+
+Un mapa puede traer geometría propia (DFF/TXD/COL de GTA:SA). El pipeline:
+
+1. Convertir el mod con `scripts/gta-map-import.py` (IDE + IPL + assets).
+2. El resource del mapa pide IDs con `engineRequestModel` a
+   `[managers]/custom_models` (resource de arranque, ver
+   `mtaserver.conf.template`), crea los objetos por script y el cliente
+   reemplaza los modelos.
+3. Los checkpoints y spawnpoints van en el `.map` y se editan con el editor.
+   El editor modificado **arranca el resource del mapa al abrirlo** (y lo
+   detiene al cambiar de mapa), así que la geometría creada por scripts se ve
+   mientras se mapea.
+
+No usar IDs de objetos nativos como "prestados": `engineReplaceModel` es global
+por cliente y un mapa en otra dimensión pisaría al otro.
+
+Ejemplo completo y limitaciones:
+`server/mods/deathmatch/resources/[maps]/[R]/ShrineRouteDrift/README.md`.
+
 ## Features y resources
 
 ### Dónde va cada cosa
