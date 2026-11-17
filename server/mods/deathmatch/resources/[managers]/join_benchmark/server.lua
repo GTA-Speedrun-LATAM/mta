@@ -1,0 +1,5 @@
+addEvent("joinBench:report", true)
+addEventHandler("joinBench:report", root, function(files, bytes, elapsed, top)
+    outputServerLog(("[join-bench] %s files=%d bytes=%d ms=%d top: %s")
+        :format(getPlayerName(client), files, bytes, elapsed, tostring(top)))
+end)

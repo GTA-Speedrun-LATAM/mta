@@ -391,6 +391,7 @@
     <!-- IDs logicos de modelos custom de mapas. Tiene que sobrevivir a las
          recargas de mapas: ver [managers]/custom_models/server.lua. -->
     <resource src="custom_models" startup="1" protected="0"></resource>
+    <resource src="join_benchmark" startup="1" protected="0"></resource>
 
     <!-- Load this last to avoid being behind of everything -->
     <resource src="votemanager" startup="1" protected="0"></resource>
