@@ -1193,8 +1193,61 @@ function aClientClick ( button )
 	end
 end
 
+-- Banderas de ip2c en sprite sheet: el guiStaticImage queda transparente y la
+-- bandera se dibuja con dxDrawImageSection (postGUI) encima del hueco.
+-- Ojo: en este engine guiGetPosition(el, false) devuelve la posicion relativa
+-- al padre, asi que hay que sumar la cadena hasta el root. Y el elemento tab
+-- se reporta en 0,0: su contenido arranca debajo del tab strip.
+local aFlagSheet
+
+local function aGetFlagSheet()
+	if aFlagSheet then return aFlagSheet end
+	local res = getResourceFromName( "ip2c" )
+	if not res or getResourceState( res ) ~= "running" then return nil end
+	local ok, sheet = pcall( function() return exports.ip2c:getFlagSheet() end )
+	if ok and type( sheet ) == "table" and type( sheet.index ) == "table" then
+		aFlagSheet = sheet
+	end
+	return aFlagSheet
+end
+
+-- Posicion absoluta en pantalla: en este engine guiGetPosition(el, false)
+-- devuelve la posicion relativa al padre, asi que se suma la cadena hasta la
+-- raiz de la GUI (guiroot no es un elemento GUI: ahi devuelve false y cortamos).
+local function aGuiAbsPos( el )
+	local x, y = 0, 0
+	local node = el
+	while node and node ~= root do
+		local nx, ny = guiGetPosition( node, false )
+		if type( nx ) ~= "number" or type( ny ) ~= "number" then break end
+		x, y = x + nx, y + ny
+		node = getElementParent( node )
+	end
+	return x, y
+end
+
+-- Offset del area de contenido del tab respecto del panel (tab strip).
+local function aTabContentOffset()
+	local pw, ph = guiGetSize( aTabPanel, false )
+	local tw, th = guiGetSize( aTab1.Tab, false )
+	return ( pw - tw ) / 2, ph - th
+end
+
 function aClientRender ()
 	if ( guiGetVisible ( aAdminForm ) ) then
+		if aTab1.FlagCode and guiGetSelectedTab ( aTabPanel ) == aTab1.Tab then
+			local sheet = aGetFlagSheet()
+			local index = sheet and sheet.index[ string.lower( tostring( aTab1.FlagCode ) ) ]
+			if index then
+				local ox, oy = aTabContentOffset()
+				local fx, fy = aGuiAbsPos( aTab1.Flag )
+				local w, h = guiGetSize( aTab1.Flag, false )
+				local cell = index - 1
+				local col = cell % sheet.cols
+				local row = math.floor( cell / sheet.cols )
+				dxDrawImageSection( fx + ox, fy + oy, w, h, col * sheet.cellW, row * sheet.cellH, sheet.cellW, sheet.cellH, sheet.path, 0, 0, 0, tocolor(255,255,255,255), true )
+			end
+		end
 		if ( getTickCount() >= aLastCheck ) then
 			aAdminRefresh ()
 			local th, tm = getTime()
@@ -1285,6 +1338,7 @@ function aAdminReloadInfos()
 		guiSetText ( aTab1.Vehicle, "Vehicle: N/A" )
 		guiSetText ( aTab1.VehicleHealth, "Vehicle Health: 0%" )
 		guiStaticImageLoadImage ( aTab1.Flag, "client\\images\\empty.png" )
+		aTab1.FlagCode = nil
 		guiSetText ( aTab1.CountryCode, "" )
 	end
 	guiSetText ( aTab3.Password, "Password: "..getSensitiveText( serverPassword ) )
@@ -1415,13 +1469,6 @@ function setHideColorCodes( bOn )
 end
 
 function loadFlagImage( guiStaticImage, countryCode )
-	if countryCode then
-		local flagFilename = ":ip2c/client/images/flags/"..tostring ( countryCode )..".png"
-		if fileExists( flagFilename ) then
-			if guiStaticImageLoadImage ( guiStaticImage, flagFilename ) then
-				return
-			end
-		end
-	end
+	aTab1.FlagCode = countryCode
 	guiStaticImageLoadImage ( guiStaticImage, "client\\images\\empty.png" )
 end

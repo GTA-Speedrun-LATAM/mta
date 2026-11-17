@@ -43,13 +43,36 @@ local function ip2cReady()
 	return res and getResourceState(res) == "running"
 end
 
--- Ruta a la bandera de ip2c, o nil si no hay/esta disponible.
-local function flagPath(country)
-	if type(country) ~= "string" or not ip2cReady() then return nil end
+-- Banderas: ip2c publica una sprite sheet; se crea la textura una vez y se
+-- dibuja la seccion de cada pais con dxDrawImageSection.
+local flagSheet, flagTexture, flagAttempted
+
+local function ensureFlagSheet()
+	if flagAttempted or not ip2cReady() then return end
+	flagAttempted = true
+	local ok, sheet = pcall(function()
+		return exports.ip2c:getFlagSheet()
+	end)
+	if not ok or type(sheet) ~= "table" or type(sheet.index) ~= "table" then return end
+	flagSheet = sheet
+	flagTexture = dxCreateTexture(sheet.path)
+end
+
+-- Devuelve u, v, usize, vsize de la bandera, o nil.
+local function flagSection(country)
+	ensureFlagSheet()
+	if not flagSheet or not flagTexture then return nil end
+	if type(country) ~= "string" then return nil end
 	country = string.lower(country)
 	if not country:match("^%a%a$") or country == "zz" then return nil end
-	return ":ip2c/client/images/flags/" .. country .. ".png"
+	local index = flagSheet.index[country]
+	if not index then return nil end
+	local cell = index - 1
+	local col = cell % flagSheet.cols
+	local row = math.floor(cell / flagSheet.cols)
+	return col * flagSheet.cellW, row * flagSheet.cellH, flagSheet.cellW, flagSheet.cellH
 end
+
 
 local function safeFormat(fn, value)
 	local ok, out = pcall(fn, value)
@@ -366,9 +389,9 @@ local function drawTop(sw, sh, s, a)
 			"left", "center", true, false, false)
 
 		-- Bandera (placeholder gris si no hay pais)
-		local flag = flagPath(entry.country)
-		if flag then
-			dxDrawImage(flagX, ry + (rowH - flagH) / 2, flagW, flagH, flag)
+		local sx, sy, sw, sh = flagSection(entry.country)
+		if sx then
+			dxDrawImageSection(flagX, ry + (rowH - flagH) / 2, flagW, flagH, sx, sy, sw, sh, flagTexture)
 		else
 			dxDrawRectangle(flagX, ry + (rowH - flagH) / 2, flagW, flagH, tocolor(255, 255, 255, 28), false)
 		end
