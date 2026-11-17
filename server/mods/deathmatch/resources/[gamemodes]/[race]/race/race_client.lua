@@ -293,9 +293,87 @@ end
 -------------------------------------------------------
 
 -- Called from server
-function notifyLoadingMap( mapName, authorName, description )
-	fadeCamera( false, 0.0, 0,0,0 ) -- fadeout, instant, black
+-- Puerta de descarga del mapa: pantalla negra con estado hasta que initRace.
+g_MapResourceName = nil
+g_MapLoading = false
+g_DownloadGateState = 'waiting'
+g_DownloadGateNames = {}
+
+function notifyMapResource( resourceName )
+	if not resourceName then return end
+	g_MapResourceName = resourceName
+	g_MapLoading = not isEditor()
+
+	local resource = getResourceFromName( resourceName )
+	if resource and getResourceState( resource ) == 'running' then
+		triggerServerEvent( 'mapClientLoaded', resourceRoot )
+	end
 end
+
+function notifyDownloadGate( state, pendingNames )
+	if not g_MapLoading then return end
+	g_DownloadGateState = state or 'waiting'
+	g_DownloadGateNames = pendingNames or {}
+end
+
+function notifyLoadingMap( mapName, authorName, description, resourceName )
+	fadeCamera( false, 0.0, 0,0,0 ) -- fadeout, instant, black
+	g_MapLoading = not isEditor()
+	g_DownloadGateState = 'waiting'
+	g_DownloadGateNames = {}
+	notifyMapResource( resourceName )
+end
+
+-- El resource del mapa arranca en el cliente cuando termino la descarga.
+addEventHandler( 'onClientResourceStart', root,
+	function( startedResource )
+		if not g_MapResourceName then return end
+		if getResourceName( startedResource ) == g_MapResourceName then
+			triggerServerEvent( 'mapClientLoaded', resourceRoot )
+		end
+	end
+)
+
+-- Al arrancar el client de race pedimos el resource del mapa: cubre el caso en
+-- que el mapa ya estaba corriendo antes de registrar el handler de arriba.
+addEventHandler( 'onClientResourceStart', resourceRoot,
+	function()
+		triggerServerEvent( 'race:requestMapName', resourceRoot )
+	end
+)
+
+addEventHandler( 'onClientRender', root,
+	function()
+		if not g_MapLoading then return end
+
+		local screenW, screenH = guiGetScreenSize()
+		local state = g_DownloadGateState or 'waiting'
+
+		local line
+		if state == 'launched' then
+			line = 'Descargando el mapa. Al terminar, ingresa a la carrera en curso.'
+		else
+			line = 'Descargando el mapa. La carrera comienza cuando todos terminen.'
+		end
+
+		dxDrawText( line, 0, screenH * 0.44, screenW, screenH * 0.50,
+			tocolor( 255, 255, 255, 240 ), 1.2, 'default-bold', 'center', 'center', true, false )
+
+		if state ~= 'launched' and #g_DownloadGateNames > 0 then
+			local shown = {}
+			for i = 1, math.min( #g_DownloadGateNames, 5 ) do
+				shown[#shown + 1] = g_DownloadGateNames[i]
+			end
+			local extra = #g_DownloadGateNames - #shown
+			local names = table.concat( shown, ', ' )
+			if extra > 0 then
+				names = names .. (' y %d mas'):format( extra )
+			end
+			dxDrawText( 'Esperando a: ' .. names, 0, screenH * 0.50, screenW, screenH * 0.55,
+				tocolor( 200, 200, 200, 220 ), 1.0, 'default', 'center', 'center', true, false )
+		end
+	end
+)
 
 -- Called from server
 function notifyLoadingMapDetails( details )
@@ -321,6 +399,8 @@ function initRace(vehicle, checkpoints, objects, pickups, mapoptions, ranked, du
 	g_NeonRaceActive = not isEditor()
 	g_NeonFinishTick = nil
 	triggerEvent('onClientMapStarting', localPlayer, mapinfo )
+
+	g_MapLoading = false
 
 	fadeCamera(true)
 	showHUD(false)
@@ -1038,6 +1118,7 @@ end
 
 
 function Spectate._start()
+	if g_MapLoading then return end
 	outputDebug( 'SPECTATE', 'Spectate._start ' )
 	triggerServerEvent('onClientNotifySpectate', localPlayer, true )
 	assert(not Spectate.active, "Spectate._start - not Spectate.active")
