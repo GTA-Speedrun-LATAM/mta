@@ -2,6 +2,27 @@
 dxImage_mt = { __index = dxImage }
 local g_screenX,g_screenY = guiGetScreenSize()
 local visibleImages = {}
+
+-- Iconos en una sola hoja: KILL_ICON_SHEET la genera
+-- scripts/sprite_sheet.py a partir de icons/*.png.
+local sheetTexture
+local function sheetTextureElement ()
+	if sheetTexture then return sheetTexture end
+	local sheet = KILL_ICON_SHEET
+	if type( sheet ) ~= "table" or type( sheet.index ) ~= "table" then return nil end
+	sheetTexture = dxCreateTexture ( sheet.path )
+	return sheetTexture
+end
+
+-- Rect (x, y, w, h) del icono dentro de la hoja, o nil si no esta.
+local function sheetRegion ( self )
+	if self.tSheetRegion == nil then
+		local sheet = KILL_ICON_SHEET
+		local rect = type( sheet ) == "table" and type( sheet.index ) == "table" and sheet.index[ self.strPath ]
+		self.tSheetRegion = rect or false
+	end
+	return self.tSheetRegion or nil
+end
 ------
 local defaults = {
 	fX							= 0.5,
@@ -47,6 +68,7 @@ end
 function dxImage:path(path)
 	if type(path) ~= "string" then return self.strPath end
 	self.strPath = path
+	self.tSheetRegion = nil
 	return true
 end
 
@@ -131,7 +153,15 @@ addEventHandler ( "onClientRender", root,
 					width = width/g_screenX
 					height = height/g_screenY
 				end
-				dxDrawImage ( x,y, width, height, self.strPath, self.fRot, self.fRotXOff, self.fRotYOff, tocolor(unpack(self.tColor)), self.bPostGUI )
+				local region = sheetRegion ( self )
+				if region then
+					local texture = sheetTextureElement ()
+					if texture then
+						dxDrawImageSection ( x,y, width, height, region[1], region[2], region[3], region[4], texture, self.fRot, self.fRotXOff, self.fRotYOff, tocolor(unpack(self.tColor)), self.bPostGUI )
+					end
+				else
+					dxDrawImage ( x,y, width, height, self.strPath, self.fRot, self.fRotXOff, self.fRotYOff, tocolor(unpack(self.tColor)), self.bPostGUI )
+				end
 				break
 			end
 		end

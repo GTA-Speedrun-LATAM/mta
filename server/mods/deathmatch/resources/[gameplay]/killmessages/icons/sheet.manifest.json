@@ -1,0 +1,1242 @@
+{
+  "generator": "scripts/sprite_sheet.py",
+  "sheet": {
+    "height": 212,
+    "width": 1024
+  },
+  "sources": {
+    "icons/406.png": {
+      "height": 20,
+      "rect": [
+        0,
+        0,
+        42,
+        20
+      ],
+      "sha256": "69f2f8d403a72fc37b474a387c96c2c0c8b7504604586e4059106c4a21d656fd",
+      "width": 42
+    },
+    "icons/408.png": {
+      "height": 20,
+      "rect": [
+        42,
+        0,
+        47,
+        20
+      ],
+      "sha256": "d45c48fa48885d883ef3efa0c3eb597574bd4c432cfa22209723e850fe795f15",
+      "width": 47
+    },
+    "icons/416.png": {
+      "height": 20,
+      "rect": [
+        89,
+        0,
+        46,
+        20
+      ],
+      "sha256": "55e65499ad293ce75f7dbaa5a16eb975e8f4bd8b81b6f33cd013d19ed28f9489",
+      "width": 46
+    },
+    "icons/417.png": {
+      "height": 20,
+      "rect": [
+        135,
+        0,
+        33,
+        20
+      ],
+      "sha256": "2e58752b6864b9a9128989f7bff25c063e84563855713eca3d40a424c3418df9",
+      "width": 33
+    },
+    "icons/423.png": {
+      "height": 20,
+      "rect": [
+        168,
+        0,
+        31,
+        20
+      ],
+      "sha256": "369792c76272ee4f2dd806f5e17bb41acf9a282e376b6dc305c9d989f093a8cf",
+      "width": 31
+    },
+    "icons/424.png": {
+      "height": 20,
+      "rect": [
+        199,
+        0,
+        39,
+        20
+      ],
+      "sha256": "4e7cb706814af32fff336b70321ecac0e1a3320a04905e4942f5ab3d17fea15b",
+      "width": 39
+    },
+    "icons/427.png": {
+      "height": 20,
+      "rect": [
+        238,
+        0,
+        52,
+        20
+      ],
+      "sha256": "76eb851f92bf85ddddf7590d774f1e1a20acef2c381138f204203540f1c7538a",
+      "width": 52
+    },
+    "icons/428.png": {
+      "height": 20,
+      "rect": [
+        290,
+        0,
+        43,
+        20
+      ],
+      "sha256": "9522f399c8238bca43b6b437577f5593cddd9017214270ff89c3756e392db10d",
+      "width": 43
+    },
+    "icons/429.png": {
+      "height": 20,
+      "rect": [
+        333,
+        0,
+        51,
+        20
+      ],
+      "sha256": "56ec5b7546aab286b465433bb7547f80c05cba4fb0d28fccc9b937b7ac9e6863",
+      "width": 51
+    },
+    "icons/432.png": {
+      "height": 20,
+      "rect": [
+        384,
+        0,
+        61,
+        20
+      ],
+      "sha256": "5904c8e38ee141ed76757b7e7ed95fdc74d811596f205e0f662940a8b5f386e7",
+      "width": 61
+    },
+    "icons/433.png": {
+      "height": 20,
+      "rect": [
+        445,
+        0,
+        56,
+        20
+      ],
+      "sha256": "1eb45d577b7e456bbe02d373cede707ec663dbe26ea9cb74cf0ef4dda2f7e7fc",
+      "width": 56
+    },
+    "icons/434.png": {
+      "height": 20,
+      "rect": [
+        501,
+        0,
+        45,
+        20
+      ],
+      "sha256": "997dc9cdaf453e74a588d5c06f5a62d24b9832d9dc606eac169a1bbc28fee1ed",
+      "width": 45
+    },
+    "icons/441.png": {
+      "height": 20,
+      "rect": [
+        546,
+        0,
+        50,
+        20
+      ],
+      "sha256": "642ed09c4f7ad636b60f8a2f727a9fefa3bb031fd157dc4aa47b6b5e41cc5c84",
+      "width": 50
+    },
+    "icons/443.png": {
+      "height": 20,
+      "rect": [
+        596,
+        0,
+        49,
+        20
+      ],
+      "sha256": "ed6f927b5f0593760a8185c96c1ace267982e8e32934940bb440ffd47001ce78",
+      "width": 49
+    },
+    "icons/448.png": {
+      "height": 20,
+      "rect": [
+        645,
+        0,
+        31,
+        20
+      ],
+      "sha256": "036f4af836f6374ec230724b6f1d62d841c10e1fedbe169ebfacc8ea47a4d7b9",
+      "width": 31
+    },
+    "icons/457.png": {
+      "height": 20,
+      "rect": [
+        676,
+        0,
+        26,
+        20
+      ],
+      "sha256": "a5441d1a7688283ed1ddbfc76d004864c2c484519859b760f5b2e96c2feece7d",
+      "width": 26
+    },
+    "icons/460.png": {
+      "height": 20,
+      "rect": [
+        702,
+        0,
+        50,
+        20
+      ],
+      "sha256": "aadf2fe7575d230ff3b47a254880596443f104db8d20edc814bcc299cc2f0017",
+      "width": 50
+    },
+    "icons/462.png": {
+      "height": 20,
+      "rect": [
+        752,
+        0,
+        27,
+        20
+      ],
+      "sha256": "301de52f4fcca88a52e333c340a69f0b6764091b964bc51fbf11e40fc3765c05",
+      "width": 27
+    },
+    "icons/463.png": {
+      "height": 20,
+      "rect": [
+        779,
+        0,
+        37,
+        20
+      ],
+      "sha256": "49abd9999b63b40672dd9135ef6f6d7e1fc8f1394abb2e3712de9d3072ac79b6",
+      "width": 37
+    },
+    "icons/464.png": {
+      "height": 20,
+      "rect": [
+        816,
+        0,
+        43,
+        20
+      ],
+      "sha256": "1de00ba9b67969bc6692b4bdb7f03e1949629a477154e06b510e08ef0defba7b",
+      "width": 43
+    },
+    "icons/468.png": {
+      "height": 20,
+      "rect": [
+        859,
+        0,
+        36,
+        20
+      ],
+      "sha256": "b7dc06bac0c9a57a255595776f5fd542af5aa28101b713a96fc6fdb7b0f17167",
+      "width": 36
+    },
+    "icons/470.png": {
+      "height": 20,
+      "rect": [
+        895,
+        0,
+        49,
+        20
+      ],
+      "sha256": "2d731bc265733b0159deaba095594dc24cbe73335c55a451973a1493b8da0d71",
+      "width": 49
+    },
+    "icons/471.png": {
+      "height": 20,
+      "rect": [
+        944,
+        0,
+        30,
+        20
+      ],
+      "sha256": "e11db383e4978e91615b9163a26990ee362a75e6cf8096a528a23f906b7ad832",
+      "width": 30
+    },
+    "icons/480.png": {
+      "height": 20,
+      "rect": [
+        0,
+        20,
+        52,
+        20
+      ],
+      "sha256": "b696c023927b520e9b8f96a61639624247134a32452737b69e6609134c508461",
+      "width": 52
+    },
+    "icons/485.png": {
+      "height": 20,
+      "rect": [
+        52,
+        20,
+        45,
+        20
+      ],
+      "sha256": "6723ab3913f6835d2a137b00162a4266227b7998ee9130ac975740dd36e66cae",
+      "width": 45
+    },
+    "icons/486.png": {
+      "height": 20,
+      "rect": [
+        97,
+        20,
+        39,
+        20
+      ],
+      "sha256": "d17109038ebfd1e329c5e15f6e3aa2667bd733497d8cadde3ec2887b5baff9fb",
+      "width": 39
+    },
+    "icons/508.png": {
+      "height": 20,
+      "rect": [
+        136,
+        20,
+        45,
+        20
+      ],
+      "sha256": "be6ee034827c6cedf384de10b74a227da7a5fe037e199fb61f2eff5d1c8ca4b7",
+      "width": 45
+    },
+    "icons/511.png": {
+      "height": 20,
+      "rect": [
+        181,
+        20,
+        49,
+        20
+      ],
+      "sha256": "c8bfb49a6732864a4a9fb7f71ec3fa6585f7e0f412164ba60839d4031900aa8f",
+      "width": 49
+    },
+    "icons/512.png": {
+      "height": 20,
+      "rect": [
+        230,
+        20,
+        37,
+        20
+      ],
+      "sha256": "89d201a2c73fbe844bcddb4e964012b7f43eef973f5473590cdec6e711bc09b4",
+      "width": 37
+    },
+    "icons/513.png": {
+      "height": 20,
+      "rect": [
+        267,
+        20,
+        48,
+        20
+      ],
+      "sha256": "acc29a8c29079f3a0fa7c020754e6196c420a42da792cfca957c528b2aa057ed",
+      "width": 48
+    },
+    "icons/520.png": {
+      "height": 20,
+      "rect": [
+        315,
+        20,
+        61,
+        20
+      ],
+      "sha256": "31524dfb20d52adfe268ffb882208df268f65a473bc9632b3be2b5c4340a23a8",
+      "width": 61
+    },
+    "icons/524.png": {
+      "height": 20,
+      "rect": [
+        376,
+        20,
+        41,
+        20
+      ],
+      "sha256": "1a4114c7eefc6572ff1053166f843e7fb9f0ea14290e8b8f254267f93737c86b",
+      "width": 41
+    },
+    "icons/528.png": {
+      "height": 20,
+      "rect": [
+        417,
+        20,
+        49,
+        20
+      ],
+      "sha256": "c5b84b2393dd925153285e7a6e4a1345b526cc205313bc421adf0bdf8b69446d",
+      "width": 49
+    },
+    "icons/530.png": {
+      "height": 20,
+      "rect": [
+        466,
+        20,
+        27,
+        20
+      ],
+      "sha256": "dd655ead50bf7f185df04944d5f8e1ab8f7347b16e402bb258626bb512df55ad",
+      "width": 27
+    },
+    "icons/531.png": {
+      "height": 20,
+      "rect": [
+        493,
+        20,
+        40,
+        20
+      ],
+      "sha256": "01a3fc3dac4afc1d387f4d18f38e6400323b2a90cdfc4a1d318fbbd2c851295d",
+      "width": 40
+    },
+    "icons/532.png": {
+      "height": 20,
+      "rect": [
+        533,
+        20,
+        42,
+        20
+      ],
+      "sha256": "955487086500405474128cdbb2551b49844f5190e6ad9b05787cd85a72b29ed8",
+      "width": 42
+    },
+    "icons/532b.png": {
+      "height": 20,
+      "rect": [
+        575,
+        20,
+        41,
+        20
+      ],
+      "sha256": "5461576d6fe2d028ff13d92a3136de0d9075dbb830717dcc007fb4aac3790a63",
+      "width": 41
+    },
+    "icons/539.png": {
+      "height": 20,
+      "rect": [
+        616,
+        20,
+        46,
+        20
+      ],
+      "sha256": "213cd98dd65489a43e53bdc22cb2d1cb587195a88a379779b1a72c11b1947dfd",
+      "width": 46
+    },
+    "icons/564.png": {
+      "height": 20,
+      "rect": [
+        662,
+        20,
+        48,
+        20
+      ],
+      "sha256": "f30cdff51a370ba005ad018d810282b9891271f83d0ce967b2c7dd8fc2ed320c",
+      "width": 48
+    },
+    "icons/568.png": {
+      "height": 20,
+      "rect": [
+        710,
+        20,
+        47,
+        20
+      ],
+      "sha256": "c11ffe6654501f05ae3a494e0b9010e551884c3a6c239fd3418cbe2be6583acf",
+      "width": 47
+    },
+    "icons/571.png": {
+      "height": 20,
+      "rect": [
+        757,
+        20,
+        41,
+        20
+      ],
+      "sha256": "b5d166ae960756ea8b5615227dcefcdc13c62ae26dd6cae9f3cbfe78f794d453",
+      "width": 41
+    },
+    "icons/572.png": {
+      "height": 20,
+      "rect": [
+        798,
+        20,
+        32,
+        20
+      ],
+      "sha256": "307f2db800637b1cac642faba254fff892e8b4ccef6fc36e2105b5c84cd34696",
+      "width": 32
+    },
+    "icons/573.png": {
+      "height": 20,
+      "rect": [
+        830,
+        20,
+        37,
+        20
+      ],
+      "sha256": "6618ffaa5dc0ae2a8eb32d1de2884612425897c2c5ddefae4e904b077708e79f",
+      "width": 37
+    },
+    "icons/574.png": {
+      "height": 20,
+      "rect": [
+        867,
+        20,
+        30,
+        20
+      ],
+      "sha256": "1e664374e63c9579e63661d1712531075ca25f779a56c61981f0cd9497374a77",
+      "width": 30
+    },
+    "icons/578.png": {
+      "height": 20,
+      "rect": [
+        897,
+        20,
+        37,
+        20
+      ],
+      "sha256": "53ff3b1e42b4b4e9f4afab977d11e8ebd939bf4ff709f641c2c38be0423320a4",
+      "width": 37
+    },
+    "icons/588.png": {
+      "height": 20,
+      "rect": [
+        934,
+        20,
+        35,
+        20
+      ],
+      "sha256": "9feda2e6a1ff64c542c1542edea263ff5a5a4c59308054e83ae24473cbab67dd",
+      "width": 35
+    },
+    "icons/593.png": {
+      "height": 20,
+      "rect": [
+        969,
+        20,
+        40,
+        20
+      ],
+      "sha256": "9aae95458b277eb3d047812b381ad279d687f2cc75b03138a5e0d05728992594",
+      "width": 40
+    },
+    "icons/599.png": {
+      "height": 20,
+      "rect": [
+        0,
+        40,
+        43,
+        20
+      ],
+      "sha256": "b38bf6409e3c8ac0723c900db87101a92ffb721d165ab49f02702356b82c0ba0",
+      "width": 43
+    },
+    "icons/601.png": {
+      "height": 20,
+      "rect": [
+        43,
+        40,
+        48,
+        20
+      ],
+      "sha256": "b66bef331e260bf5bd975c9e9894e0a23b3e8a19ddb73d4afafcc50c51256f96",
+      "width": 48
+    },
+    "icons/Silenced.png": {
+      "height": 20,
+      "rect": [
+        91,
+        40,
+        50,
+        20
+      ],
+      "sha256": "ec25fd4970eebc07ef22fd684a2b0f67592f7155a9c98a22ddeeb3d159c0f548",
+      "width": 50
+    },
+    "icons/ak47.png": {
+      "height": 20,
+      "rect": [
+        141,
+        40,
+        70,
+        20
+      ],
+      "sha256": "657b878b2bce6890b49d1753cbed175733da7862301fd7c08afeefff6a4923e4",
+      "width": 70
+    },
+    "icons/bat.png": {
+      "height": 20,
+      "rect": [
+        211,
+        40,
+        72,
+        20
+      ],
+      "sha256": "67c6d3fdb7f04f37e20b3d59a76d62605aa170792b3ba92473fec6b5dd2a1b31",
+      "width": 72
+    },
+    "icons/bigtruck.png": {
+      "height": 20,
+      "rect": [
+        283,
+        40,
+        46,
+        20
+      ],
+      "sha256": "97f0e4abb55e62ed6a7310b6655788aee107d0f745ae80b57e9239c34b38b0cb",
+      "width": 46
+    },
+    "icons/bike.png": {
+      "height": 20,
+      "rect": [
+        329,
+        40,
+        30,
+        20
+      ],
+      "sha256": "07f9f95c477b5aad3c269b457b19cd7aa559b7557637e859df78cdac5dc722d9",
+      "width": 30
+    },
+    "icons/boat.png": {
+      "height": 20,
+      "rect": [
+        359,
+        40,
+        61,
+        20
+      ],
+      "sha256": "700e15dc9d4e5f255076ee95f407ac2495b39eb7e34fbfaf6e0c23f20f35c6a8",
+      "width": 61
+    },
+    "icons/boxtruck.png": {
+      "height": 20,
+      "rect": [
+        420,
+        40,
+        37,
+        20
+      ],
+      "sha256": "95bac8cdc43898cddef539095cdf4839f069654d9d18f10bc116a6bdb435c33c",
+      "width": 37
+    },
+    "icons/brassknuckle.png": {
+      "height": 20,
+      "rect": [
+        457,
+        40,
+        15,
+        20
+      ],
+      "sha256": "c94cd9bbf28c90b738135aef41a9d8552e1a47fd5ae9ca6c780e19259db58af0",
+      "width": 15
+    },
+    "icons/bus.png": {
+      "height": 20,
+      "rect": [
+        472,
+        40,
+        44,
+        20
+      ],
+      "sha256": "e2774d6121faf9383b4e409cf7701110966989f93c3b92953f3282ebc6e8a0b5",
+      "width": 44
+    },
+    "icons/cars.png": {
+      "height": 20,
+      "rect": [
+        516,
+        40,
+        36,
+        20
+      ],
+      "sha256": "fbf443597076257a724af8ae36387d2c486d1c38b042f4b71e2c9dda71ca67b6",
+      "width": 36
+    },
+    "icons/chnsaw.png": {
+      "height": 20,
+      "rect": [
+        552,
+        40,
+        59,
+        20
+      ],
+      "sha256": "f99082f28b379884ddd9410b36581d80aece08fe130720e076c489defd43d46e",
+      "width": 59
+    },
+    "icons/chromegun.png": {
+      "height": 20,
+      "rect": [
+        611,
+        40,
+        75,
+        20
+      ],
+      "sha256": "b2b916f62770bd4f64ffc3b106e21b93d0321919ff9cd0e2442d12b5af9fae0c",
+      "width": 75
+    },
+    "icons/colt45.png": {
+      "height": 20,
+      "rect": [
+        686,
+        40,
+        35,
+        20
+      ],
+      "sha256": "32bbe024314751d5273d9f4343c9b77a26145263a1bcdb7544b0b1d024c0959e",
+      "width": 35
+    },
+    "icons/copcar.png": {
+      "height": 20,
+      "rect": [
+        721,
+        40,
+        48,
+        20
+      ],
+      "sha256": "7d7628f60cc3270d1bfd77eb507d35eb4b66067e206f7ae4d9d6d8abbd83a8fa",
+      "width": 48
+    },
+    "icons/crotchrocket.png": {
+      "height": 20,
+      "rect": [
+        769,
+        40,
+        35,
+        20
+      ],
+      "sha256": "bad4192ebc7815fba7f49824e96161b064cf7f9533a77a324002c3d6c264e565",
+      "width": 35
+    },
+    "icons/cuntgun.png": {
+      "height": 20,
+      "rect": [
+        804,
+        40,
+        75,
+        20
+      ],
+      "sha256": "28170fc4bf9f73f0767b310263a6469ae126e92fb6789ed076ee6a93d1b69947",
+      "width": 75
+    },
+    "icons/desert_eagle.png": {
+      "height": 20,
+      "rect": [
+        879,
+        40,
+        37,
+        20
+      ],
+      "sha256": "2303cb5a7a37008e8a66a6c2dd9fe6dbf8faa47c8e8bcd2da2db5592b6c7aa1f",
+      "width": 37
+    },
+    "icons/drowned.png": {
+      "height": 20,
+      "rect": [
+        916,
+        40,
+        22,
+        20
+      ],
+      "sha256": "0d708f5288a6f56d7ec6f4de4ffd2aef4e8a83e549e50a9d2260598ec09e4486",
+      "width": 22
+    },
+    "icons/explosion.png": {
+      "height": 112,
+      "rect": [
+        0,
+        60,
+        112,
+        112
+      ],
+      "sha256": "088fdb21f412d506a44fd4d82c8db79d3d0edadb470580154faa2282774e5bb8",
+      "width": 112
+    },
+    "icons/fall.png": {
+      "height": 20,
+      "rect": [
+        112,
+        60,
+        15,
+        20
+      ],
+      "sha256": "39aad87cfa96a5afaafba7c93b4102c352b4bcaa45deba77ca3845a1d9c31cae",
+      "width": 15
+    },
+    "icons/fireextinguisher.png": {
+      "height": 20,
+      "rect": [
+        127,
+        60,
+        14,
+        20
+      ],
+      "sha256": "d87e7f7439df6474407a41e680fd91cbdb6c8c843428206cfd94f4276bfeabd6",
+      "width": 14
+    },
+    "icons/firetruck.png": {
+      "height": 20,
+      "rect": [
+        141,
+        60,
+        55,
+        20
+      ],
+      "sha256": "9275d70a6abc959ba46c3a792a4226c6c48ed8fb5951fefc26df3ec06fa5d3c5",
+      "width": 55
+    },
+    "icons/fist.png": {
+      "height": 21,
+      "rect": [
+        196,
+        60,
+        22,
+        21
+      ],
+      "sha256": "e37e988669bd30b9c4cecbe0d82f5a2eb2bba9e38b26551fcbbd371e21949c56",
+      "width": 22
+    },
+    "icons/flame.png": {
+      "height": 20,
+      "rect": [
+        218,
+        60,
+        19,
+        20
+      ],
+      "sha256": "6fbaadbc2f269700467e8361facdd06a0b37d49c5cd523d41220248a18f49519",
+      "width": 19
+    },
+    "icons/flowera.png": {
+      "height": 20,
+      "rect": [
+        237,
+        60,
+        10,
+        20
+      ],
+      "sha256": "cb6829fcd39c6adc8e06c595ecbb4cf8d6c1af0664267d24bbaa13fdec3d5da9",
+      "width": 10
+    },
+    "icons/generic.png": {
+      "height": 20,
+      "rect": [
+        247,
+        60,
+        20,
+        20
+      ],
+      "sha256": "e88f6f6ca93bde46e0e98d0a07544f424e1e5055db58964f28c9b9cef9a0457b",
+      "width": 20
+    },
+    "icons/golfclub.png": {
+      "height": 20,
+      "rect": [
+        267,
+        60,
+        97,
+        20
+      ],
+      "sha256": "0f6ea1580d1bb35705e1432bd0a2f3d46875eef34f641d9ac03f558888539e18",
+      "width": 97
+    },
+    "icons/grenade.png": {
+      "height": 20,
+      "rect": [
+        364,
+        60,
+        13,
+        20
+      ],
+      "sha256": "b707c0626042311e39b138b978a8057c3c308fc4724f04c76480056ac51ee1d6",
+      "width": 13
+    },
+    "icons/gun_cane.png": {
+      "height": 20,
+      "rect": [
+        377,
+        60,
+        71,
+        20
+      ],
+      "sha256": "9112678832cdfaed69dcd0e682cc2ad956b050cfe2b26ab3d71a4b5f50bf4d17",
+      "width": 71
+    },
+    "icons/gun_dildo1.png": {
+      "height": 20,
+      "rect": [
+        448,
+        60,
+        40,
+        20
+      ],
+      "sha256": "950dee9607bd952e94ad6d6820d9e92676ce371deae1219a2e86cbe0438c99b5",
+      "width": 40
+    },
+    "icons/gun_dildo2.png": {
+      "height": 20,
+      "rect": [
+        488,
+        60,
+        31,
+        20
+      ],
+      "sha256": "bb2101b44f5706c25a1a36d807f33301d88c020d64cb17c51b16252a8a867089",
+      "width": 31
+    },
+    "icons/gun_vibe1.png": {
+      "height": 20,
+      "rect": [
+        519,
+        60,
+        41,
+        20
+      ],
+      "sha256": "9566c2fa44e0bde4c6c9940aa4d3adac944691583ce7fca9c97438076413821e",
+      "width": 41
+    },
+    "icons/gun_vibe2.png": {
+      "height": 20,
+      "rect": [
+        560,
+        60,
+        45,
+        20
+      ],
+      "sha256": "3faf5d5f29adef29b25b3388d9beec4f188496082553b2dd200453f5f0bda343",
+      "width": 45
+    },
+    "icons/headshot.png": {
+      "height": 20,
+      "rect": [
+        605,
+        60,
+        20,
+        20
+      ],
+      "sha256": "dcad645e8ae49e1630905099b687482cc00c3ca5f6bb892558472be8cb164ae6",
+      "width": 20
+    },
+    "icons/heatseek.png": {
+      "height": 20,
+      "rect": [
+        625,
+        60,
+        75,
+        20
+      ],
+      "sha256": "ff27538c8a64f6a7c77cf86f991aacf8e9df5c8dbe8be84472d3e47a11138f2e",
+      "width": 75
+    },
+    "icons/hunter.png": {
+      "height": 20,
+      "rect": [
+        700,
+        60,
+        34,
+        20
+      ],
+      "sha256": "2c313daa9cd4c312e84d02edd39566f3f7e2376886e9df43f22b6aff527e8c63",
+      "width": 34
+    },
+    "icons/katana.png": {
+      "height": 20,
+      "rect": [
+        734,
+        60,
+        104,
+        20
+      ],
+      "sha256": "3b5670bf64e46f317d6f08d97c5b95deb8745d11681dce3e565f6405aa739b1e",
+      "width": 104
+    },
+    "icons/knifecur.png": {
+      "height": 20,
+      "rect": [
+        838,
+        60,
+        83,
+        20
+      ],
+      "sha256": "98d24ebee980c2ad4481d822d40bb86b3a8ba3fff012fe85cb534b99578481c9",
+      "width": 83
+    },
+    "icons/m4.png": {
+      "height": 20,
+      "rect": [
+        921,
+        60,
+        71,
+        20
+      ],
+      "sha256": "cf92e8765d81da00e7037539726c3c385b1d60003781106a48680ce2ebb0528c",
+      "width": 71
+    },
+    "icons/maverick.png": {
+      "height": 20,
+      "rect": [
+        0,
+        172,
+        42,
+        20
+      ],
+      "sha256": "a0df4db7f352b6790a37021e7207c50f8ef328aa9beb782aff5fa381b0516a0c",
+      "width": 42
+    },
+    "icons/micro_uzi.png": {
+      "height": 20,
+      "rect": [
+        42,
+        172,
+        17,
+        20
+      ],
+      "sha256": "24f07a2088f289de9cace5cd98f8157c43f081ce3b75b1af56c7a3fd49eb77f8",
+      "width": 17
+    },
+    "icons/minigun.png": {
+      "height": 20,
+      "rect": [
+        59,
+        172,
+        54,
+        20
+      ],
+      "sha256": "4001795ba37c82832bfc54f61cbcf288de41a6ec204571cdc02d13ae51335dcc",
+      "width": 54
+    },
+    "icons/missile.png": {
+      "height": 20,
+      "rect": [
+        113,
+        172,
+        62,
+        20
+      ],
+      "sha256": "b102528c826d3054fc66512ffdbe533e768647055b00ab7ae66f693c249c54ec",
+      "width": 62
+    },
+    "icons/molotov.png": {
+      "height": 20,
+      "rect": [
+        175,
+        172,
+        4,
+        20
+      ],
+      "sha256": "e9620f38b3bd976665f8c60c3376c3018b1c2cb78336a4d2c0bbaa49234d3105",
+      "width": 4
+    },
+    "icons/monstertruck.png": {
+      "height": 20,
+      "rect": [
+        179,
+        172,
+        39,
+        20
+      ],
+      "sha256": "141787c0175a8d78bfa48cf0c702aac5a096976228d34dbed846f53d5c0e2609",
+      "width": 39
+    },
+    "icons/mp5lng.png": {
+      "height": 20,
+      "rect": [
+        218,
+        172,
+        35,
+        20
+      ],
+      "sha256": "cfac93d8b4ec14e4ed3436b1469af489fcc0065fde3423e482ea6c67cbe73e16",
+      "width": 35
+    },
+    "icons/nitestick.png": {
+      "height": 20,
+      "rect": [
+        253,
+        172,
+        55,
+        20
+      ],
+      "sha256": "c406d49f2e47b9adf2c50a5560c0e156d140bcb139355a77903a7fb466bc7eb2",
+      "width": 55
+    },
+    "icons/plane.png": {
+      "height": 20,
+      "rect": [
+        308,
+        172,
+        44,
+        20
+      ],
+      "sha256": "7401b99783de3718e422da2e851733798f85f75c888e8a09a70a15cdd4a11c27",
+      "width": 44
+    },
+    "icons/poolcue.png": {
+      "height": 20,
+      "rect": [
+        352,
+        172,
+        138,
+        20
+      ],
+      "sha256": "61a2f9fe04fd2d83d017d19752bd0d9533dcd6d3f03b22e063ab97bf2e4fa6e5",
+      "width": 138
+    },
+    "icons/rammed.png": {
+      "height": 20,
+      "rect": [
+        490,
+        172,
+        20,
+        20
+      ],
+      "sha256": "6199c69c216ef5e416cb47f3f029aedce541c3ba7ad2604477e57605796ebfc6",
+      "width": 20
+    },
+    "icons/rccopter.png": {
+      "height": 20,
+      "rect": [
+        510,
+        172,
+        32,
+        20
+      ],
+      "sha256": "3a9775d53381665fbab2d1c674f4040c2fe6fad756a16f54efb55ce12fc09472",
+      "width": 32
+    },
+    "icons/rocketla.png": {
+      "height": 20,
+      "rect": [
+        542,
+        172,
+        74,
+        20
+      ],
+      "sha256": "f07b9165ada7880c26076578be1cb412c1fa68e95ef807486fb25cd3f3b89d55",
+      "width": 74
+    },
+    "icons/roundvan.png": {
+      "height": 20,
+      "rect": [
+        616,
+        172,
+        46,
+        20
+      ],
+      "sha256": "9b7300a878ad6a3143239f58e8f5665510c9cf52735d7604382daf5d0a422fd3",
+      "width": 46
+    },
+    "icons/satchel.png": {
+      "height": 20,
+      "rect": [
+        662,
+        172,
+        8,
+        20
+      ],
+      "sha256": "a139e73287b4e3db4d8521ce51bf7d48533cf329200e85192666696bfa6af620",
+      "width": 8
+    },
+    "icons/sawnoff.png": {
+      "height": 20,
+      "rect": [
+        670,
+        172,
+        67,
+        20
+      ],
+      "sha256": "76345870d3c474c966cf1af691dcd8bdc7ebc446b6bd28e7e9ee7635837cba63",
+      "width": 67
+    },
+    "icons/shotgspa.png": {
+      "height": 20,
+      "rect": [
+        737,
+        172,
+        66,
+        20
+      ],
+      "sha256": "e11e30258ada6eee7ea9c07ef3045bfd8dd941e26a536714cc9a471e168c803e",
+      "width": 66
+    },
+    "icons/shovel.png": {
+      "height": 20,
+      "rect": [
+        803,
+        172,
+        55,
+        20
+      ],
+      "sha256": "9e55bfcaabe1810ffd5964c553ade80bb434d25769583aee2f00ff07cd376fcc",
+      "width": 55
+    },
+    "icons/sniper.png": {
+      "height": 20,
+      "rect": [
+        858,
+        172,
+        86,
+        20
+      ],
+      "sha256": "7c8a95fe332eb8d15428f99d5babdeb777b03b301c53ab6257e2ab6f959d0ae9",
+      "width": 86
+    },
+    "icons/sparrow.png": {
+      "height": 20,
+      "rect": [
+        944,
+        172,
+        39,
+        20
+      ],
+      "sha256": "7a3c90490e07a79f0928bd733d00481b70f5b7c6b1485b1bd300987cb315ec0b",
+      "width": 39
+    },
+    "icons/suicide.png": {
+      "height": 20,
+      "rect": [
+        983,
+        172,
+        17,
+        20
+      ],
+      "sha256": "c5383997d08007654a9df645e1bed79991236cde634ed1d84ae2a8cee61be710",
+      "width": 17
+    },
+    "icons/teargas.png": {
+      "height": 20,
+      "rect": [
+        1000,
+        172,
+        10,
+        20
+      ],
+      "sha256": "fadfef1aa0db602eb23c9c12dc2491443af5bf046df8b2ce289d5df0ea70f3c4",
+      "width": 10
+    },
+    "icons/tec9.png": {
+      "height": 20,
+      "rect": [
+        0,
+        192,
+        22,
+        20
+      ],
+      "sha256": "286d00828a476b568620d8590d5f331237c7a721ae3b2991d7a95ce88a83f18c",
+      "width": 22
+    },
+    "icons/train.png": {
+      "height": 20,
+      "rect": [
+        22,
+        192,
+        41,
+        20
+      ],
+      "sha256": "23a20cff37a78b8de417401b17f0bde17b5aa6c31123658fbc567c6b836fbd5d",
+      "width": 41
+    }
+  },
+  "target": "killmessages"
+}

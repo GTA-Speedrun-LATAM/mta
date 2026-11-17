@@ -129,6 +129,33 @@ git commit -m "Add map ..."
 git push
 ```
 
+### Imágenes empaquetadas en una hoja
+
+El join de MTA cuesta por **archivo**, no por peso: por eso algunos resources
+declaran una sola imagen (`icons/sheet.png`) en lugar de decenas de PNG sueltos.
+Las imágenes originales quedan en el repo como fuente, pero **no** se declaran
+en el `meta.xml`, así que no se descargan.
+
+Para reemplazar un icono (por ejemplo uno de `killmessages`):
+
+```bash
+# 1. reemplazá la fuente (mismo alto; idealmente mismo ancho)
+cp mi_headshot.png "server/mods/deathmatch/resources/[gameplay]/killmessages/icons/headshot.png"
+
+# 2. regenerá la hoja y el índice
+python3 scripts/sprite_sheet.py build killmessages
+
+# 3. commiteá todo
+git add "server/mods/deathmatch/resources/[gameplay]/killmessages"
+```
+
+`build` necesita ImageMagick (`magick` o `convert`). Si te olvidás de regenerar,
+`python3 scripts/sprite_sheet.py check killmessages` (y el CI) lo detecta
+comparando los `sha256` de las fuentes contra `icons/sheet.manifest.json`.
+
+Si el PNG nuevo cambia de ancho, revisá además `iconWidths` en
+`killmessages/definitions.lua`: el HUD no consulta el tamaño en runtime.
+
 ## Trabajar sobre la imagen
 
 Solo si cambiaste `docker/**` (Dockerfile, entrypoint, agente, engine) o
