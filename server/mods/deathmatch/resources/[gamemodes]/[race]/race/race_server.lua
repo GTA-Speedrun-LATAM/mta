@@ -27,6 +27,7 @@ g_Vehicles = {}				-- { player = vehicle }
 
 -- Puerta de descarga del mapa (ver logic/download_gate.lua).
 g_Downloading = {}          -- { player = joinedAtMs }
+g_JoinReady = {}            -- { player = true } descargo tarde, espera la B
 g_MapDownload = nil         -- { start, estimate, ceiling }
 local g_GateSignature = nil -- evita repetir el clientCall en cada tick
 
@@ -78,6 +79,7 @@ function startDownloadGate(resource)
 	}
 
 	g_Downloading = {}
+	g_JoinReady = {}
 	for _, player in ipairs(getElementsByType('player')) do
 		g_Downloading[player] = start
 		setElementFrozen(player, true)
@@ -133,6 +135,25 @@ addEventHandler('race:requestMapName', root,
 	end
 )
 
+addEvent('gate:joinRace', true)
+addEventHandler('gate:joinRace', root,
+	function()
+		if checkClient(false, source, 'gate:joinRace') then return end
+		if not g_JoinReady[source] then return end
+		if DownloadGate.actionFor(g_RaceStateName, 'loaded') ~= 'late-join' then
+			-- La ronda termino mientras esperaba: se limpia y espera el proximo mapa.
+			g_JoinReady[source] = nil
+			clientCall(source, 'notifyJoinReady', false)
+			return
+		end
+
+		g_JoinReady[source] = nil
+		clientCall(source, 'notifyJoinReady', false)
+		setElementFrozen(source, false)
+		joinHandlerBoth()
+	end
+)
+
 addEvent('mapClientLoaded', true)
 addEventHandler('mapClientLoaded', root,
 	function()
@@ -140,14 +161,19 @@ addEventHandler('mapClientLoaded', root,
 		if not g_Downloading[source] then return end
 
 		g_Downloading[source] = nil
-		setElementFrozen(source, false)
 		updateDownloadGate()
 
-		-- Grid si todavia no largo; join tardio si la ronda esta corriendo.
-		-- joinHandlerBoth usa source como jugador en el camino de evento.
+		-- Grid si todavia no largo. Si la ronda ya empezo, espera la B del
+		-- jugador (no lo spawneamos a la fuerza).
 		local action = DownloadGate.actionFor(g_RaceStateName, 'loaded')
-		if action == 'grid' or action == 'late-join' then
+		if action == 'grid' then
+			setElementFrozen(source, false)
 			joinHandlerBoth()
+		elseif action == 'late-join' then
+			g_JoinReady[source] = true
+			clientCall(source, 'notifyJoinReady', true)
+		else
+			setElementFrozen(source, false)
 		end
 	end
 )

@@ -298,6 +298,7 @@ g_MapResourceName = nil
 g_MapLoading = false
 g_DownloadGateState = 'waiting'
 g_DownloadGateNames = {}
+g_JoinReady = false
 
 function notifyMapResource( resourceName )
 	if not resourceName then return end
@@ -316,11 +317,26 @@ function notifyDownloadGate( state, pendingNames )
 	g_DownloadGateNames = pendingNames or {}
 end
 
+function notifyJoinReady( ready )
+	g_JoinReady = ready and true or false
+end
+
+-- La B ya esta bindeada a "Toggle spectator"; cuando la descarga termino y la
+-- ronda esta corriendo, la usamos para pedir el join.
+addCommandHandler( 'Toggle spectator',
+	function()
+		if g_JoinReady then
+			triggerServerEvent( 'gate:joinRace', resourceRoot )
+		end
+	end
+)
+
 function notifyLoadingMap( mapName, authorName, description, resourceName )
 	fadeCamera( false, 0.0, 0,0,0 ) -- fadeout, instant, black
 	g_MapLoading = not isEditor()
 	g_DownloadGateState = 'waiting'
 	g_DownloadGateNames = {}
+	g_JoinReady = false
 	notifyMapResource( resourceName )
 end
 
@@ -350,8 +366,10 @@ addEventHandler( 'onClientRender', root,
 		local state = g_DownloadGateState or 'waiting'
 
 		local line
-		if state == 'launched' then
-			line = 'Descargando el mapa. Al terminar, ingresa a la carrera en curso.'
+		if g_JoinReady then
+			line = 'Descarga completa. Presiona B para unirte a la carrera.'
+		elseif state == 'launched' then
+			line = 'La carrera ya comenzo. No puedes unirte hasta terminar de descargar el mapa.'
 		else
 			line = 'Descargando el mapa. La carrera comienza cuando todos terminen.'
 		end
@@ -359,7 +377,7 @@ addEventHandler( 'onClientRender', root,
 		dxDrawText( line, 0, screenH * 0.44, screenW, screenH * 0.50,
 			tocolor( 255, 255, 255, 240 ), 1.2, 'default-bold', 'center', 'center', true, false )
 
-		if state ~= 'launched' and #g_DownloadGateNames > 0 then
+		if not g_JoinReady and state ~= 'launched' and #g_DownloadGateNames > 0 then
 			local shown = {}
 			for i = 1, math.min( #g_DownloadGateNames, 5 ) do
 				shown[#shown + 1] = g_DownloadGateNames[i]
@@ -401,6 +419,7 @@ function initRace(vehicle, checkpoints, objects, pickups, mapoptions, ranked, du
 	triggerEvent('onClientMapStarting', localPlayer, mapinfo )
 
 	g_MapLoading = false
+	g_JoinReady = false
 
 	fadeCamera(true)
 	showHUD(false)
