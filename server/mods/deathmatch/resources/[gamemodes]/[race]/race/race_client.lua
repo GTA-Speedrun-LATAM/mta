@@ -371,23 +371,16 @@ addEventHandler( 'onClientRender', root,
 		elseif state == 'launched' then
 			line = 'La carrera ya comenzo. No puedes unirte hasta terminar de descargar el mapa.'
 		else
-			line = 'Descargando el mapa. La carrera comienza cuando todos terminen.'
+			line = 'Descargando el mapa. Si alguien tarda demasiado, la carrera comienza sin el.'
 		end
 
 		dxDrawText( line, 0, screenH * 0.44, screenW, screenH * 0.50,
 			tocolor( 255, 255, 255, 240 ), 1.2, 'default-bold', 'center', 'center', true, false )
 
-		if not g_JoinReady and state ~= 'launched' and #g_DownloadGateNames > 0 then
-			local shown = {}
-			for i = 1, math.min( #g_DownloadGateNames, 5 ) do
-				shown[#shown + 1] = g_DownloadGateNames[i]
-			end
-			local extra = #g_DownloadGateNames - #shown
-			local names = table.concat( shown, ', ' )
-			if extra > 0 then
-				names = names .. (' y %d mas'):format( extra )
-			end
-			dxDrawText( 'Esperando a: ' .. names, 0, screenH * 0.50, screenW, screenH * 0.55,
+		local pending = #g_DownloadGateNames
+		if not g_JoinReady and state ~= 'launched' and pending > 0 then
+			local text = pending == 1 and 'Esperando a 1 jugador.' or ('Esperando a %d jugadores.'):format( pending )
+			dxDrawText( text, 0, screenH * 0.50, screenW, screenH * 0.55,
 				tocolor( 200, 200, 200, 220 ), 1.0, 'default', 'center', 'center', true, false )
 		end
 	end
