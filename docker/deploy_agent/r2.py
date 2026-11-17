@@ -43,11 +43,16 @@ TTL_1D = 86400
 # Modelos, texturas, audio, fuentes, video: pesados y raramente cambian.
 HEAVY_EXT = {
     "dff", "txd", "col", "ifp", "anm", "ipf", "mp3", "ogg", "wav",
-    "ttf", "otf", "mp4", "webm",
+    "ttf", "otf", "mp4", "webm", "bank",
 }
 IMAGE_EXT = {"png", "jpg", "jpeg", "gif", "webp", "ico", "bmp", "tga"}
-# Scripts y datos: chicos y cambian seguido. También son los que se pre-comprimen.
-TEXT_EXT = {"lua", "xml", "json", "js", "css", "html", "txt", "cfg", "ini"}
+# Scripts y datos: chicos y cambian seguido.
+TEXT_EXT = {"lua", "xml", "json", "js", "css", "html", "txt", "cfg", "ini", "conf"}
+
+# Se pre-comprimen al subir (ContentEncoding: gzip). Los dff/txd/col son
+# binarios de RenderWare sin comprimir: gzip les saca ~60%. Los bank no
+# entran: el audio ya viene comprimido y gzip ahorra ~11%.
+GZIP_EXT = TEXT_EXT | {"dff", "txd", "col"}
 
 CONTENT_TYPE_OVERRIDE = {
     "lua": "application/octet-stream",
@@ -103,7 +108,7 @@ def ttl_for(path: str) -> int:
 
 
 def should_gzip(path: str) -> bool:
-    return _ext(path) in TEXT_EXT
+    return _ext(path) in GZIP_EXT
 
 
 def content_type(path: str) -> str:
@@ -151,7 +156,12 @@ def plan_sync(root: Path, manifest: dict[str, Any] | None) -> dict[str, Any]:
     modified = sorted(
         k
         for k in current
-        if k in previous and previous[k].get("sha256") != current[k].get("sha256")
+        if k in previous
+        and (
+            previous[k].get("sha256") != current[k].get("sha256")
+            # Un cambio en la politica de compresion tambien obliga a resubir.
+            or bool(previous[k].get("gzip")) != bool(current[k].get("gzip"))
+        )
     )
     deleted = sorted(k for k in previous if k not in current)
     return {

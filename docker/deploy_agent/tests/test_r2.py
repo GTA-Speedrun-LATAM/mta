@@ -39,11 +39,19 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(r2.content_type("a.mp3"), "audio/mpeg")
         self.assertEqual(r2.content_type("a.png"), "image/png")
 
-    def test_gzip_only_text(self) -> None:
+    def test_gzip_text_and_renderware_binaries(self) -> None:
         self.assertTrue(r2.should_gzip("a.lua"))
         self.assertTrue(r2.should_gzip("a.xml"))
-        self.assertFalse(r2.should_gzip("a.dff"))
+        self.assertTrue(r2.should_gzip("a.conf"))
+        self.assertTrue(r2.should_gzip("a.dff"))
+        self.assertTrue(r2.should_gzip("a.txd"))
+        self.assertTrue(r2.should_gzip("a.col"))
+        self.assertFalse(r2.should_gzip("a.bank"))
         self.assertFalse(r2.should_gzip("a.png"))
+
+    def test_ttl_for_bank_and_conf(self) -> None:
+        self.assertIn(f"max-age={r2.TTL_YEAR}", r2.cache_control("a.bank"))
+        self.assertIn(f"max-age={r2.TTL_1H}", r2.cache_control("a.conf"))
 
     def test_key_for_is_posix(self) -> None:
         self.assertEqual(r2.key_for("\\a\\b.lua"), "a/b.lua")
@@ -66,8 +74,11 @@ class PlanTests(unittest.TestCase):
         root = self._root()
         manifest = {
             "files": {
-                "res/keep.lua": {"sha256": r2.util.sha256_file(root / "res" / "keep.lua")},
-                "res/changed.lua": {"sha256": "deadbeef"},
+                "res/keep.lua": {
+                    "sha256": r2.util.sha256_file(root / "res" / "keep.lua"),
+                    "gzip": True,
+                },
+                "res/changed.lua": {"sha256": "deadbeef", "gzip": True},
                 "gone/old.lua": {"sha256": "deadbeef"},
             }
         }
@@ -76,6 +87,19 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan["modified"], ["res/changed.lua"])
         self.assertEqual(plan["deleted"], ["gone/old.lua"])
         self.assertEqual(len(plan["files"]), 3)
+
+    def test_compression_policy_change_forces_upload(self) -> None:
+        root = self._root()
+        manifest = {
+            "files": {
+                "sub/model.dff": {
+                    "sha256": r2.util.sha256_file(root / "sub" / "model.dff"),
+                    "gzip": False,
+                }
+            }
+        }
+        plan = r2.plan_sync(root, manifest)
+        self.assertIn("sub/model.dff", plan["modified"])
 
     def test_empty_tree_marks_previous_files_deleted(self) -> None:
         tmp = tempfile.TemporaryDirectory()
