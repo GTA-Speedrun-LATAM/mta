@@ -24,12 +24,36 @@ local function ip2cReady()
     return res and getResourceState(res) == "running"
 end
 
-local function flagPath(country)
-    if type(country) ~= "string" or not ip2cReady() then return nil end
+-- Banderas: ip2c publica una sprite sheet; se crea la textura una vez y se
+-- dibuja la seccion de cada pais con dxDrawImageSection.
+local flagSheet, flagTexture, flagAttempted
+
+local function ensureFlagSheet()
+    if flagAttempted or not ip2cReady() then return end
+    flagAttempted = true
+    local ok, sheet = pcall(function()
+        return exports.ip2c:getFlagSheet()
+    end)
+    if not ok or type(sheet) ~= "table" or type(sheet.index) ~= "table" then return end
+    flagSheet = sheet
+    flagTexture = dxCreateTexture(sheet.path)
+end
+
+-- Devuelve u, v, usize, vsize de la bandera, o nil.
+local function flagSection(country)
+    ensureFlagSheet()
+    if not flagSheet or not flagTexture then return nil end
+    if type(country) ~= "string" then return nil end
     country = string.lower(country)
     if not country:match("^%a%a$") or country == "zz" then return nil end
-    return ":ip2c/client/images/flags/" .. country .. ".png"
+    local index = flagSheet.index[country]
+    if not index then return nil end
+    local cell = index - 1
+    local col = cell % flagSheet.cols
+    local row = math.floor(cell / flagSheet.cols)
+    return col * flagSheet.cellW, row * flagSheet.cellH, flagSheet.cellW, flagSheet.cellH
 end
+
 
 local function request(missionId)
     data = nil
@@ -133,9 +157,9 @@ local function drawPanel()
         end
 
         drawText(tostring(i) .. "º", colRank, ry, colRank + ui(24), ry + rowH, color, ui(0.95), FONT_SMALL, "left")
-        local flag = flagPath(country)
-        if flag then
-            dxDrawImage(colFlag, ry + ui(4), ui(20), ui(13), flag)
+        local sx, sy, sw, sh = flagSection(country)
+        if sx then
+            dxDrawImageSection(colFlag, ry + ui(4), ui(20), ui(13), sx, sy, sw, sh, flagTexture)
         else
             dxDrawRectangle(colFlag, ry + ui(6), ui(20), ui(10), tocolor(255, 255, 255, 22))
         end

@@ -218,7 +218,34 @@ function getPrefix(number)
 	return 'th'
 end
 
-local flagCache = {}
+-- Banderas: ip2c publica una sprite sheet; se crea la textura una vez y se
+-- dibuja la seccion de cada pais con dxDrawImageSection.
+local flagSheet, flagTexture, flagAttempted
+
+local function ensureFlagSheet()
+	if flagAttempted then return end
+	local res = getResourceFromName("ip2c")
+	if not res or getResourceState(res) ~= "running" then return end
+	flagAttempted = true
+	local ok, sheet = pcall(function()
+		return exports.ip2c:getFlagSheet()
+	end)
+	if not ok or type(sheet) ~= "table" or type(sheet.index) ~= "table" then return end
+	flagSheet = sheet
+	flagTexture = dxCreateTexture(sheet.path)
+end
+
+local function flagSection(country)
+	ensureFlagSheet()
+	if not flagSheet or not flagTexture or type(country) ~= "string" then return nil end
+	country = string.lower(country)
+	local index = flagSheet.index[country]
+	if not index then return nil end
+	local cell = index - 1
+	local col = cell % flagSheet.cols
+	local row = math.floor(cell / flagSheet.cols)
+	return col * flagSheet.cellW, row * flagSheet.cellH, flagSheet.cellW, flagSheet.cellH
+end
 
 local function drawRows(pList, startRow, tr, tg, tb, maxRows)
 	local drawnIndex = 0
@@ -255,15 +282,10 @@ local function drawRows(pList, startRow, tr, tg, tb, maxRows)
 			local drawNameX = wX + rankWidth
 			local countryData = getElementData(player, 'cw_flag')
 			if showCountryFlags and countryData then
-				local country = string.lower(tostring(countryData))
-				local flagPath = ":ip2c/client/images/flags/"..country..".png"
-				if flagCache[country] == nil then
-					flagCache[country] = fileExists(flagPath)
-				end
-
-				if flagCache[country] then
+				local sx, sy, sw, sh = flagSection(tostring(countryData))
+				if sx then
 					local fY = y1 + (rowHeight - flagHeight) / 2
-					dxDrawImage(drawNameX, fY, flagWidth, flagHeight, flagPath)
+					dxDrawImageSection(drawNameX, fY, flagWidth, flagHeight, sx, sy, sw, sh, flagTexture)
 					drawNameX = drawNameX + flagWidth + 5
 				end
 			end
@@ -471,15 +493,10 @@ function updateDisplay()
 			local drawNameX = wX + rankWidth
 			local countryData = getElementData(player, 'cw_flag')
 			if countryData then
-				local country = string.lower(tostring(countryData))
-				local flagPath = ":ip2c/client/images/flags/"..country..".png"
-				if flagCache[country] == nil then
-					flagCache[country] = fileExists(flagPath)
-				end
-
-				if flagCache[country] then
+				local sx, sy, sw, sh = flagSection(tostring(countryData))
+				if sx then
 					local fY = y1 + (rowHeight - flagHeight) / 2
-					dxDrawImage(drawNameX, fY, flagWidth, flagHeight, flagPath)
+					dxDrawImageSection(drawNameX, fY, flagWidth, flagHeight, sx, sy, sw, sh, flagTexture)
 					drawNameX = drawNameX + flagWidth + 5
 				end
 			end

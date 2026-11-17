@@ -65,12 +65,34 @@ local function ip2cReady()
 	return res and getResourceState(res) == "running"
 end
 
--- Ruta a la bandera de ip2c, o nil si no hay/esta disponible.
-local function flagPath(country)
-	if type(country) ~= "string" or not ip2cReady() then return nil end
+-- Banderas: ip2c publica una sprite sheet; se crea la textura una vez y se
+-- dibuja la seccion de cada pais con dxDrawImageSection.
+local flagSheet, flagTexture, flagAttempted
+
+local function ensureFlagSheet()
+	if flagAttempted or not ip2cReady() then return end
+	flagAttempted = true
+	local ok, sheet = pcall(function()
+		return exports.ip2c:getFlagSheet()
+	end)
+	if not ok or type(sheet) ~= "table" or type(sheet.index) ~= "table" then return end
+	flagSheet = sheet
+	flagTexture = dxCreateTexture(sheet.path)
+end
+
+-- Devuelve u, v, usize, vsize de la bandera, o nil.
+local function flagSection(country)
+	ensureFlagSheet()
+	if not flagSheet or not flagTexture then return nil end
+	if type(country) ~= "string" then return nil end
 	country = string.lower(country)
 	if not country:match("^%a%a$") or country == "zz" then return nil end
-	return ":ip2c/client/images/flags/" .. country .. ".png"
+	local index = flagSheet.index[country]
+	if not index then return nil end
+	local cell = index - 1
+	local col = cell % flagSheet.cols
+	local row = math.floor(cell / flagSheet.cols)
+	return col * flagSheet.cellW, row * flagSheet.cellH, flagSheet.cellW, flagSheet.cellH
 end
 
 local function formatTime(text)
@@ -410,9 +432,9 @@ function CToptimes:draw()
 			if not empty then
 				local flagX = x + pad + posW
 				local flagY = rowY + (rowH - flagH) / 2
-				local flag = flagPath(row.country)
-				if flag then
-					dxDrawImage(flagX, flagY, flagW, flagH, flag)
+				local sx, sy, sw, sh = flagSection(row.country)
+				if sx then
+					dxDrawImageSection(flagX, flagY, flagW, flagH, sx, sy, sw, sh, flagTexture)
 				else
 					dxDrawRectangle(flagX, flagY, flagW, flagH, color(UI.track, a))
 				end
