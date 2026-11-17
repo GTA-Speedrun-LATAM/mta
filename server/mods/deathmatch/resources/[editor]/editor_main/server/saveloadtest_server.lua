@@ -25,6 +25,72 @@ local saveResourceCoroutine
 ---
 local lastTestGamemodeName
 
+-- Resource del mapa que arrancamos solo para previsualizarlo en el editor.
+-- Los mapas con modelos custom (DFF/TXD/COL) crean su geometria desde scripts,
+-- asi que sin el resource corriendo no hay nada que ver mientras se mapea.
+local previewMapResource
+
+local function stopPreviewResource()
+	if not previewMapResource then
+		return
+	end
+
+	local resource = previewMapResource
+	previewMapResource = nil
+	local name = getResourceName(resource)
+
+	if name and getResourceState(resource) == "running" then
+		stopResource(resource)
+	end
+end
+
+local function getResourceType(resource)
+	local kind = getResourceInfo(resource, "type")
+	if kind then
+		return kind
+	end
+
+	-- Fallback por si la info todavia no esta cargada.
+	local meta = xmlLoadFile(":" .. getResourceName(resource) .. "/meta.xml")
+	if not meta then
+		return nil
+	end
+	local infoNode = xmlFindChild(meta, "info", 0)
+	local value = infoNode and xmlNodeGetAttribute(infoNode, "type") or nil
+	xmlUnloadFile(meta)
+	return value
+end
+
+local function startPreviewResource(resource)
+	local name = resource and getResourceName(resource) or nil
+	if not name then
+		return
+	end
+
+	local kind = getResourceType(resource)
+	local state = getResourceState(resource)
+
+	if kind ~= "map" then
+		return
+	end
+
+	stopPreviewResource()
+
+	if state == "running" then
+		-- Ya lo estaba (race o Test): no es nuestro, no lo apagamos despues.
+		return
+	end
+
+	if state ~= "loaded" then
+		return
+	end
+
+	if startResource(resource) then
+		previewMapResource = resource
+	else
+	end
+end
+
 loadedMap = false
 addEvent ( "onNewMap" )
 addEvent ( "onMapOpened" )
@@ -108,6 +174,7 @@ addEventHandler("newResource", root,
 				loadedMap = DUMP_RESOURCE
 			end
 		end
+		stopPreviewResource()
 		for index, child in ipairs(getElementChildren(mapContainer)) do
 			destroyElement(child)
 		end
@@ -157,6 +224,10 @@ function handleOpenResource()
 		currentActionIndex = 0
 
 		lastTestGamemodeName = nil
+
+		-- Arrancar el resource del mapa para que sus scripts creen la
+		-- geometria custom (modelos, objetos propios) mientras se edita.
+		startPreviewResource(openingResource)
 
 		triggerEvent("onMapOpened", mapContainer, openingResource)
 		flattenTreeRuns = 0
@@ -958,3 +1029,8 @@ function round(num, idp)
 	local mult = 10^(idp or 0)
 	return math.floor(num * mult + 0.5) / mult
 end
+
+-- Al cerrarse el editor, apagar el resource que arrancamos solo para preview.
+addEventHandler("onResourceStop", resourceRoot, function()
+	stopPreviewResource()
+end)
