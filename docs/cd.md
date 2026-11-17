@@ -51,12 +51,26 @@ Sin reinicio de proceso, el CD hace:
    ack de `reload` en `server.log` y, para added/removidos, sus estados en
    `deploy_api`. Si un reload falla o no termina en `DEPLOY_RELOAD_TIMEOUT`
    (300 s), el deploy falla.
-5. El agente sincroniza el cache a R2 (`sync`).
+5. El agente poda `http-client-files` (ver abajo) y sincroniza el cache a R2
+   (`sync`).
 6. Consola MTA: `start` de los resources que estaban running.
 7. El agente verifica que quedaron `running` (`verify`).
 
 Así el cliente nunca pide un file que todavía no está en R2. Si el release pide
 reinicio de proceso, el cache se regenera al boot y el sync corre tras el boot.
+
+### Poda de `http-client-files`
+
+MTA **no** borra del cache los archivos que dejaron de estar declarados: el
+directorio es acumulativo. Como el sync a R2 calcula los borrados comparando
+contra ese directorio, sin poda un archivo eliminado por un release seguiría
+publicado en R2 para siempre (y cacheado en el edge hasta que expire).
+
+Antes de sincronizar, el agente borra las entradas del cache cuyo archivo ya no
+existe en el árbol de resources (la fuente de verdad es el filesystem, no el
+meta). Si el resource desapareció, se borra el directorio completo del cache. El
+conteo queda en `.deploy/status.json` como `sync.pruned` y los objetos se
+eliminan de R2 con su purge correspondiente.
 
 ## Antes de deployar
 

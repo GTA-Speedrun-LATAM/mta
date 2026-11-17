@@ -606,20 +606,26 @@ class Agent:
         self.store.write_status(
             "syncing", "Syncing downloads to R2", id=request_id, tag=tag
         )
+        plan = state.get("plan") or {}
+        resources_plan = plan.get("resources") or {}
+        reload_names = [str(name) for name in resources_plan.get("reload") or []]
+        added = [str(name) for name in resources_plan.get("added") or []]
+        removed = [str(name) for name in resources_plan.get("removed") or []]
+
+        # MTA no poda http-client-files: si el release borro un archivo, la
+        # copia vieja queda y el sync nunca la ve desaparecer. Se poda siempre
+        # antes de sincronizar (la fuente de verdad es el arbol de resources).
+        pruned = self._prune_http_cache()
+
         if not self.cfg.r2_configured:
             self.store.write_status(
                 "synced",
                 "R2 not configured; sync skipped",
                 id=request_id,
                 tag=tag,
-                sync={"ok": True, "skipped": True},
+                sync={"ok": True, "skipped": True, "pruned": len(pruned)},
             )
             return
-        plan = state.get("plan") or {}
-        resources = plan.get("resources") or {}
-        reload_names = [str(name) for name in resources.get("reload") or []]
-        added = [str(name) for name in resources.get("added") or []]
-        removed = [str(name) for name in resources.get("removed") or []]
         if reload_names or added or removed:
             start = state.get("verify_offset")
             if start is None:
@@ -633,8 +639,35 @@ class Agent:
             "Downloads synced to R2",
             id=request_id,
             tag=tag,
-            sync=result.as_dict(),
+            sync={**result.as_dict(), "pruned": len(pruned)},
         )
+
+    def _prune_http_cache(self) -> list[str]:
+        """Elimina del cache HTTP los archivos que ya no existen en el arbol.
+
+        Corre antes del sync: sin esto el sync compara contra un directorio
+        acumulativo y los archivos borrados por un release quedan en R2.
+        """
+        cache = self.cfg.http_client_files
+        if not cache.is_dir():
+            return []
+        try:
+            found = resources.scan_resources(self.cfg.target)
+            dirs = {
+                name: self.cfg.target / resource.path
+                for name, resource in found.by_name.items()
+            }
+            removed, kept = resources.prune_http_cache(cache, dirs)
+        except OSError as exc:
+            log.warning("no se pudo podar el cache HTTP: %s", exc)
+            return []
+        if removed:
+            log.info(
+                "cache: %s entradas huerfanas borradas (%s archivos vigentes)",
+                len(removed),
+                kept,
+            )
+        return removed
 
     def _wait_cache_ready(
         self,

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import shutil
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -170,6 +171,82 @@ def parse_server_conf(root: Path) -> tuple[set[str], set[str]]:
         if (element.get("protected") or "0").strip() == "1":
             protected.add(name)
     return autostart, protected
+
+
+def prune_http_cache(
+    cache_root: Path, resource_dirs: dict[str, Path]
+) -> tuple[list[str], int]:
+    """Borra del cache HTTP las entradas que ya no tienen archivo fuente.
+
+    MTA no poda ``mods/deathmatch/resource-cache/http-client-files``: cuando un
+    archivo deja de estar declarado (o el resource se elimina) la copia vieja
+    queda en el cache, que es acumulativo. El sync a R2 calcula los borrados
+    comparando contra ese directorio, asi que sin esta poda el objeto queda
+    publicado para siempre.
+
+    ``cache_root`` es el directorio del cache y ``resource_dirs`` mapea nombre
+    de resource -> directorio en el volumen. Se conserva cualquier entrada cuyo
+    archivo siga existiendo en el arbol de resources, sin importar si sigue
+    declarado en el meta: la fuente de verdad es el filesystem, no el meta, para
+    no borrar por error tipos de entrada que no enumeramos (html, map, config).
+
+    Devuelve ``(keys borradas, archivos conservados)``.
+    """
+    removed: list[str] = []
+    kept = 0
+    if not cache_root.is_dir():
+        return removed, kept
+
+    for entry in sorted(cache_root.iterdir()):
+        if not entry.is_dir():
+            continue
+        name = entry.name
+        source = resource_dirs.get(name)
+
+        if source is None or not source.is_dir():
+            # Resource eliminado o renombrado: todo su cache es huerfano.
+            for path in sorted(entry.rglob("*")):
+                if path.is_file():
+                    removed.append(f"{name}/{path.relative_to(entry).as_posix()}")
+            try:
+                shutil.rmtree(entry)
+            except OSError as exc:
+                log.warning("cannot prune cache dir %s: %s", entry, exc)
+            continue
+
+        for path in sorted(entry.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(entry)
+            if (source / rel).is_file():
+                kept += 1
+                continue
+            removed.append(f"{name}/{rel.as_posix()}")
+            try:
+                path.unlink()
+            except OSError as exc:
+                log.warning("cannot prune cache file %s: %s", path, exc)
+
+        _prune_empty_dirs(entry)
+
+    return removed, kept
+
+
+def _prune_empty_dirs(root: Path) -> None:
+    for directory in sorted(
+        (path for path in root.rglob("*") if path.is_dir()),
+        key=lambda path: len(path.parts),
+        reverse=True,
+    ):
+        try:
+            next(directory.iterdir())
+        except StopIteration:
+            try:
+                directory.rmdir()
+            except OSError:
+                pass
+        except OSError:
+            pass
 
 
 def _ordered(names: Iterable[str], gamemodes: set[str], *, gamemodes_first: bool = False) -> list[str]:
