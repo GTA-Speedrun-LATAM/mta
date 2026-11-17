@@ -7,6 +7,7 @@
 local startTick = getTickCount()
 local totalFiles, totalBytes = 0, 0
 local perResource = {}
+local mapTrack = {}
 local reported = false
 
 local function report()
@@ -46,6 +47,35 @@ addEventHandler("onClientResourceFileDownload", root, function(resource, fileNam
     end
     entry.files = entry.files + 1
     entry.bytes = entry.bytes + (fileSize or 0)
+
+    -- Benchmark por mapa: cuanto tarda este cliente en tener el mapa listo.
+    -- El server filtra los que no son mapas, asi que aca se cuenta todo.
+    if resource then
+        local now = getTickCount()
+        local tracked = mapTrack[name]
+        if not tracked then
+            tracked = { first = now, bytes = 0, files = 0 }
+            mapTrack[name] = tracked
+        end
+        tracked.last = now
+        tracked.bytes = tracked.bytes + (fileSize or 0)
+        tracked.files = tracked.files + 1
+    end
+end)
+
+-- Un mapa termino de descargarse y arrancar en este cliente: se reporta.
+addEventHandler("onClientResourceStart", root, function(resource)
+    local name = getResourceName(resource)
+    local tracked = mapTrack[name]
+    if not tracked then
+        return
+    end
+    mapTrack[name] = nil
+    local now = getTickCount()
+    triggerServerEvent("joinBench:map", resourceRoot, name,
+        now - tracked.first,            -- ms desde la primera descarga hasta listo
+        tracked.last - tracked.first,   -- ms que duro la descarga en si
+        tracked.bytes, tracked.files)
 end)
 
 -- Fin real de la descarga del join: MTA esconde el transfer box.
