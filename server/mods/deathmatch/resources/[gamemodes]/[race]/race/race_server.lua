@@ -31,6 +31,25 @@ g_MapLoaded = {}            -- { player = true } ya aviso mapClientLoaded en est
 g_MapDownload = nil         -- { start, estimate, ceiling }
 local g_GateSignature = nil -- evita repetir el clientCall en cada tick
 
+-- Traza de diagnostico (flag para silenciar). Incluye joined/spawnpoints/spawnTimer
+-- para ver exactamente donde se saltea un spawn.
+local GATE_DEBUG = true
+local function isPlayerJoined(player)
+	return g_RootPlayers ~= nil and player ~= nil and isElement(player) and getElementParent(player) == g_RootPlayers
+end
+local function gateLog(player, msg)
+	if not GATE_DEBUG then return end
+	local name = (player and isElement(player)) and getPlayerName(player) or tostring(player)
+	outputDebugString('[GATE] ' .. name .. ' | ' .. msg
+		.. ' | state=' .. tostring(getRaceState())
+		.. ' dl=' .. tostring(g_Downloading[player] ~= nil)
+		.. ' loaded=' .. tostring(g_MapLoaded[player] ~= nil)
+		.. ' active=' .. tostring(table.find(g_Players, player) and true or false)
+		.. ' joined=' .. tostring(isPlayerJoined(player))
+		.. ' spawnPts=' .. #g_Spawnpoints
+		.. ' spawnTimer=' .. tostring(TimerManager.hasTimerFor('spawn'))
+		.. ' tick=' .. getTickCount(), 3)
+end
 
 function isPlayerDownloading(player)
 	return g_Downloading[player] ~= nil
@@ -98,10 +117,12 @@ function startDownloadGate(resource)
 		g_Downloading[player] = start
 		setElementData(player, 'race.downloading', true)
 		setElementFrozen(player, true)
+		gateLog(player, 'startDownloadGate MARK downloading (joined)')
 	end
 
 	g_GateSignature = 'waiting|'
 	clientCall(root, 'notifyDownloadGate', 'waiting', {})
+	gateLog(nil, 'startDownloadGate resource=' .. tostring(resource and getResourceName(resource)) .. ' estimate=' .. estimate .. 's')
 end
 
 local function downloadPendingPlayers()
@@ -153,6 +174,7 @@ local function clearDownloadGate()
 	g_MapLoaded = {}
 	g_GateSignature = nil
 	clientCall(root, 'notifyGateRelease')
+	gateLog(nil, 'clearDownloadGate (gate off, cartel liberado)')
 end
 
 addEvent('onPostFinish')
@@ -180,27 +202,41 @@ addEventHandler('mapClientLoaded', root,
 	function()
 		local player = client
 		if checkClient(false, player, 'mapClientLoaded') then return end
+		gateLog(player, 'mapClientLoaded RECIBIDO')
 		-- Idempotente: dedup por ya-spawneado, no por membresia en g_Downloading
 		-- (esa membresia racea con el joiner y descartaba la senal).
 		if table.find(g_Players, player) then
+			gateLog(player, 'mapClientLoaded ignorado (ya spawneado)')
 			return
 		end
 
 		g_MapLoaded[player] = true
+
+		-- Si todavia no esta joined (el joiner demora onPlayerJoin), NO lo sacamos
+		-- de g_Downloading: el gate lo sigue contando pending para que el countdown
+		-- no largue sin el. Se spawnea cuando entre (joinHandlerByEvent).
+		if not isPlayerJoined(player) then
+			gateLog(player, 'mapClientLoaded NO JOINED -> se spawnea al join')
+			updateDownloadGate()
+			return
+		end
+
 		g_Downloading[player] = nil
 		setElementData(player, 'race.downloading', nil)
 		setElementFrozen(player, false)
 		updateDownloadGate()
 
-		-- Grid solo con ronda activa. Diferir al spawn timer UNICAMENTE si existe
-		-- (PreGridCountdown); si no (GridCountdown con timer destruido, o
-		-- LoadingMap con timer aun no creado) spawn directo via joinHandlerBoth,
-		-- que maneja spawnpoints==0 con watchdog sin trabar al jugador.
+		-- Grid solo con ronda activa. Diferir al spawn timer UNICAMENTE si existe;
+		-- si no, spawn directo via joinHandlerBoth (maneja spawnpoints==0 sin trabar).
 		if g_MapDownload and DownloadGate.actionFor(getRaceState(), 'loaded') == 'grid' then
 			if not TimerManager.hasTimerFor('spawn') then
+				gateLog(player, 'mapClientLoaded -> grid DIRECTO')
 				joinHandlerBoth(player)
+			else
+				gateLog(player, 'mapClientLoaded -> grid DIFERIDO al spawn timer')
 			end
 		else
+			gateLog(player, 'mapClientLoaded -> joinHandlerBoth(isJoining=true)')
 			joinHandlerBoth(player, true)
 		end
 	end
@@ -647,6 +683,7 @@ end
 -- Called from:
 --	  g_RaceStartCountdown
 function launchRace()
+	gateLog(nil, 'launchRace largando active=' .. #g_Players)
 	for i,player in pairs(g_Players) do
 		unfreezePlayerWhenReady(player)
 	end
@@ -677,13 +714,22 @@ g_RaceStartCountdown:addClientHook(0, 'playSoundFrontEnd', 45)
 -- note: player is always nil on entry
 
 function joinHandlerByEvent()
+	gateLog(source, 'joinHandlerByEvent (onPlayerJoin diferido)')
 	if table.find(g_Players, source) then
+		gateLog(source, 'joinHandlerByEvent RETURN ya spawneado')
 		return
 	end
 	if g_MapLoaded[source] then
+		-- Ya cargo el mapa pero no esta spawneado (el countdown pudo largar sin
+		-- el por no estar joined aun): spawn directo ahora que entro.
+		g_Downloading[source] = nil
+		setElementData(source, 'race.downloading', nil)
+		gateLog(source, 'joinHandlerByEvent SPAWN (ya cargado, no spawneado)')
+		joinHandlerBoth(source, true)
 		return
 	end
 	if g_Downloading[source] then
+		gateLog(source, 'joinHandlerByEvent RETURN ya downloading')
 		return
 	end
 	if g_MapDownload and g_currentMap then
@@ -694,8 +740,10 @@ function joinHandlerByEvent()
 		setElementFrozen(source, true)
 		clientCall(source, 'notifyMapResource', getResourceName(g_currentMap))
 		updateDownloadGate()
+		gateLog(source, 'joinHandlerByEvent MARK downloading')
 		return
 	end
+	gateLog(source, 'joinHandlerByEvent fallthrough spawn normal')
 	setPlayerNotReady(source)
 	joinHandlerBoth()
 end
@@ -706,6 +754,7 @@ end
 
 function joinHandlerBoth(player, isJoining)
 	if #g_Spawnpoints == 0 then
+		gateLog(player, 'joinHandlerBoth RETURN sin spawnpoints (watchdog)')
 		-- start vote if no map is loaded
 		if not TimerManager.hasTimerFor("watchdog") then
 			TimerManager.createTimerFor("map","watchdog"):setTimer(
@@ -734,6 +783,7 @@ function joinHandlerBoth(player, isJoining)
 			if updateDownloadGate() and howManyPlayersNotReady() == 0 then
 				TimerManager.destroyTimersFor("spawn")
 				if stateAllowsGridCountdown() then
+					gateLog(nil, 'joinHandlerBoth countdown START (gate abierto, todos ready)')
 					gotoState('GridCountdown')
 					g_RaceStartCountdown.startvalue = g_MapOptions.countdownduration
 					g_RaceStartCountdown:start()
@@ -757,6 +807,7 @@ function joinHandlerBoth(player, isJoining)
 	end
 
 	table.insert(g_Players, player)
+	gateLog(player, 'joinHandlerBoth SPAWN (entra a g_Players) bPlayerJoined=' .. tostring(bPlayerJoined))
 	local vehicle
 	if true then
 		local spawnpoint = g_CurrentRaceMode:pickFreeSpawnpoint(player)
@@ -883,6 +934,7 @@ function joinHandlerBoth(player, isJoining)
 	playerInfo.joined   = bPlayerJoined
 	local duration = bPlayerJoined and (g_MapOptions.duration and (g_MapOptions.duration - g_CurrentRaceMode:getTimePassed()) or true)
 	clientCall(player, 'initRace', vehicle, g_Checkpoints, g_Objects, g_Pickups, g_MapOptions, g_CurrentRaceMode:isRanked(), duration, g_GameOptions, g_MapInfo, playerInfo )
+	gateLog(player, 'initRace ENVIADO duration=' .. tostring(duration) .. ' running=' .. tostring(g_CurrentRaceMode.running))
 
 	if bPlayerJoined and getPlayerCount() == 2 and stateAllowsRandomMapVote() and g_GameOptions.joinrandomvote then
 		-- Start random map vote if someone joined a lone player mid-race
