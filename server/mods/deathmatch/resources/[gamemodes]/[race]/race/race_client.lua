@@ -298,8 +298,13 @@ g_MapResourceName = nil
 g_MapLoading = false
 g_DownloadGateState = 'waiting'
 g_DownloadGateNames = {}
-local g_MapLoadedSent = false      -- ya avisamos mapClientLoaded para este mapa
-local g_MapLoadedSentTick = 0
+local g_MapLoadedSent = false      -- dedup: una senal por mapa
+
+local function signalMapLoaded()
+	if not g_MapLoading or g_MapLoadedSent then return end
+	g_MapLoadedSent = true
+	triggerServerEvent( 'mapClientLoaded', resourceRoot )
+end
 
 function notifyMapResource( resourceName )
 	if not resourceName then return end
@@ -308,12 +313,25 @@ function notifyMapResource( resourceName )
 	end
 	g_MapResourceName = resourceName
 	g_MapLoading = not isEditor()
+	-- Mapa ya running (cacheado o arrancado antes de esta notificacion): avisar ya.
+	local resource = getResourceFromName( resourceName )
+	if resource and getResourceState( resource ) == 'running' then
+		signalMapLoaded()
+	end
 end
 
 function notifyDownloadGate( state, pendingNames )
 	if not g_MapLoading then return end
 	g_DownloadGateState = state or 'waiting'
 	g_DownloadGateNames = pendingNames or {}
+end
+
+-- El server apago la puerta (fin de ronda o mapa detenido): soltar el cartel
+-- aunque no haya llegado initRace, para no quedar tapeado en NoMap/vote.
+function notifyGateRelease()
+	g_MapLoading = false
+	g_MapLoadedSent = false
+	fadeCamera( true )
 end
 
 function notifyLoadingMap( mapName, authorName, description, resourceName )
@@ -325,32 +343,24 @@ function notifyLoadingMap( mapName, authorName, description, resourceName )
 	notifyMapResource( resourceName )
 end
 
--- Poll de carga: mientras g_MapLoading, avisa mapClientLoaded apenas el
--- resource del mapa esta running. Un timer (no un evento) evita los races de
--- orden entre notifyLoadingMap y onClientResourceStart, y se auto-recupera:
--- si el server no nos spawneo (evento perdido), reintenta a los 8s.
-local function checkMapLoaded()
-	if not g_MapLoading or not g_MapResourceName then return end
-	local resource = getResourceFromName( g_MapResourceName )
-	if not resource or getResourceState( resource ) ~= 'running' then return end
-
-	local now = getTickCount()
-	if not g_MapLoadedSent then
-		g_MapLoadedSent = true
-		g_MapLoadedSentTick = now
-		triggerServerEvent( 'mapClientLoaded', resourceRoot )
-	elseif now - g_MapLoadedSentTick > 8000 then
-		g_MapLoadedSentTick = now
-		triggerServerEvent( 'mapClientLoaded', resourceRoot )
+-- Senal por eventos, sin poll. _addEventHandler es el addEventHandler real
+-- (sin el hook de _joiner_client, que de otro modo se traga el start del mapa):
+-- cubre el caso en que el mapa arranca despues de notifyMapResource. El caso
+-- "ya running" lo cubre el chequeo de arriba.
+_addEventHandler( 'onClientResourceStart', root,
+	function( startedResource )
+		if not g_MapResourceName then return end
+		if getResourceName( startedResource ) == g_MapResourceName then
+			signalMapLoaded()
+		end
 	end
-end
+)
 
 -- Al arrancar el client de race pedimos el resource del mapa (cubre el caso en
--- que el mapa ya estaba corriendo) y arrancamos el poll de carga.
+-- que el mapa ya estaba corriendo antes de registrar el handler de arriba).
 addEventHandler( 'onClientResourceStart', resourceRoot,
 	function()
 		triggerServerEvent( 'race:requestMapName', resourceRoot )
-		setTimer( checkMapLoaded, 400, 0 )
 	end
 )
 
@@ -359,23 +369,28 @@ addEventHandler( 'onClientRender', root,
 		if not g_MapLoading then return end
 
 		local screenW, screenH = guiGetScreenSize()
-		local state = g_DownloadGateState or 'waiting'
+		local launched = g_DownloadGateState == 'launched'
 
-		local line
-		if state == 'launched' then
-			line = 'Descargando el mapa. Entraras a la carrera en curso al terminar.'
+		dxDrawText( 'Descargando el mapa...', 0, screenH * 0.40, screenW, screenH * 0.45,
+			tocolor( 255, 255, 255, 240 ), 1.3, 'default-bold', 'center', 'center', true, false )
+
+		-- Estado explicito: cambia en vivo cuando la carrera larga (waiting -> launched).
+		local status
+		if launched then
+			status = 'La carrera ya comenzó. Entrarás en curso al terminar.'
 		else
-			line = 'Descargando el mapa. Si alguien tarda demasiado, la carrera comienza sin el.'
+			status = 'La carrera todavía no comenzó.'
 		end
+		dxDrawText( status, 0, screenH * 0.46, screenW, screenH * 0.51,
+			tocolor( 230, 230, 230, 230 ), 1.1, 'default-bold', 'center', 'center', true, false )
 
-		dxDrawText( line, 0, screenH * 0.44, screenW, screenH * 0.50,
-			tocolor( 255, 255, 255, 240 ), 1.2, 'default-bold', 'center', 'center', true, false )
-
-		local pending = #g_DownloadGateNames
-		if state ~= 'launched' and pending > 0 then
-			local text = pending == 1 and 'Esperando a 1 jugador.' or ('Esperando a %d jugadores.'):format( pending )
-			dxDrawText( text, 0, screenH * 0.50, screenW, screenH * 0.55,
-				tocolor( 200, 200, 200, 220 ), 1.0, 'default', 'center', 'center', true, false )
+		if not launched then
+			local pending = #g_DownloadGateNames
+			if pending > 0 then
+				local text = pending == 1 and 'Falta 1 jugador por descargar.' or ('Faltan %d jugadores por descargar.'):format( pending )
+				dxDrawText( text, 0, screenH * 0.52, screenW, screenH * 0.57,
+					tocolor( 200, 200, 200, 220 ), 1.0, 'default', 'center', 'center', true, false )
+			end
 		end
 	end
 )
@@ -1266,6 +1281,11 @@ function Spectate.isValidTarget(player)
 		return true
 	end
 	if player == localPlayer or isPlayerFinished(player) or isPlayerRaceDead(player) or isPlayerSpectating(player) then
+		return false
+	end
+	-- El que todavia esta descargando el mapa no es spectable (esta congelado
+	-- en el spawn por defecto, fuera de la ronda).
+	if getElementData(player, 'race.downloading') then
 		return false
 	end
 	if ( Spectate.blockUntilTimes[player] or 0 ) > getTickCount() then

@@ -27,8 +27,10 @@ g_Vehicles = {}				-- { player = vehicle }
 
 -- Puerta de descarga del mapa (ver logic/download_gate.lua).
 g_Downloading = {}          -- { player = joinedAtMs }
+g_MapLoaded = {}            -- { player = true } ya aviso mapClientLoaded en este mapa
 g_MapDownload = nil         -- { start, estimate, ceiling }
 local g_GateSignature = nil -- evita repetir el clientCall en cada tick
+
 
 function isPlayerDownloading(player)
 	return g_Downloading[player] ~= nil
@@ -75,6 +77,10 @@ function startDownloadGate(resource)
 	if isEditor() then
 		g_MapDownload = nil
 		g_Downloading = {}
+		g_MapLoaded = {}
+		for _, player in ipairs(getElementsByType('player')) do
+			setElementData(player, 'race.downloading', nil)
+		end
 		return
 	end
 
@@ -87,8 +93,10 @@ function startDownloadGate(resource)
 	}
 
 	g_Downloading = {}
+	g_MapLoaded = {}
 	for _, player in ipairs(getElementsByType('player')) do
 		g_Downloading[player] = start
+		setElementData(player, 'race.downloading', true)
 		setElementFrozen(player, true)
 	end
 
@@ -129,14 +137,39 @@ function updateDownloadGate()
 	return allReady or allPastDeadline
 end
 
+-- La puerta vive solo durante una ronda real. Se apaga al terminar la ronda
+-- (PostFinish) o al detenerse el mapa (NoMap): los que entran no se gatean y
+-- ven la GUI del vote. Libera a los que estaban downloading (descongela +
+-- apaga el cartel del cliente) para que no queden pegados.
+local function clearDownloadGate()
+	for player in pairs(g_Downloading) do
+		if isElement(player) then
+			setElementFrozen(player, false)
+			setElementData(player, 'race.downloading', nil)
+		end
+	end
+	g_MapDownload = nil
+	g_Downloading = {}
+	g_MapLoaded = {}
+	g_GateSignature = nil
+	clientCall(root, 'notifyGateRelease')
+end
+
+addEvent('onPostFinish')
+addEventHandler('onPostFinish', root,
+	function()
+		clearDownloadGate()
+	end
+)
+
 addEvent('race:requestMapName', true)
 addEventHandler('race:requestMapName', root,
 	function()
 		if checkClient(false, client, 'race:requestMapName') then return end
-		if g_currentMap then
+		-- Solo entra al gate si hay una ronda activa. Entre rondas (g_MapDownload
+		-- nil) no mandamos notifyMapResource: el cliente no tapa la GUI del vote.
+		if g_MapDownload and g_currentMap then
 			clientCall(client, 'notifyMapResource', getResourceName(g_currentMap))
-		end
-		if g_MapDownload then
 			updateDownloadGate()
 		end
 	end
@@ -147,25 +180,29 @@ addEventHandler('mapClientLoaded', root,
 	function()
 		local player = client
 		if checkClient(false, player, 'mapClientLoaded') then return end
-		if not g_Downloading[player] then return end
+		-- Idempotente: dedup por ya-spawneado, no por membresia en g_Downloading
+		-- (esa membresia racea con el joiner y descartaba la senal).
+		if table.find(g_Players, player) then
+			return
+		end
 
+		g_MapLoaded[player] = true
 		g_Downloading[player] = nil
+		setElementData(player, 'race.downloading', nil)
 		setElementFrozen(player, false)
 		updateDownloadGate()
 
-		-- Decision deterministica por estado (getRaceState nunca es nil).
-		local action = DownloadGate.actionFor(getRaceState(), 'loaded')
-		if action == 'late-join' then
-			-- Ronda en curso: entrar directo, sin pedir B.
+		-- Grid solo con ronda activa. Diferir al spawn timer UNICAMENTE si existe
+		-- (PreGridCountdown); si no (GridCountdown con timer destruido, o
+		-- LoadingMap con timer aun no creado) spawn directo via joinHandlerBoth,
+		-- que maneja spawnpoints==0 con watchdog sin trabar al jugador.
+		if g_MapDownload and DownloadGate.actionFor(getRaceState(), 'loaded') == 'grid' then
+			if not TimerManager.hasTimerFor('spawn') then
+				joinHandlerBoth(player)
+			end
+		else
 			joinHandlerBoth(player, true)
-		elseif action == 'grid' and getRaceState() == 'GridCountdown' then
-			-- Unico estado de grid sin spawn timer (ya se destruyo al largar el
-			-- countdown) y con el mapa cargado: spawn directo al grid. En
-			-- LoadingMap/NoMap/PreGridCountdown lo levanta el spawn timer apenas
-			-- el mapa termina de cargar (nunca se spawnea sin spawnpoints).
-			joinHandlerBoth(player)
 		end
-		-- 'ignore' (entre rondas): queda descongelado y espera el proximo mapa.
 	end
 )
 
@@ -640,11 +677,20 @@ g_RaceStartCountdown:addClientHook(0, 'playSoundFrontEnd', 45)
 -- note: player is always nil on entry
 
 function joinHandlerByEvent()
-	if g_Downloading[source] then return end
+	if table.find(g_Players, source) then
+		return
+	end
+	if g_MapLoaded[source] then
+		return
+	end
+	if g_Downloading[source] then
+		return
+	end
 	if g_MapDownload and g_currentMap then
 		-- Jugador nuevo con un mapa cargandose o ya cargado: primero descarga.
 		-- No exige g_CurrentRaceMode (es nil durante LoadingMap).
 		g_Downloading[source] = getTickCount()
+		setElementData(source, 'race.downloading', true)
 		setElementFrozen(source, true)
 		clientCall(source, 'notifyMapResource', getResourceName(g_currentMap))
 		updateDownloadGate()
@@ -863,6 +909,16 @@ function joinHandlerBoth(player, isJoining)
 	end
 end
 addEventHandler('onPlayerJoin', root, joinHandlerByEvent)
+
+-- Fronteras del joiner (para correlacionar con mapClientLoaded).
+addEventHandler('onPlayerJoining', root,
+	function()
+	end
+)
+addEventHandler('onPlayerJoined', root,
+	function()
+	end
+)
 
 
 -- Called from:
@@ -1086,6 +1142,7 @@ addEventHandler('onGamemodeMapStop', root,
 		end
 		fadeCamera ( g_RootPlayers, false, 0.0, 0,0, 0 )
 		gotoState('NoMap')
+		clearDownloadGate()
 		unloadAll()
 	end
 )
