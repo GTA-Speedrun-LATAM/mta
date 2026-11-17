@@ -25,6 +25,133 @@ g_Pickups = {}				-- { i = { position={x, y, z}, type=type, vehicle=vehicleID, p
 g_Players = {}				-- { i = player }
 g_Vehicles = {}				-- { player = vehicle }
 
+-- Puerta de descarga del mapa (ver logic/download_gate.lua).
+g_Downloading = {}          -- { player = joinedAtMs }
+g_MapDownload = nil         -- { start, estimate, ceiling }
+local g_GateSignature = nil -- evita repetir el clientCall en cada tick
+
+function isPlayerDownloading(player)
+	return g_Downloading[player] ~= nil
+end
+
+local function mapClientBytes(resource)
+	local resourceName = getResourceName(resource)
+	local meta = xmlLoadFile(':' .. resourceName .. '/meta.xml')
+	if not meta then
+		return 0
+	end
+
+	local total = 0
+	local function addFile(src)
+		if not src or src == '' then
+			return
+		end
+		local handle = fileOpen(':' .. resourceName .. '/' .. src, true)
+		if handle then
+			total = total + (fileGetSize(handle) or 0)
+			fileClose(handle)
+		end
+	end
+
+	for _, node in ipairs(xmlNodeGetChildren(meta)) do
+		local nodeName = xmlNodeGetName(node)
+		if nodeName == 'file' then
+			addFile(xmlNodeGetAttribute(node, 'src'))
+		elseif nodeName == 'script' or nodeName == 'config' then
+			if xmlNodeGetAttribute(node, 'type') ~= 'server' then
+				addFile(xmlNodeGetAttribute(node, 'src'))
+			end
+		end
+	end
+
+	xmlUnloadFile(meta)
+	return total
+end
+
+function startDownloadGate(resource)
+	local start = getTickCount()
+	local estimate = DownloadGate.estimate(mapClientBytes(resource))
+	g_MapDownload = {
+		start = start,
+		estimate = estimate,
+		ceiling = DownloadGate.ceiling(start, estimate),
+	}
+
+	g_Downloading = {}
+	for _, player in ipairs(getElementsByType('player')) do
+		g_Downloading[player] = start
+		setElementFrozen(player, true)
+	end
+
+	g_GateSignature = 'waiting|'
+	clientCall(root, 'notifyDownloadGate', 'waiting', {})
+end
+
+local function downloadPendingPlayers()
+	local list = {}
+	for player, joinedAt in pairs(g_Downloading) do
+		if isElement(player) then
+			list[#list + 1] = { name = getPlayerName(player), joinedAt = joinedAt }
+		end
+	end
+	return list
+end
+
+-- Devuelve true cuando el lobby puede largar: todos descargaron o todos
+-- pasaron su deadline. Mantiene el cartel del cliente al dia.
+function updateDownloadGate()
+	if not g_MapDownload then
+		return true
+	end
+
+	local allReady, allPastDeadline, pendingNames =
+		DownloadGate.pending(getTickCount(), downloadPendingPlayers(), g_MapDownload.start, g_MapDownload.estimate, g_MapDownload.ceiling)
+
+	local state = 'waiting'
+	if g_CurrentRaceMode and g_CurrentRaceMode.running then
+		state = 'launched'
+	end
+	local signature = state .. '|' .. table.concat(pendingNames, ',')
+	if signature ~= g_GateSignature then
+		g_GateSignature = signature
+		clientCall(root, 'notifyDownloadGate', state, pendingNames)
+	end
+
+	return allReady or allPastDeadline
+end
+
+addEvent('race:requestMapName', true)
+addEventHandler('race:requestMapName', root,
+	function()
+		if checkClient(false, source, 'race:requestMapName') then return end
+		if g_currentMap then
+			clientCall(source, 'notifyMapResource', getResourceName(g_currentMap))
+		end
+		if g_MapDownload then
+			updateDownloadGate()
+		end
+	end
+)
+
+addEvent('mapClientLoaded', true)
+addEventHandler('mapClientLoaded', root,
+	function()
+		if checkClient(false, source, 'mapClientLoaded') then return end
+		if not g_Downloading[source] then return end
+
+		g_Downloading[source] = nil
+		setElementFrozen(source, false)
+		updateDownloadGate()
+
+		-- Grid si todavia no largo; join tardio si la ronda esta corriendo.
+		-- joinHandlerBoth usa source como jugador en el camino de evento.
+		local action = DownloadGate.actionFor(g_RaceStateName, 'loaded')
+		if action == 'grid' or action == 'late-join' then
+			joinHandlerBoth()
+		end
+	end
+)
+
 
 
 addEventHandler('onPlayerJoin', root,
@@ -55,11 +182,13 @@ addEventHandler('onGamemodeMapStart', root,
 		for i,player in ipairs(getElementsByType('player')) do
 			setPlayerNotReady(player)
 		end
+		startDownloadGate(mapres)
 		-- tell clients new map is loading
 		clientCall(root, 'notifyLoadingMap',
 			getResourceInfo(mapres, "name") or getResourceName(mapres),
 			g_GameOptions.showauthorname and getResourceInfo( mapres , "author"),
-			g_GameOptions.showmapinfo and getResourceInfo( mapres, "description")
+			g_GameOptions.showmapinfo and getResourceInfo( mapres, "description"),
+			getResourceName(mapres)
 		)
 
 		if g_CurrentRaceMode then
@@ -493,6 +622,15 @@ g_RaceStartCountdown:addClientHook(0, 'playSoundFrontEnd', 45)
 -- note: player is always nil on entry
 
 function joinHandlerByEvent()
+	if g_Downloading[source] then return end
+	if g_MapDownload and g_currentMap and g_CurrentRaceMode then
+		-- Jugador nuevo con un mapa ya cargado: primero tiene que descargarlo.
+		g_Downloading[source] = getTickCount()
+		setElementFrozen(source, true)
+		clientCall(source, 'notifyMapResource', getResourceName(g_currentMap))
+		updateDownloadGate()
+		return
+	end
 	setPlayerNotReady(source)
 	joinHandlerBoth()
 end
@@ -521,14 +659,14 @@ function joinHandlerBoth(player)
 	end
 	if TimerManager.hasTimerFor("spawn") then
 		for i,p in ipairs(getElementsByType('player')) do
-			if not table.find(g_Players, p) then
+			if not table.find(g_Players, p) and not isPlayerDownloading(p) then
 				player = p
 				break
 			end
 		end
 		if not player then
-			-- Is everyone ready?
-			if howManyPlayersNotReady() == 0 then
+			-- Todos descargados (o pasado el deadline) y listos?
+			if updateDownloadGate() and howManyPlayersNotReady() == 0 then
 				TimerManager.destroyTimersFor("spawn")
 				if stateAllowsGridCountdown() then
 					gotoState('GridCountdown')
@@ -827,6 +965,7 @@ end
 
 addEventHandler('onPlayerWasted', root,
 	function()
+		if isPlayerDownloading(source) then return end
 		if g_CurrentRaceMode then
 			if not g_CurrentRaceMode.startTick then
 				local x, y, z = getElementPosition(source)
@@ -1223,6 +1362,7 @@ addEvent('onClientNotifySpectate', true)
 addEventHandler('onClientNotifySpectate', root,
 	function(enable)
 		if checkClient( false, source, 'onClientNotifySpectate' ) then return end
+		if isPlayerDownloading(source) then return end
 		setPlayerSpectating(source, enable)
 	end
 )
@@ -1251,9 +1391,7 @@ g_NotReady = {}			 -- { player = bool }
 g_NotReadyDisplay = nil
 g_NotReadyTextItems = {}
 g_NotReadyDisplayOnTime = 0
-g_JoinerExtraWait = nil
 g_NotReadyTimeout = nil
-g_NotReadyMaxWait = nil
 
 -- Remove ref if player quits
 addEventHandler('onPlayerQuit', root,
@@ -1263,26 +1401,12 @@ addEventHandler('onPlayerQuit', root,
 	end
 )
 
--- Give 10 seconds for joining players to become not ready
-addEventHandler('onPlayerJoining', root,
-	function()
-		g_JoinerExtraWait = getTickCount() + 10000
-	end
-)
-
--- Give 5 seconds for first player to start joining
-addEventHandler('onGamemodeMapStart', root,
-	function(mapres)
-		g_JoinerExtraWait = getTickCount() + 5000
-		g_NotReadyMaxWait = false
-	end
-)
-
 -- Give 30 seconds for not ready players to become ready
 function setPlayerNotReady( player )
 	g_NotReady[player] = true
-	g_NotReadyTimeout = getTickCount() + 20000 + 10000
-	if _DEBUG_TIMING then g_NotReadyTimeout = g_NotReadyTimeout - 15000 end
+	-- Colchon para el cliente ya spawneado que no manda onNotifyPlayerReady.
+	-- La espera por la descarga la maneja updateDownloadGate().
+	g_NotReadyTimeout = getTickCount() + 15000
 	activateNotReadyText()
 end
 
@@ -1290,16 +1414,7 @@ end
 function setPlayerReady( player )
 	setPlayerStatus( player, "alive", nil )
 	g_NotReady[player] = false
-	g_NotReadyTimeout = getTickCount() + 20000
-	if _DEBUG_TIMING then g_NotReadyTimeout = g_NotReadyTimeout - 10000 end
-	-- Set max timeout to 30 seconds after first person is ready
-	if not g_NotReadyMaxWait then
-		g_NotReadyMaxWait = getTickCount() + 30000
-	end
-	-- If more than 10 players, and only one player not ready, limit max wait time to 5 seconds
-	if #g_Players > 10 and howManyPlayersNotReady() == 1 then
-		g_NotReadyMaxWait = math.min( g_NotReadyMaxWait, getTickCount() + 5000 )
-	end
+	g_NotReadyTimeout = getTickCount() + 15000
 end
 
 function isPlayerNotReady( player )
@@ -1314,14 +1429,8 @@ function howManyPlayersNotReady()
 			count = count + 1
 		end
 	end
-	if g_JoinerExtraWait and g_JoinerExtraWait > getTickCount() then
-		count = count + 1 -- If the JoinerExtraWait is set, pretend someone is not ready
-	end
 	if g_NotReadyTimeout and g_NotReadyTimeout < getTickCount() then
-		count = 0	   -- If the NotReadyTimeout has passed, pretend everyone is ready
-	end
-	if g_NotReadyMaxWait and g_NotReadyMaxWait < getTickCount() then
-		count = 0	   -- If the NotReadyMaxWait has passed, pretend everyone is ready
+		count = 0	   -- cliente spawneado que nunca aviso: no trabar el lobby
 	end
 	return count, names
 end

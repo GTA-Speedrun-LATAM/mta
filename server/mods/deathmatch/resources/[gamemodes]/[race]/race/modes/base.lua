@@ -134,9 +134,10 @@ function RaceMode:launch()
 	for _,spawnpoint in ipairs(RaceMode.getSpawnpoints()) do
 		spawnpoint.used = nil
 	end
-	-- Put all relevant players into the active player list
+	-- Put all relevant players into the active player list. Los que todavia no
+	-- descargaron el mapa entran cuando se spawnean (join tardio).
 	for _,player in ipairs(getElementsByType("player")) do
-		if not isPlayerFinished(player) then
+		if not isPlayerFinished(player) and not isPlayerDownloading(player) then
 			addActivePlayer( player )
 		end
 	end

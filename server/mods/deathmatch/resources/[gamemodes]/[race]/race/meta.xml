@@ -9,7 +9,8 @@
 
 	<script src="race_errorcodes.lua" type="shared"></script>
 
-	<script src="_common.lua" type="server"></script>
+	<script src="logic/download_gate.lua" type="shared"></script>
+<script src="_common.lua" type="server"></script>
 	<script src="_joiner.lua" type="server"></script>
 	<script src="util_server.lua" type="server"></script>
 	<script src="racemap.lua" type="server"></script>
