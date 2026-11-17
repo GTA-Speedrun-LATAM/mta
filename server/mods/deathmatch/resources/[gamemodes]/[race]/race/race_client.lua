@@ -531,6 +531,9 @@ function updateOptions ( gameoptions, mapoptions )
 end
 
 function launchRace(duration)
+	-- Broadcast a root: si todavia esta descargando el mapa, esta carrera no
+	-- lo incluye (entra despues con initRace y su propio launchRace).
+	if g_MapLoading then return end
 	g_Players = getElementsByType('player')
 	local playerSkin = getElementModel(localPlayer)
 
@@ -1078,6 +1081,8 @@ function startHurry()
 end
 
 function setTimeLeft(timeLeft)
+	-- Sin initRace no hay g_StartTick: el broadcast no aplica.
+	if g_MapLoading then return end
 	g_Duration = (getTickCount() - g_StartTick) + timeLeft
 end
 
@@ -1528,6 +1533,9 @@ end
 -----------------------------------------------------------------------
 
 function raceTimeout()
+	-- El que sigue descargando no esta en la ronda: no apagarle los controles
+	-- ni dispararle onClientPlayerOutOfTime.
+	if g_MapLoading then return end
 	removeEventHandler('onClientRender', root, updateTime)
 	if g_CurrentCheckpoint then
 		destroyCheckpoint(g_CurrentCheckpoint)

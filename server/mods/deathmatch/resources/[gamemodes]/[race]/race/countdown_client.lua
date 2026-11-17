@@ -4,7 +4,14 @@ Countdown.__index = Countdown
 Countdown.instances = {}
 
 function Countdown.call(id, fn, ...)
+	-- Cliente que todavia esta descargando el mapa: el server broadcastea los
+	-- countdowns a root, pero sin initRace no hay estado de carrera (ni
+	-- g_GameOptions). Se ignoran hasta que entre a la ronda.
+	if g_MapLoading then return end
 	if not Countdown.instances[id] then
+		-- Entro despues del 'start' (p. ej. termino de descargar en pleno
+		-- countdown): no crear una instancia vacia por cada update.
+		if fn ~= 'start' then return end
 		Countdown.instances[id] = setmetatable({ id = id }, Countdown)
 	end
 	Countdown[fn](Countdown.instances[id], ...)
