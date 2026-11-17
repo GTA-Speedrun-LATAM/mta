@@ -182,14 +182,15 @@ addEventHandler('onGamemodeMapStart', root,
 		for i,player in ipairs(getElementsByType('player')) do
 			setPlayerNotReady(player)
 		end
-		startDownloadGate(mapres)
-		-- tell clients new map is loading
+		-- tell clients new map is loading (fade a negro + nombre del resource)
 		clientCall(root, 'notifyLoadingMap',
 			getResourceInfo(mapres, "name") or getResourceName(mapres),
 			g_GameOptions.showauthorname and getResourceInfo( mapres , "author"),
 			g_GameOptions.showmapinfo and getResourceInfo( mapres, "description"),
 			getResourceName(mapres)
 		)
+		-- Despues del fade: congelar y marcar a todos como downloading.
+		startDownloadGate(mapres)
 
 		if g_CurrentRaceMode then
 			outputDebugString('Unloading previous map')
