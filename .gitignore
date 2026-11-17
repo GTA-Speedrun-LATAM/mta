@@ -22,6 +22,10 @@ server/mods/deathmatch/banlist.xml
 server/mods/deathmatch/server-id.keys
 server/mods/deathmatch/neon-identity.keys
 server/mods/deathmatch/mtaserver.conf
+
+# Scratch del editor de mapas (se regenera al abrir/testear mapas)
+server/mods/deathmatch/resources/editor_test/
+server/mods/deathmatch/resources/editor_dump/
 **/autologin/encryption_key.txt
 
 # Engine built into the image, copied into the volume at install/boot
@@ -31,3 +35,6 @@ server/.engine-version
 
 # Artefactos de trabajo de skills (planes/specs locales)
 docs/superpowers/
+
+# Dependencias de tests Node (fengari)
+node_modules/
