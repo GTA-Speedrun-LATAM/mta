@@ -125,9 +125,9 @@ end
 addEvent('race:requestMapName', true)
 addEventHandler('race:requestMapName', root,
 	function()
-		if checkClient(false, source, 'race:requestMapName') then return end
+		if checkClient(false, client, 'race:requestMapName') then return end
 		if g_currentMap then
-			clientCall(source, 'notifyMapResource', getResourceName(g_currentMap))
+			clientCall(client, 'notifyMapResource', getResourceName(g_currentMap))
 		end
 		if g_MapDownload then
 			updateDownloadGate()
@@ -138,42 +138,44 @@ addEventHandler('race:requestMapName', root,
 addEvent('gate:joinRace', true)
 addEventHandler('gate:joinRace', root,
 	function()
-		if checkClient(false, source, 'gate:joinRace') then return end
-		if not g_JoinReady[source] then return end
+		local player = client
+		if checkClient(false, player, 'gate:joinRace') then return end
+		if not g_JoinReady[player] then return end
 		if DownloadGate.actionFor(g_RaceStateName, 'loaded') ~= 'late-join' then
 			-- La ronda termino mientras esperaba: se limpia y espera el proximo mapa.
-			g_JoinReady[source] = nil
-			clientCall(source, 'notifyJoinReady', false)
+			g_JoinReady[player] = nil
+			clientCall(player, 'notifyJoinReady', false)
 			return
 		end
 
-		g_JoinReady[source] = nil
-		clientCall(source, 'notifyJoinReady', false)
-		setElementFrozen(source, false)
-		joinHandlerBoth()
+		g_JoinReady[player] = nil
+		clientCall(player, 'notifyJoinReady', false)
+		setElementFrozen(player, false)
+		joinHandlerBoth(player, true)
 	end
 )
 
 addEvent('mapClientLoaded', true)
 addEventHandler('mapClientLoaded', root,
 	function()
-		if checkClient(false, source, 'mapClientLoaded') then return end
-		if not g_Downloading[source] then return end
+		local player = client
+		if checkClient(false, player, 'mapClientLoaded') then return end
+		if not g_Downloading[player] then return end
 
-		g_Downloading[source] = nil
+		g_Downloading[player] = nil
 		updateDownloadGate()
 
 		-- Grid si todavia no largo. Si la ronda ya empezo, espera la B del
 		-- jugador (no lo spawneamos a la fuerza).
 		local action = DownloadGate.actionFor(g_RaceStateName, 'loaded')
 		if action == 'grid' then
-			setElementFrozen(source, false)
-			joinHandlerBoth()
+			setElementFrozen(player, false)
+			joinHandlerBoth(player, true)
 		elseif action == 'late-join' then
-			g_JoinReady[source] = true
-			clientCall(source, 'notifyJoinReady', true)
+			g_JoinReady[player] = true
+			clientCall(player, 'notifyJoinReady', true)
 		else
-			setElementFrozen(source, false)
+			setElementFrozen(player, false)
 		end
 	end
 )
@@ -666,7 +668,7 @@ function joinHandlerByTimer()
 	joinHandlerBoth()
 end
 
-function joinHandlerBoth(player)
+function joinHandlerBoth(player, isJoining)
 	if #g_Spawnpoints == 0 then
 		-- start vote if no map is loaded
 		if not TimerManager.hasTimerFor("watchdog") then
@@ -704,9 +706,11 @@ function joinHandlerBoth(player)
 			return
 		end
 	end
-	local bPlayerJoined = not player
+	local bPlayerJoined = isJoining or not player
 	if bPlayerJoined then
-		player = source
+		if not player then
+			player = source
+		end
 		setPlayerStatus( player, "joined", "" )
 	else
 		setPlayerStatus( player, "not ready", "" )
