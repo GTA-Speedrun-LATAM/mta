@@ -27,7 +27,6 @@ g_Vehicles = {}				-- { player = vehicle }
 
 -- Puerta de descarga del mapa (ver logic/download_gate.lua).
 g_Downloading = {}          -- { player = joinedAtMs }
-g_JoinReady = {}            -- { player = true } descargo tarde, espera la B
 g_MapDownload = nil         -- { start, estimate, ceiling }
 local g_GateSignature = nil -- evita repetir el clientCall en cada tick
 
@@ -70,6 +69,15 @@ local function mapClientBytes(resource)
 end
 
 function startDownloadGate(resource)
+	-- En el editor (preview/full test) no hay puerta: el cliente la tiene
+	-- apagada (isEditor) y nunca manda mapClientLoaded, asi que marcar a los
+	-- jugadores como downloading los dejaria congelados sin spawnear.
+	if isEditor() then
+		g_MapDownload = nil
+		g_Downloading = {}
+		return
+	end
+
 	local start = getTickCount()
 	local estimate = DownloadGate.estimate(mapClientBytes(resource))
 	g_MapDownload = {
@@ -79,7 +87,6 @@ function startDownloadGate(resource)
 	}
 
 	g_Downloading = {}
-	g_JoinReady = {}
 	for _, player in ipairs(getElementsByType('player')) do
 		g_Downloading[player] = start
 		setElementFrozen(player, true)
@@ -135,26 +142,6 @@ addEventHandler('race:requestMapName', root,
 	end
 )
 
-addEvent('gate:joinRace', true)
-addEventHandler('gate:joinRace', root,
-	function()
-		local player = client
-		if checkClient(false, player, 'gate:joinRace') then return end
-		if not g_JoinReady[player] then return end
-		if DownloadGate.actionFor(g_RaceStateName, 'loaded') ~= 'late-join' then
-			-- La ronda termino mientras esperaba: se limpia y espera el proximo mapa.
-			g_JoinReady[player] = nil
-			clientCall(player, 'notifyJoinReady', false)
-			return
-		end
-
-		g_JoinReady[player] = nil
-		clientCall(player, 'notifyJoinReady', false)
-		setElementFrozen(player, false)
-		joinHandlerBoth(player, true)
-	end
-)
-
 addEvent('mapClientLoaded', true)
 addEventHandler('mapClientLoaded', root,
 	function()
@@ -163,20 +150,22 @@ addEventHandler('mapClientLoaded', root,
 		if not g_Downloading[player] then return end
 
 		g_Downloading[player] = nil
+		setElementFrozen(player, false)
 		updateDownloadGate()
 
-		-- Grid si todavia no largo. Si la ronda ya empezo, espera la B del
-		-- jugador (no lo spawneamos a la fuerza).
-		local action = DownloadGate.actionFor(g_RaceStateName, 'loaded')
-		if action == 'grid' then
-			setElementFrozen(player, false)
+		-- Decision deterministica por estado (getRaceState nunca es nil).
+		local action = DownloadGate.actionFor(getRaceState(), 'loaded')
+		if action == 'late-join' then
+			-- Ronda en curso: entrar directo, sin pedir B.
 			joinHandlerBoth(player, true)
-		elseif action == 'late-join' then
-			g_JoinReady[player] = true
-			clientCall(player, 'notifyJoinReady', true)
-		else
-			setElementFrozen(player, false)
+		elseif action == 'grid' and getRaceState() == 'GridCountdown' then
+			-- Unico estado de grid sin spawn timer (ya se destruyo al largar el
+			-- countdown) y con el mapa cargado: spawn directo al grid. En
+			-- LoadingMap/NoMap/PreGridCountdown lo levanta el spawn timer apenas
+			-- el mapa termina de cargar (nunca se spawnea sin spawnpoints).
+			joinHandlerBoth(player)
 		end
+		-- 'ignore' (entre rondas): queda descongelado y espera el proximo mapa.
 	end
 )
 
@@ -652,8 +641,9 @@ g_RaceStartCountdown:addClientHook(0, 'playSoundFrontEnd', 45)
 
 function joinHandlerByEvent()
 	if g_Downloading[source] then return end
-	if g_MapDownload and g_currentMap and g_CurrentRaceMode then
-		-- Jugador nuevo con un mapa ya cargado: primero tiene que descargarlo.
+	if g_MapDownload and g_currentMap then
+		-- Jugador nuevo con un mapa cargandose o ya cargado: primero descarga.
+		-- No exige g_CurrentRaceMode (es nil durante LoadingMap).
 		g_Downloading[source] = getTickCount()
 		setElementFrozen(source, true)
 		clientCall(source, 'notifyMapResource', getResourceName(g_currentMap))

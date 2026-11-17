@@ -39,7 +39,6 @@ function gotoState(stateName)
 	if currentRaceStateName ~= stateName then
 		triggerEvent('onRaceStateChanging', root, stateName, currentRaceStateName )
 		currentRaceStateName = stateName
-		g_RaceStateName = stateName
 	end
 --[[
 	local levelInfo = getElementByID('mylevelinfo')

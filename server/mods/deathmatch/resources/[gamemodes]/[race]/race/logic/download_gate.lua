@@ -12,8 +12,12 @@ local MIN_SECONDS = 15
 local MAX_SECONDS = 180
 local CEILING_MS = 30000           -- techo extra sobre el estimate del mapa
 
--- Estados de race en los que un jugador cargado entra al grid.
+-- Estados de race en los que un jugador cargado entra al grid. Incluye
+-- LoadingMap/NoMap: el spawn todavia no existe, lo levanta el spawn timer
+-- apenas carga el mapa (nunca queda un jugador cargado sin spawnear).
 local GRID_STATES = {
+    NoMap = true,
+    LoadingMap = true,
     PreGridCountdown = true,
     GridCountdown = true,
 }
@@ -21,6 +25,7 @@ local GRID_STATES = {
 -- Estados en los que un jugador cargado entra a la ronda en curso.
 local LATE_STATES = {
     Running = true,
+    MidMapVote = true,
     SomeoneWon = true,
 }
 

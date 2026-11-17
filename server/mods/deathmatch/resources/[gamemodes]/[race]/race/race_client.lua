@@ -298,17 +298,16 @@ g_MapResourceName = nil
 g_MapLoading = false
 g_DownloadGateState = 'waiting'
 g_DownloadGateNames = {}
-g_JoinReady = false
+local g_MapLoadedSent = false      -- ya avisamos mapClientLoaded para este mapa
+local g_MapLoadedSentTick = 0
 
 function notifyMapResource( resourceName )
 	if not resourceName then return end
+	if resourceName ~= g_MapResourceName then
+		g_MapLoadedSent = false
+	end
 	g_MapResourceName = resourceName
 	g_MapLoading = not isEditor()
-
-	local resource = getResourceFromName( resourceName )
-	if resource and getResourceState( resource ) == 'running' then
-		triggerServerEvent( 'mapClientLoaded', resourceRoot )
-	end
 end
 
 function notifyDownloadGate( state, pendingNames )
@@ -317,44 +316,41 @@ function notifyDownloadGate( state, pendingNames )
 	g_DownloadGateNames = pendingNames or {}
 end
 
-function notifyJoinReady( ready )
-	g_JoinReady = ready and true or false
-end
-
--- La B ya esta bindeada a "Toggle spectator"; cuando la descarga termino y la
--- ronda esta corriendo, la usamos para pedir el join.
-addCommandHandler( 'Toggle spectator',
-	function()
-		if g_JoinReady then
-			triggerServerEvent( 'gate:joinRace', resourceRoot )
-		end
-	end
-)
-
 function notifyLoadingMap( mapName, authorName, description, resourceName )
 	fadeCamera( false, 0.0, 0,0,0 ) -- fadeout, instant, black
 	g_MapLoading = not isEditor()
 	g_DownloadGateState = 'waiting'
 	g_DownloadGateNames = {}
-	g_JoinReady = false
+	g_MapLoadedSent = false
 	notifyMapResource( resourceName )
 end
 
--- El resource del mapa arranca en el cliente cuando termino la descarga.
-addEventHandler( 'onClientResourceStart', root,
-	function( startedResource )
-		if not g_MapResourceName then return end
-		if getResourceName( startedResource ) == g_MapResourceName then
-			triggerServerEvent( 'mapClientLoaded', resourceRoot )
-		end
-	end
-)
+-- Poll de carga: mientras g_MapLoading, avisa mapClientLoaded apenas el
+-- resource del mapa esta running. Un timer (no un evento) evita los races de
+-- orden entre notifyLoadingMap y onClientResourceStart, y se auto-recupera:
+-- si el server no nos spawneo (evento perdido), reintenta a los 8s.
+local function checkMapLoaded()
+	if not g_MapLoading or not g_MapResourceName then return end
+	local resource = getResourceFromName( g_MapResourceName )
+	if not resource or getResourceState( resource ) ~= 'running' then return end
 
--- Al arrancar el client de race pedimos el resource del mapa: cubre el caso en
--- que el mapa ya estaba corriendo antes de registrar el handler de arriba.
+	local now = getTickCount()
+	if not g_MapLoadedSent then
+		g_MapLoadedSent = true
+		g_MapLoadedSentTick = now
+		triggerServerEvent( 'mapClientLoaded', resourceRoot )
+	elseif now - g_MapLoadedSentTick > 8000 then
+		g_MapLoadedSentTick = now
+		triggerServerEvent( 'mapClientLoaded', resourceRoot )
+	end
+end
+
+-- Al arrancar el client de race pedimos el resource del mapa (cubre el caso en
+-- que el mapa ya estaba corriendo) y arrancamos el poll de carga.
 addEventHandler( 'onClientResourceStart', resourceRoot,
 	function()
 		triggerServerEvent( 'race:requestMapName', resourceRoot )
+		setTimer( checkMapLoaded, 400, 0 )
 	end
 )
 
@@ -366,10 +362,8 @@ addEventHandler( 'onClientRender', root,
 		local state = g_DownloadGateState or 'waiting'
 
 		local line
-		if g_JoinReady then
-			line = 'Descarga completa. Presiona B para unirte a la carrera.'
-		elseif state == 'launched' then
-			line = 'La carrera ya comenzo. No puedes unirte hasta terminar de descargar el mapa.'
+		if state == 'launched' then
+			line = 'Descargando el mapa. Entraras a la carrera en curso al terminar.'
 		else
 			line = 'Descargando el mapa. Si alguien tarda demasiado, la carrera comienza sin el.'
 		end
@@ -378,7 +372,7 @@ addEventHandler( 'onClientRender', root,
 			tocolor( 255, 255, 255, 240 ), 1.2, 'default-bold', 'center', 'center', true, false )
 
 		local pending = #g_DownloadGateNames
-		if not g_JoinReady and state ~= 'launched' and pending > 0 then
+		if state ~= 'launched' and pending > 0 then
 			local text = pending == 1 and 'Esperando a 1 jugador.' or ('Esperando a %d jugadores.'):format( pending )
 			dxDrawText( text, 0, screenH * 0.50, screenW, screenH * 0.55,
 				tocolor( 200, 200, 200, 220 ), 1.0, 'default', 'center', 'center', true, false )
@@ -412,7 +406,6 @@ function initRace(vehicle, checkpoints, objects, pickups, mapoptions, ranked, du
 	triggerEvent('onClientMapStarting', localPlayer, mapinfo )
 
 	g_MapLoading = false
-	g_JoinReady = false
 
 	fadeCamera(true)
 	showHUD(false)
