@@ -128,7 +128,7 @@ class BundleTextTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.factory = ResourceFactory(Path(self.tmp.name))
 
-    def test_each_source_is_wrapped_in_do_block_with_marker(self) -> None:
+    def test_each_source_is_wrapped_in_a_function_with_marker(self) -> None:
         directory = self.factory.make(
             "wrap", META_TWO_CLIENT, {"a.lua": "print('a')", "b.lua": "print('b')", "s.lua": "--"}
         )
@@ -138,7 +138,8 @@ class BundleTextTests(unittest.TestCase):
 
         self.assertIn("-- #src: a.lua", text)
         self.assertIn("-- #src: b.lua", text)
-        self.assertIn("do\nprint('a')\nend", text)
+        self.assertIn("local function __srcload_1(...)\nprint('a')\nend", text)
+        self.assertIn("__srcload_1(...)", text)
         self.assertLess(text.index("a.lua"), text.index("b.lua"))
 
     def test_rewrite_meta_removes_client_scripts_and_inserts_bundle(self) -> None:
@@ -543,3 +544,49 @@ class CompileFailureTests(unittest.TestCase):
                 compile=True,
                 compiler=Path(self.tmp.name) / "no-existe",
             )
+
+
+META_RETURN = """<meta>
+    <script src="modulo.lua" type="client"></script>
+    <script src="despues.lua" type="client"></script>
+</meta>
+"""
+
+
+class TopLevelReturnTests(unittest.TestCase):
+    """Un `return` de tope de archivo no debe cortar el resto del bundle."""
+
+    def setUp(self) -> None:
+        self.module = load_module()
+        self.tmp = tempfile.TemporaryDirectory(prefix="bundle-return-")
+        self.addCleanup(self.tmp.cleanup)
+        self.factory = ResourceFactory(Path(self.tmp.name))
+
+    def test_source_with_top_level_return_does_not_stop_the_bundle(self) -> None:
+        import shutil
+        import subprocess
+
+        lua = shutil.which("lua5.1") or shutil.which("luajit")
+        if not lua:
+            self.skipTest("sin lua5.1/luajit")
+
+        directory = self.factory.make(
+            "ret",
+            META_RETURN,
+            {
+                "modulo.lua": "Modulo = {}\nreturn Modulo\n",
+                "despues.lua": "Ejecutado = 'si'\n",
+            },
+        )
+        plan = self.module.plan_resource(directory)
+        bundle = Path(self.tmp.name) / "bundle.lua"
+        bundle.write_text(self.module.render_bundle(plan), encoding="utf-8")
+
+        result = subprocess.run(
+            [lua, "-e", f"dofile('{bundle}'); print(Ejecutado or 'no')"],
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "si")

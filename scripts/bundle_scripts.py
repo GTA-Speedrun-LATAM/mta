@@ -179,14 +179,18 @@ def render_bundle(
     parts = [
         "-- Generado por scripts/bundle_scripts.py. No editar a mano.",
         f"-- Bundle de cliente del resource '{plan.resource}' ({len(plan.sources)} scripts).",
+        "-- Cada fuente va en su propia funcion: un `return` de tope de archivo",
+        "-- (los modulos que devuelven una tabla) corta solo ese archivo y no el",
+        "-- resto del bundle, como pasaba con un bloque `do ... end`.",
         "",
     ]
-    for rel in plan.sources:
+    for index, rel in enumerate(plan.sources, start=1):
         body = read(rel).replace("\r\n", "\n").rstrip("\n")
         parts.append(f"-- #src: {rel}")
-        parts.append("do")
+        parts.append(f"local function __srcload_{index}(...)")
         parts.append(body)
         parts.append("end")
+        parts.append(f"__srcload_{index}(...)")
         parts.append("")
     return "\n".join(parts).rstrip("\n") + "\n"
 
