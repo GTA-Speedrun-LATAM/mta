@@ -59,6 +59,18 @@ Sin reinicio de proceso, el CD hace:
 Así el cliente nunca pide un file que todavía no está en R2. Si el release pide
 reinicio de proceso, el cache se regenera al boot y el sync corre tras el boot.
 
+### Reset y poda de `http-client-files`
+
+Además de podar, el agente **borra el directorio del cache de cada resource que
+va a recargar** (`reload`/`added`/`removed`) durante `apply`, cuando el CD ya
+mandó los `stop`. El `reload` posterior lo regenera con exactamente lo que hoy
+está declarado en el `meta.xml`.
+
+Motivo: MTA no poda ese directorio, así que un archivo que deja de estar
+declarado (por ejemplo al empaquetar los scripts en un bundle) seguiría
+publicado en R2 para siempre. La poda por archivo huérfano (abajo) queda como
+red de seguridad para resources eliminados.
+
 ### Poda de `http-client-files`
 
 MTA **no** borra del cache los archivos que dejaron de estar declarados: el

@@ -165,6 +165,48 @@ class AgentFlowTests(DeployTestCase):
         self.assertEqual((self.root / RACE_FILE).read_text(), "old\n")
         self.assertEqual(agent.store.current()["tag"], "v1.0.0")
 
+    def test_apply_clears_http_cache_of_reloaded_resources(self) -> None:
+        """El cache de los resources que se recargan se borra para que MTA lo regenere.
+
+        MTA no poda http-client-files: si un archivo deja de estar declarado su
+        copia queda y el sync nunca la borra de R2.
+        """
+        cfg = self._cfg_with_tree()
+        with cfg.server_log.open("a", encoding="utf-8") as handle:
+            handle.write("start: Resource 'race' started\n")
+        new_body = b"-- new\n"
+        asset = self._tar("server-update.tar.gz", {RACE_FILE: new_body})
+        self._manifest(
+            cfg,
+            mode="hot",
+            changes={"modified": [RACE_FILE], "added": [], "deleted": []},
+            asset=asset,
+            files={RACE_FILE: sha256_bytes(new_body)},
+        )
+        agent = Agent(cfg, mta=FakeMta({"race": "running"}))
+        agent.handle_prepare(
+            {
+                "schema": 1,
+                "id": "h1",
+                "action": "prepare",
+                "repo": "test/repo",
+                "tag": "v1.1.0",
+                "manifest_path": ".deploy/download/update.json",
+            }
+        )
+
+        stale = cfg.http_client_files / "race" / "old_client.lua"
+        stale.parent.mkdir(parents=True, exist_ok=True)
+        stale.write_text("old", encoding="utf-8")
+        untouched = cfg.http_client_files / "otro" / "keep.png"
+        untouched.parent.mkdir(parents=True, exist_ok=True)
+        untouched.write_text("keep", encoding="utf-8")
+
+        agent.handle_apply({"id": "h1", "action": "apply"})
+
+        self.assertFalse((cfg.http_client_files / "race").exists())
+        self.assertTrue(untouched.is_file())
+
     def test_restart_mode(self) -> None:
         cfg = self._cfg_with_tree()
         template = b"<config><resource src=\"race\" startup=\"1\" protected=\"0\"></resource></config>\n"

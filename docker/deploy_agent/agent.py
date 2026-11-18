@@ -4,6 +4,7 @@ import fcntl
 import logging
 import logging.handlers
 import os
+import shutil
 import signal
 import sys
 import time
@@ -547,11 +548,21 @@ class Agent:
             self._rollback_after_failure(request_id)
             raise
 
+        plan = state.get("plan") or {}
+        # Los resources a recargar estan parados (el CD mando los stop antes de
+        # apply): se borra su cache HTTP para que el reload lo regenere con lo
+        # que hoy esta declarado. MTA no poda ese directorio y el sync a R2
+        # compara contra el, asi que sin esto los archivos que dejan de
+        # declararse (por ejemplo al empaquetarlos en un bundle) quedan
+        # publicados para siempre.
+        cache_reset = self._reset_http_cache(plan)
+
         offset = log_size(self.cfg.server_log)
         apply_result = {
             "written": len(result.get("written", [])),
             "deleted": len(result.get("deleted", [])),
             "backup": state.get("backup"),
+            "cache_reset": cache_reset,
         }
         state["verify_offset"] = offset
         state["apply"] = apply_result
@@ -569,7 +580,6 @@ class Agent:
             }
         )
 
-        plan = state.get("plan") or {}
         common = {
             "id": request_id,
             "tag": state.get("tag"),
@@ -641,6 +651,33 @@ class Agent:
             tag=tag,
             sync={**result.as_dict(), "pruned": len(pruned)},
         )
+
+    def _reset_http_cache(self, plan: dict[str, Any]) -> list[str]:
+        """Borra el cache HTTP de los resources que se van a recargar."""
+        cache = self.cfg.http_client_files
+        if not cache.is_dir():
+            return []
+        resources = plan.get("resources") or {}
+        names: set[str] = set()
+        for key in ("reload", "added", "removed"):
+            names.update(str(name) for name in resources.get(key) or [])
+        wiped: list[str] = []
+        for name in sorted(names):
+            target = cache / name
+            if not target.is_dir():
+                continue
+            try:
+                shutil.rmtree(target)
+                wiped.append(name)
+            except OSError as exc:
+                log.warning("no se pudo limpiar el cache de %s: %s", name, exc)
+        if wiped:
+            log.info(
+                "cache: %s resources regenerados desde cero (%s...)",
+                len(wiped),
+                ", ".join(wiped[:5]),
+            )
+        return wiped
 
     def _prune_http_cache(self) -> list[str]:
         """Elimina del cache HTTP los archivos que ya no existen en el arbol.
