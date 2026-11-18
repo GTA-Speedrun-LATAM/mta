@@ -156,6 +156,42 @@ comparando los `sha256` de las fuentes contra `icons/sheet.manifest.json`.
 Si el PNG nuevo cambia de ancho, revisá además `iconWidths` en
 `killmessages/definitions.lua`: el HUD no consulta el tamaño en runtime.
 
+### Probar el bundle de scripts de cliente
+
+El release empaqueta los scripts de cliente de cada resource en un solo archivo
+compilado (`compiled/client_bundle.lua`). Para probarlo sin tocar `./server`:
+
+```bash
+# 1. generar un árbol con los bundles (no modifica el working tree)
+python3 scripts/bundle_scripts.py --out build/bundled
+
+# 2. sólo un resource (recomendado para el primer spike)
+python3 scripts/bundle_scripts.py --out build/bundled --only parachute
+
+# 3. levantar el server contra ese árbol
+SERVER_DIR=./build/bundled docker compose up
+```
+
+`build/` está en `.gitignore`. Los fuentes no se borran: el `meta.xml` deja de
+declararlos y el cliente sólo descarga el bundle. Los errores en runtime
+apuntan al bundle; para ubicarlos, buscá el marcador `-- #src: <archivo>` más
+cercano (el bundle sin compilar se puede generar con `--no-compile`).
+
+Si el compilador falla, el script sale con error: nunca deja un bundle en
+fuente. El binario oficial (`scripts/bin/luac_mta`) está fijado por sha256 en
+`scripts/bundle_scripts.py`.
+
+Dos límites conocidos:
+
+- **Compilación**: este engine no ejecuta el formato ofuscado de MTA
+  (`luac_mta -e/-e2/-e3`, header `1c4d7662`): el script se descarga y no corre,
+  sin log. Por eso el default es `--level s` (bytecode plano, sin nombres de
+  locales ni líneas). Se puede probar otro nivel con `--level 1|2|3`.
+- **Tamaño**: arriba de `MAX_BUNDLE_BYTES` (1 MiB) el compilador deja de
+  funcionar (consulta a su servidor de verificación y devuelve 413). Los
+  resources que se pasan se saltean y conservan sus scripts originales; hoy es
+  sólo `[gameplay]/traffic` (17 MB).
+
 ## Trabajar sobre la imagen
 
 Solo si cambiaste `docker/**` (Dockerfile, entrypoint, agente, engine) o

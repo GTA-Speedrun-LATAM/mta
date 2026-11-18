@@ -34,6 +34,15 @@ jobs:
         id: vars
         run: echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
+      # El compilador de MTA no es determinístico: sin cache, cada release
+      # publica todos los bundles de nuevo (re-descarga para todos los clientes).
+      - name: Cache de bundles compilados
+        uses: actions/cache@v4
+        with:
+          path: build/luac-cache
+          key: luac-${{ hashFiles('scripts/bin/luac_mta', 'scripts/bundle_scripts.py') }}
+          restore-keys: luac-
+
       - name: Build release assets
         run: |
           PREVIOUS="${{ inputs.previous_tag }}"

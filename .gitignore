@@ -42,3 +42,6 @@ node_modules/
 # Archivos de intercambio de editores (*.kate-swp, *.swp del vim)
 *.kate-swp
 *.swp
+
+# Salidas de build local (bundles, cache de compilacion)
+build/
