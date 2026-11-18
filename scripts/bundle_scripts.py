@@ -43,7 +43,7 @@ RESOURCE_ROOT = "mods/deathmatch/resources"
 
 # Subir esto fuerza a republicar todos los bundles en el próximo release
 # (el release lo compara con el del tag anterior via bundles.json).
-BUNDLER_VERSION = 1
+BUNDLER_VERSION = 2
 
 SKIP_RESOURCES = {"resourcemanager", "resourcebrowser", "webadmin", "deploy_api"}
 MIN_CLIENT_SCRIPTS = 2
