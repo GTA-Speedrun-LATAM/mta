@@ -38,3 +38,7 @@ docs/superpowers/
 
 # Dependencias de tests Node (fengari)
 node_modules/
+
+# Archivos de intercambio de editores (*.kate-swp, *.swp del vim)
+*.kate-swp
+*.swp
