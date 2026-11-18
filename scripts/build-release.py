@@ -17,6 +17,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -32,6 +33,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "docker"))
 
 from deploy_agent.paths import is_runtime, is_resource_path, normalize  # noqa: E402
+import importlib.util  # noqa: E402
+
+_BUNDLER_SPEC = importlib.util.spec_from_file_location(
+    "bundle_scripts", REPO_ROOT / "scripts" / "bundle_scripts.py"
+)
+bundle_scripts = importlib.util.module_from_spec(_BUNDLER_SPEC)
+sys.modules["bundle_scripts"] = bundle_scripts
+_BUNDLER_SPEC.loader.exec_module(bundle_scripts)
 from deploy_agent.release import validate_repo, validate_tag  # noqa: E402
 from deploy_agent.util import sha256_bytes, sha256_file, utc_now  # noqa: E402
 
@@ -240,74 +249,75 @@ def parse_gamemodes(repo: Repo, ref: str, resources: Iterable[ResourceInfo]) -> 
     return modes
 
 
-def build_template(repo: Repo, ref: str, tag: str, repo_name: str, out: Path) -> dict[str, Any]:
-    with tempfile.TemporaryDirectory(prefix="speedrun-template-") as tmp:
-        tmp_path = Path(tmp)
-        archive = tmp_path / "template.tar"
-        repo.run(
-            "archive",
-            "--format=tar",
-            "-o",
-            str(archive),
-            ref,
-            "server",
-        )
-        extracted = tmp_path / "root"
-        extracted.mkdir()
-        with tarfile.open(archive) as tar:
-            try:
-                tar.extractall(extracted, filter="data")
-            except TypeError:
-                tar.extractall(extracted)
-        version = {
-            "schema": 1,
-            "tag": tag,
-            "repo": repo_name,
-            "built_at": utc_now(),
-        }
-        (extracted / "server" / "version.json").write_text(
-            json.dumps(version, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
-        target = out / TEMPLATE_NAME
-        with tarfile.open(target, "w:gz") as tar:
-            base = extracted / "server"
-            for path in sorted(base.rglob("*")):
-                rel = path.relative_to(base).as_posix()
-                # Runtime data and the image-owned engine never ship in the
-                # template.
-                if is_runtime(rel):
-                    continue
-                tar.add(
-                    path,
-                    arcname=rel,
-                    recursive=False,
-                )
+def materialize(repo: Repo, ref: str, dest: Path) -> None:
+    """Extrae `server/` de `ref` en `dest` (que pasa a ser el árbol server)."""
+    archive = dest.parent / f"{dest.name}.tar"
+    repo.run("archive", "--format=tar", "-o", str(archive), ref, "server")
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive) as tar:
+        try:
+            tar.extractall(dest, filter="data")
+        except TypeError:
+            tar.extractall(dest)
+    # El tar trae server/<...>; se aplana.
+    inner = dest / "server"
+    if inner.is_dir():
+        for item in sorted(inner.iterdir()):
+            shutil.move(str(item), str(dest / item.name))
+        inner.rmdir()
+
+
+def bundle_tree(tree: Path, *, compiler: Path, cache_dir: Path) -> dict[str, Any]:
+    """Aplica bundles + compilación sobre un árbol ya materializado."""
+    return bundle_scripts.transform_tree(
+        tree,
+        None,
+        compile=True,
+        compiler=compiler,
+        cache_dir=cache_dir,
+        in_place=True,
+    )
+
+
+def build_template(tree: Path, tag: str, repo_name: str, out: Path) -> dict[str, Any]:
+    version = {
+        "schema": 1,
+        "tag": tag,
+        "repo": repo_name,
+        "built_at": utc_now(),
+    }
+    (tree / "version.json").write_text(
+        json.dumps(version, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    target = out / TEMPLATE_NAME
+    with tarfile.open(target, "w:gz") as tar:
+        for path in sorted(tree.rglob("*")):
+            rel = path.relative_to(tree).as_posix()
+            # Runtime data and the image-owned engine never ship in the template.
+            if is_runtime(rel):
+                continue
+            tar.add(path, arcname=rel, recursive=False)
     return {
         "name": TEMPLATE_NAME,
-        "sha256": sha256_file(out / TEMPLATE_NAME),
-        "size": (out / TEMPLATE_NAME).stat().st_size,
+        "sha256": sha256_file(target),
+        "size": target.stat().st_size,
     }
 
 
-def build_update(
-    repo: Repo,
-    ref: str,
-    files: list[str],
-    out: Path,
-) -> tuple[dict[str, Any] | None, dict[str, str]]:
+def build_update(tree: Path, files: list[str], out: Path) -> tuple[dict[str, Any] | None, dict[str, str]]:
     if not files:
         return None, {}
     target = out / UPDATE_NAME
     hashes: dict[str, str] = {}
     with tarfile.open(target, "w:gz") as tar:
         for rel in sorted(set(files)):
-            data = repo.show(ref, f"server/{rel}")
-            digest = sha256_bytes(data)
-            hashes[rel] = digest
+            path = tree / rel
+            data = path.read_bytes()
+            hashes[rel] = sha256_bytes(data)
             info = tarfile.TarInfo(rel)
             info.size = len(data)
-            info.mode = repo.file_mode(ref, f"server/{rel}")
+            info.mode = 0o644
             info.mtime = int(time.time())
             tar.addfile(info, io.BytesIO(data))
     return (
@@ -320,6 +330,33 @@ def build_update(
     )
 
 
+def diff_trees(
+    previous: Path | None, current: Path
+) -> tuple[list[str], list[str], list[str]]:
+    """(modified, added, deleted) comparando dos árboles ya transformados."""
+    def scan(root: Path) -> dict[str, str]:
+        found: dict[str, str] = {}
+        for path in root.rglob("*"):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(root).as_posix()
+            if is_runtime(rel):
+                continue
+            found[rel] = sha256_file(path)
+        return found
+
+    now = scan(current)
+    if previous is None:
+        return [], sorted(now), []
+    before = scan(previous)
+    modified = sorted(
+        rel for rel in now if rel in before and before[rel] != now[rel]
+    )
+    added = sorted(rel for rel in now if rel not in before)
+    deleted = sorted(rel for rel in before if rel not in now)
+    return modified, added, deleted
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", required=True, help="release tag, e.g. v1.7.0")
@@ -328,6 +365,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "GTA-Speedrun-LATAM/speedrunlatam"))
     parser.add_argument("--out", default="dist")
     parser.add_argument("--server-dir", default=str(REPO_ROOT))
+    parser.add_argument(
+        "--compiler", default=str(REPO_ROOT / "scripts/bin/luac_mta")
+    )
+    parser.add_argument(
+        "--luac-cache", default=str(REPO_ROOT / "build/luac-cache")
+    )
+    parser.add_argument(
+        "--no-bundle",
+        action="store_true",
+        help="publicar el árbol sin empaquetar los scripts de cliente",
+    )
     args = parser.parse_args(argv)
 
     tag = validate_tag(args.tag)
@@ -343,8 +391,58 @@ def main(argv: list[str] | None = None) -> int:
     if previous is None and args.ref is None:
         previous = repo.previous_tag(ref)
 
-    changes = repo.diff(previous, ref) if previous else []
     docker_changed = repo.docker_changed(previous, ref) if previous else False
+
+    # Se materializan y transforman los dos árboles: el release publica lo que
+    # difiere entre ellos, incluyendo los bundles generados (que git no conoce).
+    tmpdir = Path(tempfile.mkdtemp(prefix="speedrun-release-"))
+    current_tree = tmpdir / "current"
+    materialize(repo, ref, current_tree)
+    previous_tree: Path | None = None
+    if previous:
+        previous_tree = tmpdir / "previous"
+        materialize(repo, previous, previous_tree)
+    previous_bundled = False
+    if previous and not args.no_bundle:
+        proc = repo.run("show", f"{previous}:bundles.json", check=False)
+        if proc.returncode == 0:
+            try:
+                marker = json.loads(proc.stdout)
+                previous_bundled = (
+                    int(marker.get("version", 0)) == bundle_scripts.BUNDLER_VERSION
+                )
+            except (ValueError, TypeError):
+                previous_bundled = False
+
+    if not args.no_bundle:
+        compiler = Path(args.compiler)
+        cache_dir = Path(args.luac_cache)
+        for tree, label, always in ((current_tree, tag, True), (previous_tree, previous, False)):
+            if tree is None:
+                continue
+            if not always and not previous_bundled:
+                print(
+                    f"bundle[{label}]: ese release salió sin bundles (o con otra "
+                    "version del bundler), se compara contra el árbol tal cual",
+                    file=sys.stderr,
+                )
+                continue
+            report = bundle_tree(tree, compiler=compiler, cache_dir=cache_dir)
+            print(
+                f"bundle[{label}]: {len(report['bundled'])} resources, "
+                f"archivos_cliente {report['client_files_before']}->"
+                f"{report['client_files_after']}, sin bundle {len(report['skipped'])}",
+                file=sys.stderr,
+            )
+
+    shipped_modified, shipped_added, shipped_deleted = diff_trees(
+        previous_tree, current_tree
+    )
+    changes = (
+        [Change("A", f"server/{rel}") for rel in shipped_added]
+        + [Change("M", f"server/{rel}") for rel in shipped_modified]
+        + [Change("D", f"server/{rel}") for rel in shipped_deleted]
+    )
 
     modified: list[str] = []
     added: list[str] = []
@@ -454,10 +552,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         mode = "hot"
 
-    template_entry = build_template(repo, ref, tag, args.repo, out)
+    template_entry = build_template(current_tree, tag, args.repo, out)
     update_entry, file_hashes = (None, {})
     if mode in {"hot", "restart", "recreate"} and (modified or added):
-        update_entry, file_hashes = build_update(repo, ref, modified + added, out)
+        update_entry, file_hashes = build_update(current_tree, modified + added, out)
+    shutil.rmtree(tmpdir, ignore_errors=True)
 
     manifest: dict[str, Any] = {
         "schema": 1,

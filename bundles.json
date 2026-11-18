@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "comment": "Version del bundler de scripts de cliente. La usa scripts/build-release.py para decidir contra que comparar el release anterior."
+}

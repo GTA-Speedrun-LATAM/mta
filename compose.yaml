@@ -39,7 +39,9 @@ services:
       - "${SERVER_PORT:-22003}:${SERVER_PORT:-22003}/tcp"
       - "${SERVER_DOWNLOAD_PORT:-22005}:${SERVER_DOWNLOAD_PORT:-22005}/tcp"
     volumes:
-      - ./server:/home/container
+      # SERVER_DIR permite montar otro árbol (por ejemplo build/bundled, el que
+      # genera scripts/bundle_scripts.py) sin duplicar el compose.
+      - ${SERVER_DIR:-./server}:/home/container
     user: "${PUID:-1000}:${PGID:-1000}"
     stdin_open: true
     tty: true
