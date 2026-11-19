@@ -1,0 +1,131 @@
+<meta>
+    <min_mta_version server="1.5.8-9.20957"/>
+    <script src="shared/models.lua" type="shared"/>
+    <script src="shared/objects.lua" type="server"/>
+    <script src="server/main.lua" type="server"/>
+    <script src="client/main.lua" type="client"/>
+    <script src="customMapEditorScriptingExtension_s.lua" type="server"/>
+    <script src="server/homer_handling.lua" type="server"/>
+    <script src="client/homer_vehicle.lua" type="client"/>
+    <script src="client/homer_skin.lua" type="client"/>
+    <script src="client/homer_jump.lua" type="client"/>
+    <file src="assets/homer.dff"/>
+    <file src="assets/homer.txd"/>
+    <file src="vehicle/savanna.dff"/>
+    <file src="vehicle/savanna.txd"/>
+    <!-- Assets declarados uno por uno. El editor de MTA no expande globs, y si
+         el meta apunta a un archivo que no está, el resource no carga. Al
+         agregar un archivo nuevo, agregá su línea <file /> o reconvertí el
+         mapa. -->
+    <file src="assets/buenos.dff"/>
+    <file src="assets/buenos0.dff"/>
+    <file src="assets/buenos1.dff"/>
+    <file src="assets/decepcion.dff"/>
+    <file src="assets/decepcion0.dff"/>
+    <file src="assets/deverdad.dff"/>
+    <file src="assets/deverdad0.dff"/>
+    <file src="assets/estemaen.dff"/>
+    <file src="assets/estemaen0.dff"/>
+    <file src="assets/kwikemart.dff"/>
+    <file src="assets/nodrogas.dff"/>
+    <file src="assets/nodrogas0.dff"/>
+    <file src="assets/nodrogas1.dff"/>
+    <file src="assets/saska.dff"/>
+    <file src="assets/saska0.dff"/>
+    <file src="assets/saska1.dff"/>
+    <file src="assets/simp1.dff"/>
+    <file src="assets/simp10.dff"/>
+    <file src="assets/simp2.dff"/>
+    <file src="assets/simp20.dff"/>
+    <file src="assets/simp21.dff"/>
+    <file src="assets/simp3.dff"/>
+    <file src="assets/simp30.dff"/>
+    <file src="assets/simp31.dff"/>
+    <file src="assets/simp32.dff"/>
+    <file src="assets/simp4.dff"/>
+    <file src="assets/simp40.dff"/>
+    <file src="assets/simp41.dff"/>
+    <file src="assets/simpo5.dff"/>
+    <file src="assets/simpo50.dff"/>
+    <file src="assets/simpo51.dff"/>
+    <file src="assets/stea.dff"/>
+    <file src="assets/stea0.dff"/>
+    <file src="assets/stea1.dff"/>
+    <file src="assets/stedfg.dff"/>
+    <file src="assets/stedfg0.dff"/>
+    <file src="assets/wea.dff"/>
+    <file src="assets/wea0.dff"/>
+    <file src="assets/wea1.dff"/>
+    <file src="assets/simptext.txd"/>
+    <file src="assets/buenos.col"/>
+    <file src="assets/buenos0.col"/>
+    <file src="assets/buenos1.col"/>
+    <file src="assets/decepcion.col"/>
+    <file src="assets/decepcion0.col"/>
+    <file src="assets/deverdad.col"/>
+    <file src="assets/deverdad0.col"/>
+    <file src="assets/estemaen.col"/>
+    <file src="assets/estemaen0.col"/>
+    <file src="assets/kwikemart.col"/>
+    <file src="assets/nodrogas.col"/>
+    <file src="assets/nodrogas0.col"/>
+    <file src="assets/nodrogas1.col"/>
+    <file src="assets/saska.col"/>
+    <file src="assets/saska0.col"/>
+    <file src="assets/saska1.col"/>
+    <file src="assets/simp1.col"/>
+    <file src="assets/simp10.col"/>
+    <file src="assets/simp2.col"/>
+    <file src="assets/simp20.col"/>
+    <file src="assets/simp21.col"/>
+    <file src="assets/simp3.col"/>
+    <file src="assets/simp30.col"/>
+    <file src="assets/simp31.col"/>
+    <file src="assets/simp32.col"/>
+    <file src="assets/simp4.col"/>
+    <file src="assets/simp40.col"/>
+    <file src="assets/simp41.col"/>
+    <file src="assets/simpo5.col"/>
+    <file src="assets/simpo50.col"/>
+    <file src="assets/simpo51.col"/>
+    <file src="assets/stea.col"/>
+    <file src="assets/stea0.col"/>
+    <file src="assets/stea1.col"/>
+    <file src="assets/stedfg.col"/>
+    <file src="assets/stedfg0.col"/>
+    <file src="assets/wea.col"/>
+    <file src="assets/wea0.col"/>
+    <file src="assets/wea1.col"/>
+    <info gamemodes="race" racetype="R" type="map" name="SHAR - Homer 1" author="lifehaschallenges, GuerreroFromGod, RERM &amp; frcc" version="1.0.0" description="Homer 1 route."/>
+    <map src="SHARHomer1.map" dimension="0"/>
+    <settings>
+        <setting name="#skins" value="[ 7 ]"/>
+        <setting name="#shufflespawns" value="[ &quot;false&quot; ]"/>
+        <setting name="#gamespeed" value="[ 1 ]"/>
+        <setting name="#countdownduration" value="[ -1 ]"/>
+        <setting name="#vehicleweapons" value="[ &quot;false&quot; ]"/>
+        <setting name="#minplayers" value="[ 0 ]"/>
+        <setting name="#respawntime" value="[ 1 ]"/>
+        <setting name="#waveheight" value="[ 0 ]"/>
+        <setting name="#firewater" value="[ &quot;false&quot; ]"/>
+        <setting name="#traffic" value="[ &quot;false&quot; ]"/>
+        <setting name="#duration" value="[ 1800 ]"/>
+        <setting name="#respawn" value="[ &quot;timelimit&quot; ]"/>
+        <setting name="#ghostmode" value="[ &quot;true&quot; ]"/>
+        <setting name="#randomclothes" value="[ &quot;false&quot; ]"/>
+        <setting name="#maxplayers" value="[ 128 ]"/>
+        <setting name="#useLODs" value="[ true ]"/>
+        <setting name="#time" value="8:0"/>
+        <setting name="#autopimp" value="[ &quot;false&quot; ]"/>
+        <setting name="#wanted" value="[ &quot;false&quot; ]"/>
+        <setting name="#classicchangez" value="[ &quot;false&quot; ]"/>
+        <setting name="#hunterminigun" value="[ &quot;false&quot; ]"/>
+        <setting name="#allowonfoot" value="[ &quot;true&quot; ]"/>
+        <setting name="#gravity" value="[ 0.0080000004 ]"/>
+        <setting name="#weather" value="[ 5 ]"/>
+        <setting name="#bikefall" value="[ &quot;false&quot; ]"/>
+        <setting name="#locked_time" value="[ false ]"/>
+        <setting name="#timeafterfirstfinish" value="[ -1 ]"/>
+        <setting name="#collisionmode" value="[ &quot;ghost&quot; ]"/>
+    </settings>
+</meta>
