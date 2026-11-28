@@ -20,7 +20,6 @@
         <acl name="SuperModerator"/>
         <acl name="Admin"/>
         <acl name="RPC"/>
-        <object name="resource.speedrun"/>
         <object name="resource.admin"/>
         <object name="resource.admin2"/>
         <object name="resource.webadmin"/>

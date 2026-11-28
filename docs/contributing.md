@@ -327,16 +327,8 @@ No pedir derechos de admin completos.
 
 ### Tests
 
-Si el resource tiene lógica pura, agregar tests en `tests/`. El modo
-speedrun incluye un runner Lua sobre Node:
-
-```bash
-cd "server/mods/deathmatch/resources/[gamemodes]/[speedrun]/speedrun/tests"
-npm ci
-npm test
-```
-
-Los tests no deben llamar APIs de MTA.
+Si el resource tiene lógica pura, agregar tests en `tests/`. Los tests no
+deben llamar APIs de MTA.
 
 ## Flujo de trabajo
 
@@ -380,7 +372,8 @@ imagen `latest`. El deploy real es:
 
 Más detalles en [deployment.md](deployment.md).
 
-## Speedrun
+## Modo speedrun (retirado)
 
-El modo speedrun y sus misiones están en desarrollo cerrado. No se aceptan
-misiones externas por ahora.
+El gamemode de misiones speedrun y su carpeta `[misiones]` se retiraron por
+complejidad técnica y falta de escalabilidad. El sucesor es
+[salame-online](https://github.com/pcamposu/salame-online).
