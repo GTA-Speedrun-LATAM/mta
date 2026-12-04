@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tarfile
@@ -141,6 +142,11 @@ if __name__ == "__main__":
     unittest.main()
 
 
+def bundler_version() -> int:
+    source = (SCRIPT.parent / "bundle_scripts.py").read_text()
+    return int(re.search(r"^BUNDLER_VERSION = (\d+)$", source, re.M)[1])
+
+
 class BundledReleaseTests(DeployTestCase):
     """El release publica bundles compilados en vez de los scripts sueltos."""
 
@@ -190,7 +196,7 @@ class BundledReleaseTests(DeployTestCase):
         self._write(f"{base}/s.lua", "-- s\n")
         # v0.9.0 simula el último release sin bundling (sin bundles.json).
         self._commit("v0.9.0")
-        self._write("bundles.json", '{"version": 1}\n')
+        self._write("bundles.json", json.dumps({"version": bundler_version()}) + "\n")
         self._commit("v1.0.0")
 
     def _build(self, tag: str, previous: str, out: Path) -> dict:
@@ -260,6 +266,12 @@ class BundledReleaseTests(DeployTestCase):
         bundle = "mods/deathmatch/resources/[gameplay]/res/compiled/client_bundle.lua"
         with tarfile.open(out / "server-template.tar.gz") as archive:
             self.assertIn(bundle, archive.getnames())
+
+    def test_repo_marker_matches_the_bundler(self) -> None:
+        """Si difieren, cada release cree que el anterior salio con otro bundler."""
+        root = SCRIPT.parent.parent
+        marker = json.loads((root / "bundles.json").read_text())
+        self.assertEqual(marker["version"], bundler_version())
 
     def test_second_release_does_not_reship_unchanged_bundle(self) -> None:
         self._write(
