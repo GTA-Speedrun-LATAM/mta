@@ -30,6 +30,126 @@
   },
   "variables": [
     {
+      "name": "Server Password",
+      "description": "Contraseña para entrar. Vacío: servidor abierto.",
+      "env_variable": "SERVER_PASSWORD",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:32",
+      "field_type": "text"
+    },
+    {
+      "name": "Server Description",
+      "description": "Descripción pública del servidor.",
+      "env_variable": "SERVER_DESCRIPTION",
+      "default_value": "MTA Speedrun LATAM 2: Ahora es personal.",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:200",
+      "field_type": "text"
+    },
+    {
+      "name": "Server Languages",
+      "description": "Idiomas separados por comas.",
+      "env_variable": "SERVER_LANGUAGES",
+      "default_value": "es",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:100",
+      "field_type": "text"
+    },
+    {
+      "name": "Server Tags",
+      "description": "Etiquetas separadas por comas.",
+      "env_variable": "SERVER_TAGS",
+      "default_value": "racing,fun,speedrun,latam",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:200",
+      "field_type": "text"
+    },
+    {
+      "name": "Website URL",
+      "description": "Sitio web del servidor.",
+      "env_variable": "SERVER_WEBSITE",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:200",
+      "field_type": "text"
+    },
+    {
+      "name": "Discord URL",
+      "description": "Enlace de Discord (social_url_1).",
+      "env_variable": "SERVER_DISCORD",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:200",
+      "field_type": "text"
+    },
+    {
+      "name": "Min Client Version",
+      "description": "Versión mínima de cliente, ej. 1.6.0-9.22000. Vacío: sin restricción.",
+      "env_variable": "SERVER_MIN_CLIENT",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:32",
+      "field_type": "text"
+    },
+    {
+      "name": "Recommended Client Version",
+      "description": "Versión de cliente recomendada. Vacío: desactivado.",
+      "env_variable": "SERVER_RECOMMENDED_CLIENT",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:32",
+      "field_type": "text"
+    },
+    {
+      "name": "Server Browser (ASE)",
+      "description": "1 para aparecer en el navegador de servidores, 0 para ocultarlo.",
+      "env_variable": "SERVER_ASE",
+      "default_value": "1",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|in:0,1",
+      "field_type": "text"
+    },
+    {
+      "name": "Voice Chat",
+      "description": "1 activa el chat de voz.",
+      "env_variable": "SERVER_VOICE",
+      "default_value": "0",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|in:0,1",
+      "field_type": "text"
+    },
+    {
+      "name": "HTTP DoS Exclude",
+      "description": "IPs exentas de la protección DoS del HTTP, separadas por comas.",
+      "env_variable": "HTTP_DOS_EXCLUDE",
+      "default_value": "127.0.0.1",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:200",
+      "field_type": "text"
+    },
+    {
+      "name": "Discord App ID",
+      "description": "App ID para rich presence (feature futura).",
+      "env_variable": "DISCORD_APP_ID",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|regex:/^[0-9]{17,20}$/",
+      "field_type": "text"
+    },
+    {
       "name": "Download Port",
       "description": "Puerto del nginx del contenedor. Solo se usa con DOWNLOAD_BACKEND=nginx (local). En producción con r2 no se asigna allocation.",
       "env_variable": "SERVER_DOWNLOAD_PORT",

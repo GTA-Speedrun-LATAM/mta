@@ -72,6 +72,18 @@ solo hay que asignar la allocation.
 - `SERVER_NAME`: nombre visible en el navegador de servidores.
 - `SERVER_MAXPLAYERS`: cantidad máxima de jugadores. Default `70`.
 - `SERVER_FPSLIMIT`: FPS máximo de los clientes. Default `300`, `0` usa el ajuste del cliente.
+- `SERVER_PASSWORD`: Contraseña para entrar. Vacío: servidor abierto.
+- `SERVER_DESCRIPTION`: Descripción pública del servidor. Default `MTA Speedrun LATAM 2: Ahora es personal.`.
+- `SERVER_LANGUAGES`: Idiomas separados por comas. Default `es`.
+- `SERVER_TAGS`: Etiquetas separadas por comas. Default `racing,fun,speedrun,latam`.
+- `SERVER_WEBSITE`: Sitio web del servidor.
+- `SERVER_DISCORD`: Enlace de Discord (social_url_1).
+- `SERVER_MIN_CLIENT`: Versión mínima de cliente, ej. 1.6.0-9.22000. Vacío: sin restricción.
+- `SERVER_RECOMMENDED_CLIENT`: Versión de cliente recomendada. Vacío: desactivado.
+- `SERVER_ASE`: 1 para aparecer en el navegador de servidores, 0 para ocultarlo. Default `1`.
+- `SERVER_VOICE`: 1 activa el chat de voz. Default `0`.
+- `HTTP_DOS_EXCLUDE`: IPs exentas de la protección DoS del HTTP, separadas por comas. Default `127.0.0.1`.
+- `DISCORD_APP_ID`: App ID para rich presence (feature futura).
 - `SERVER_DOWNLOAD_PORT`: puerto del nginx del contenedor. Solo local (`DOWNLOAD_BACKEND=nginx`).
 - `OWNER_EMAIL`: contacto del servidor. Opcional.
 - `HTTP_DOWNLOAD_URL`: URL pública de descargas. En local, el puerto de descargas; en prod, el host de R2.

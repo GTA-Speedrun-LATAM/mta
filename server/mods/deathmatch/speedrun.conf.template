@@ -5,18 +5,18 @@
 
     <!-- The rule parameters are optional settings that the server will make public for the server browser/list.
          A brief description of the server. -->
-    <rule name="description" value="MTA Speedrun LATAM 2: Ahora es personal." />
+    <rule name="description" value="{{SERVER_DESCRIPTION}}" />
 
     <!-- A comma separated list of languages that the server supports (e.g. en). -->
-    <rule name="languages" value="es" />
+    <rule name="languages" value="{{SERVER_LANGUAGES}}" />
 
     <!-- A comma separated list of tags that describe the server (e.g. freeroam,roleplay). -->
-    <rule name="tags" value="racing,fun,speedrun,latam" />
+    <rule name="tags" value="{{SERVER_TAGS}}" />
     <!-- The URL of the server's website. -->
-    <rule name="website_url" value="" />
+    <rule name="website_url" value="{{SERVER_WEBSITE}}" />
 
     <!-- A social media URL #1 (e.g. Discord). -->
-    <rule name="social_url_1" value="" />
+    <rule name="social_url_1" value="{{SERVER_DISCORD}}" />
 
     <!-- A social media URL #2 (e.g. YouTube). -->
     <rule name="social_url_2" value="" />
@@ -69,7 +69,7 @@
 
     <!-- This parameter lists the IP addresses that are to be excluded from http dos threshold limits.
          e.g. 88.11.22.33,101.2.3.4 -->
-    <http_dos_exclude>127.0.0.1,10.0.0.236,172.18.0.1</http_dos_exclude>
+    <http_dos_exclude>{{HTTP_DOS_EXCLUDE}}</http_dos_exclude>
 
     <!-- By default, the server will block the use of locally customized gta3.img player skins
          This setting can be used to allow such mods. Not recommended for competitive servers.
@@ -102,7 +102,7 @@
          If left blank, this setting is disabled and there are no restrictions on who can connect.
          Version numbers are described here: https://wiki.multitheftauto.com/wiki/GetPlayerVersion
          and look like this: 1.1.0-9.03100.0 -->
-    <minclientversion></minclientversion>
+    <minclientversion>{{SERVER_MIN_CLIENT}}</minclientversion>
 
     <!-- Automatic updates of minclientversion from the MTA master server.
          Values: 0 - disabled, 1 - delayed policy, 2 - instant policy. -->
@@ -110,13 +110,13 @@
 
     <!-- Recommended client version. When connecting, if clients have a lower version, they will be given
          the option to download an update. If left blank, this setting is disabled. -->
-    <recommendedclientversion></recommendedclientversion>
+    <recommendedclientversion>{{SERVER_RECOMMENDED_CLIENT}}</recommendedclientversion>
 
     <!-- This parameter can be used to make the server report to Game-Monitor master servers, allowing it to
          be visible in the ingame server browser. An additional UDP port needs to be available for this to
          work (value from <serverport> + 123 , so on a default <serverport> value 22003 the right port
          will be 22126 ). Available values: 0 - disabled , 1 - enabled. Optional parameter, defaults to 1. -->
-    <ase>1</ase>
+    <ase>{{SERVER_ASE}}</ase>
 
     <!-- This parameter allows you to disable LAN broadcasting.
          Values: 0 - broadcast , 1 - do not broadcast ; default value: 0 -->
@@ -124,7 +124,11 @@
 
     <!-- If set, players will have to provide a password specified below, before they can connect to the
          server. If left blank, server doesn't require a password from them. -->
-    <password></password>
+    <password>{{SERVER_PASSWORD}}</password>
+
+    <!-- App ID de Discord para rich presence. Los scripts lo leen con
+         getServerConfigSetting("discord_app_id"). -->
+    <discord_app_id>{{DISCORD_APP_ID}}</discord_app_id>
 
     <!-- This parameter reduces the server's bandwidth usage by using various optimizations.
          Values: none, medium or maximum ; default value: medium -->
@@ -224,7 +228,7 @@
 
     <!-- This parameter specifies whether or not to enable player voice chat in-game
          Values: 0 - disabled , 1 - enabled -->
-    <voice>0</voice>
+    <voice>{{SERVER_VOICE}}</voice>
     
     <!-- This parameter specifies the sample rate for voice chat.  'voice' parameter must be set to 1 for this to be effective.
          Higher settings use more bandwidth and increase the sampling quality of voice chat

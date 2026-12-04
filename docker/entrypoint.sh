@@ -38,6 +38,18 @@ OWNER_EMAIL="${OWNER_EMAIL:-}"
 HTTP_DOWNLOAD_URL="${HTTP_DOWNLOAD_URL:-}"
 SERVER_MAXPLAYERS="${SERVER_MAXPLAYERS:-70}"
 SERVER_FPSLIMIT="${SERVER_FPSLIMIT:-300}"
+SERVER_PASSWORD="${SERVER_PASSWORD:-}"
+SERVER_DESCRIPTION="${SERVER_DESCRIPTION:-MTA Speedrun LATAM 2: Ahora es personal.}"
+SERVER_LANGUAGES="${SERVER_LANGUAGES:-es}"
+SERVER_TAGS="${SERVER_TAGS:-racing,fun,speedrun,latam}"
+SERVER_WEBSITE="${SERVER_WEBSITE:-}"
+SERVER_DISCORD="${SERVER_DISCORD:-}"
+SERVER_MIN_CLIENT="${SERVER_MIN_CLIENT:-}"
+SERVER_RECOMMENDED_CLIENT="${SERVER_RECOMMENDED_CLIENT:-}"
+SERVER_ASE="${SERVER_ASE:-1}"
+SERVER_VOICE="${SERVER_VOICE:-0}"
+HTTP_DOS_EXCLUDE="${HTTP_DOS_EXCLUDE:-127.0.0.1}"
+DISCORD_APP_ID="${DISCORD_APP_ID:-}"
 SERVER_DOWNLOAD_PORT="${SERVER_DOWNLOAD_PORT:-22005}"
 DOWNLOAD_BACKEND="${DOWNLOAD_BACKEND:-nginx}"
 
@@ -51,9 +63,11 @@ CONF="/home/container/mods/deathmatch/mtaserver.conf"
 TEMPLATE="/home/container/mods/deathmatch/speedrun.conf.template"
 if [ -f "$TEMPLATE" ]; then
     export SERVER_NAME OWNER_EMAIL HTTP_DOWNLOAD_URL SERVER_MAXPLAYERS SERVER_FPSLIMIT
+    export SERVER_PASSWORD SERVER_DESCRIPTION SERVER_LANGUAGES SERVER_TAGS SERVER_WEBSITE SERVER_DISCORD SERVER_MIN_CLIENT SERVER_RECOMMENDED_CLIENT SERVER_ASE SERVER_VOICE HTTP_DOS_EXCLUDE DISCORD_APP_ID
     export MTA_CHECK_DUPLICATE_SERIALS
     python3 - "$TEMPLATE" "$CONF" <<'PY'
 import os
+import re
 import sys
 from xml.sax.saxutils import escape
 
@@ -66,9 +80,26 @@ keys = [
     "HTTP_DOWNLOAD_URL",
     "SERVER_MAXPLAYERS",
     "SERVER_FPSLIMIT",
+    "SERVER_PASSWORD",
+    "SERVER_DESCRIPTION",
+    "SERVER_LANGUAGES",
+    "SERVER_TAGS",
+    "SERVER_WEBSITE",
+    "SERVER_DISCORD",
+    "SERVER_MIN_CLIENT",
+    "SERVER_RECOMMENDED_CLIENT",
+    "SERVER_ASE",
+    "SERVER_VOICE",
+    "HTTP_DOS_EXCLUDE",
+    "DISCORD_APP_ID",
 ]
-for key in keys:
-    text = text.replace("{{" + key + "}}", escape(os.environ.get(key, "")))
+# One pass: a value containing {{...}} is never expanded again. Quotes are
+# escaped too because some values land in attributes.
+text = re.sub(
+    r"\{\{(\w+)\}\}",
+    lambda m: escape(os.environ.get(m[1], ""), {'"': "&quot;"}) if m[1] in keys else m[0],
+    text,
+)
 
 # Dev-only: allow duplicate serials when MTA_CHECK_DUPLICATE_SERIALS is set
 # (compose/console.sh). Production leaves it unset, so MTA keeps its default.
