@@ -1,8 +1,7 @@
 <meta>
     <min_mta_version server="1.5.8-9.20957"/>
     <script src="shared/models.lua" type="shared"/>
-    <script src="shared/objects.lua" type="server"/>
-    <script src="server/main.lua" type="server"/>
+    <script src="shared/objects.lua" type="client"/>
     <script src="client/main.lua" type="client"/>
     <script src="customMapEditorScriptingExtension_s.lua" type="server"/>
     <script src="server/homer_handling.lua" type="server"/>

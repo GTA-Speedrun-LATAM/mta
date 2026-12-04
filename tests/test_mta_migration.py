@@ -75,3 +75,18 @@ class MigrationTests(unittest.TestCase):
                     "compose.yaml", ".env.example", "pterodactyl/egg-speedrun-latam.json"):
             self.assertNotRegex(self.read(rel), r"NEON_|<neon_", rel)
         json.loads(self.read("pterodactyl/egg-speedrun-latam.json"))
+
+    def assert_client_side_map(self, name):
+        root = self.ROOT / "server/mods/deathmatch/resources/[maps]/[R]" / name
+        meta = (root / "meta.xml").read_text()
+        self.assertRegex(meta, r'src="shared/objects.lua" type="client"')
+        self.assertNotIn("server/main.lua", meta)
+        self.assertFalse((root / "server/main.lua").exists())
+        client = (root / "client/main.lua").read_text()
+        for required in ("engineRequestModel", "createObject", "onClientElementDimensionChange"):
+            self.assertIn(required, client)
+        for banned in ("custom_models", "engineRestreamModel", "engineLoadVehicleAudioConfig", "triggerServerEvent"):
+            self.assertNotIn(banned, client)
+
+    def test_shar_is_client_side(self):
+        self.assert_client_side_map("SHARHomer1")
