@@ -362,7 +362,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tag", required=True, help="release tag, e.g. v1.7.0")
     parser.add_argument("--previous-tag", default=None, help="tag to diff from")
     parser.add_argument("--ref", default=None, help="git ref to build (default: tag)")
-    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "GTA-Speedrun-LATAM/speedrunlatam"))
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "GTA-Speedrun-LATAM/mta"))
     parser.add_argument("--out", default="dist")
     parser.add_argument("--server-dir", default=str(REPO_ROOT))
     parser.add_argument(

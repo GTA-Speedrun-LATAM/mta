@@ -101,3 +101,22 @@ class MigrationTests(unittest.TestCase):
         self.assertFalse((base / "resources/[maps]/[R]/ShrineRouteDrift/audio").exists())
         self.assertFalse((self.ROOT / "scripts/gta-map-import.py").exists())
         self.assertNotIn("gta-map-import", self.read("docs/contributing.md"))
+
+    def test_repo_renamed_and_engine_documented(self):
+        files = ["pterodactyl/egg-speedrun-latam.json", "pterodactyl/README.md", "compose.yaml",
+                 "compose.build.yaml", ".env.example", "docker/install-server.sh",
+                 "docker/deploy_agent/config.py", "scripts/deploy.py", "scripts/build-release.py",
+                 "docs/engine.md", "docs/development.md", "docs/deployment.md", "docs/cd.md",
+                 "docs/contributing.md", ".github/ISSUE_TEMPLATE/config.yml",
+                 ".github/ISSUE_TEMPLATE/map_submission.yml"]
+        for rel in files:
+            self.assertNotRegex(self.read(rel), r"(?i)(GTA-Speedrun-LATAM|ferecece)/speedrunlatam", rel)
+            self.assertNotRegex(self.read(rel), r"San Andreas Online|SA:O|Dryxio|SAO_", rel)
+        self.assertNotIn("neon", self.read("server/mods/deathmatch/editor.conf").lower())
+
+    def test_egg_defaults_to_16(self):
+        egg = json.loads(self.read("pterodactyl/egg-speedrun-latam.json"))
+        images = list(egg["docker_images"].values())
+        self.assertEqual(images, ["ghcr.io/gta-speedrun-latam/mta:1.6", "ghcr.io/gta-speedrun-latam/mta:1.7"])
+        self.assertEqual(egg["scripts"]["installation"]["container"], images[0])
+        self.assertIn("mta:1.6}", self.read("compose.yaml"))

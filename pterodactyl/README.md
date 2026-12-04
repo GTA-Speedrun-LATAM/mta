@@ -11,14 +11,29 @@ egg-speedrun-latam.json
 El egg usa la imagen privada:
 
 ```text
-ghcr.io/gta-speedrun-latam/speedrunlatam:latest
+ghcr.io/gta-speedrun-latam/mta:1.6   (default)
+ghcr.io/gta-speedrun-latam/mta:1.7
 ```
 
-El instalador descarga el template desde:
+Cada imagen acepta clientes de su versión de MTA. El instalador descarga el template desde:
 
 ```text
-https://github.com/GTA-Speedrun-LATAM/speedrunlatam/releases/latest/download/server-template.tar.gz
+https://github.com/GTA-Speedrun-LATAM/mta/releases/latest/download/server-template.tar.gz
 ```
+
+## Migrar un server anterior a MTA oficial
+
+1. Publicar en GitHub las imágenes `mta:1.6` / `mta:1.7` y un release `v*`.
+2. Dar acceso al nodo al package nuevo `mta` de GHCR (`sl-cred-sync.sh`).
+3. Reimportar `egg-speedrun-latam.json` sobre el egg existente.
+4. En el server ya creado: elegir la imagen `mta:1.6` y cambiar
+   `DEPLOY_ALLOWED_REPO` a `GTA-Speedrun-LATAM/mta` (los servers existentes
+   conservan el valor viejo).
+5. Hacer backup del volumen y **Reinstall**.
+6. Recién entonces publicar el conversor de mapas nuevo.
+
+Los jugadores pasan a conectarse con el cliente oficial de MTA:SA. En GitHub,
+las variables antiguas de build del engine se pueden borrar.
 
 ## Credenciales en el homelab (repositorio privado)
 
@@ -64,7 +79,7 @@ solo hay que asignar la allocation.
 - `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: credenciales S3 de R2.
 - `CF_ZONE_ID`, `CF_API_TOKEN`: purge por prefijo del edge de Cloudflare. Detalle en `docs/r2.md`.
 - `DEPLOY_AGENT`: `1` arranca el agente de actualización en caliente; `0` lo apaga. Default `1`.
-- `DEPLOY_ALLOWED_REPO`: repo del que se aceptan releases. Default `GTA-Speedrun-LATAM/speedrunlatam`. El install del egg usa esta variable como repo del template.
+- `DEPLOY_ALLOWED_REPO`: repo del que se aceptan releases. Default `GTA-Speedrun-LATAM/mta`. El install del egg usa esta variable como repo del template.
 - `DEPLOY_BACKUP_KEEP`: snapshots de DB/ghosts/autologin y backups de código a conservar. Default `3`.
 - `DEPLOY_MAX_ASSET_MB`: tamaño máximo del bundle de actualización. Default `160`.
 

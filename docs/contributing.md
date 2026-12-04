@@ -11,47 +11,42 @@ Hay dos caminos. Elige el que corresponda.
 
 ### Solo vas a enviar un mapa (Windows, sin Docker)
 
-No hace falta Docker ni WSL2. Necesitas San Andreas Online y su server para
+No hace falta Docker ni WSL2. Necesitas MTA:SA 1.6 con su server para
 Windows.
 
-1. Instala San Andreas Online con el instalador del release:
-   https://github.com/Dryxio/san-andreas-online/releases/latest
-   Requiere Windows 10 o superior.
-2. Descarga `MTA-Neon-Server-Windows-x64.zip` del mismo release y extráelo en
-   `C:\sao-server`. Queda la carpeta `C:\sao-server\MTA-Neon-Server-Windows-x64`.
+1. Instala MTA:SA 1.6 desde https://multitheftauto.com y marca el componente
+   **Server** en el instalador. Queda en
+   `C:\Program Files (x86)\MTA San Andreas 1.6\server`.
+2. Copia esa carpeta `server` a `C:\gtasr-server`.
 3. Descarga el template del último release:
-   https://github.com/ferecece/speedrunlatam/releases/latest/download/server-template.tar.gz
-   Guárdalo en `C:\sao-server` y extráelo:
+   https://github.com/GTA-Speedrun-LATAM/mta/releases/latest/download/server-template.tar.gz
+   Guárdalo en `C:\gtasr-server` y extráelo:
 
    ```bat
-   cd C:\sao-server
+   cd C:\gtasr-server
    mkdir template
    tar -xzf server-template.tar.gz -C template
    ```
 
    Ignora `mta-server64` y `x64`: son para Linux.
 
-4. Borra `C:\sao-server\MTA-Neon-Server-Windows-x64\mods\deathmatch\resources`
-   y copia ahí `C:\sao-server\template\mods\deathmatch\resources`.
-   No mezcles las dos carpetas: hay resources con el mismo nombre y el server falla.
+4. Borra `C:\gtasr-server\mods\deathmatch\resources` y copia ahí
+   `C:\gtasr-server\template\mods\deathmatch\resources`. No mezcles las dos
+   carpetas: hay resources con el mismo nombre y el server falla. Copia también
+   `template\mods\deathmatch\editor.conf` a `mods\deathmatch`.
 5. Arranca el editor:
 
    ```bat
-   cd C:\sao-server\MTA-Neon-Server-Windows-x64
+   cd C:\gtasr-server
    "MTA Server64.exe" --config editor.conf
    ```
 
-6. En el cliente de San Andreas Online agregá el server a mano con
-   `127.0.0.1:22010` y conectate. La UI de SA:O no tiene pestaña LAN ni lista
-   sola los servers locales: hay que ingresar IP y puerto manualmente.
+6. En el cliente de MTA:SA conéctate a `127.0.0.1:22010`.
 7. Crea el mapa y usa **Test** para probarlo con el `race` del template.
 
-El template solo aporta los resources del server. El cliente se instala aparte
-con San Andreas Online. El template sale de cada tag `v*` y trae los mismos
-resources que producción. Si necesitas un cambio que todavía no salió en un
-release, usa el repo.
-
-Usa siempre `MTA Server64.exe` y la misma build de cliente y server.
+El template solo aporta los resources del server. Sale de cada tag `v*` y trae
+los mismos resources que producción. Si necesitas un cambio que todavía no salió
+en un release, usa el repo.
 
 No hace falta saber Git: puedes adjuntar el `.zip` de tu mapa en el issue.
 
@@ -61,7 +56,7 @@ Requisitos:
 
 - Docker y Docker Compose.
 - Git.
-- Opcional: editor de mapas de San Andreas Online.
+- Opcional: cliente de MTA:SA 1.6 para probar y mapear.
 
 ```bash
 cp .env.example .env

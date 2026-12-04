@@ -5,7 +5,7 @@
 - Un tag `v*` **solo publica assets**:
   `server-template.tar.gz`, `server-update.tar.gz` y `update.json`.
 - El deploy es **manual**: GitHub → Actions → **cd-manual**.
-- La imagen `ghcr.io/ferecece/speedrunlatam:latest` solo se reconstruye si el
+- La imagen `ghcr.io/gta-speedrun-latam/mta` (tags `1.6` y `1.7`) solo se reconstruye si el
   diff contra el tag anterior toca `docker/**`.
 
 ## Deploy normal (sin downtime)

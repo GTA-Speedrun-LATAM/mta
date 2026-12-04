@@ -18,7 +18,7 @@ usa la imagen publicada y la baja la primera vez.
 | Actualizar la imagen publicada | `docker compose pull` |
 | Tocar `docker/**` o el engine | `docker compose -f compose.yaml -f compose.build.yaml build` |
 
-El build completo (compila el engine desde el tag de SA:O) vive en
+El build completo (compila el engine desde un commit fijo de MTA) vive en
 `compose.build.yaml` y es solo para quien cambia la imagen. Un `up` normal
 nunca compila.
 
@@ -203,7 +203,8 @@ docker compose -f compose.yaml -f compose.build.yaml up -d
 ./scripts/console.sh
 ```
 
-El build compila el engine desde el tag de SA:O configurado; tarda bastante.
+El build compila MTA 1.6 (o 1.7 con `MTA_VERSION=1.7`) desde el commit fijado
+en `docker/engine/`; tarda bastante. Detalle en [engine.md](engine.md).
 Cuando la imagen cambia su versión de engine, el entrypoint reemplaza
 `./server/mta-server64` y `./server/x64/` en el siguiente arranque.
 

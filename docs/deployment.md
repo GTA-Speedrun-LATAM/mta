@@ -33,7 +33,7 @@ Panel de Pterodactyl:
 
 ## Crear servidor
 
-- Imagen: `ghcr.io/gta-speedrun-latam/speedrunlatam:latest`
+- Imagen: `ghcr.io/gta-speedrun-latam/mta:1.6` (default) o `ghcr.io/gta-speedrun-latam/mta:1.7`
 - Puerto de juego: allocation UDP/TCP.
 - Descargas: en producción las sirve Cloudflare R2 (`DOWNLOAD_BACKEND=r2`), sin
   allocation. En local, allocation TCP con nginx.
@@ -117,7 +117,7 @@ se descarga con credenciales (`GITHUB_TOKEN` en el egg).
 Si en algún momento querés que cualquier Pterodactyl instale sin credenciales:
 
 1. GitHub repo Settings, cambiar la visibilidad del repositorio a Public.
-2. Packages, `speedrunlatam`, Package settings, cambiar la visibilidad a Public.
+2. Packages, `mta`, Package settings, cambiar la visibilidad a Public.
 
 El install script descarga `server-template.tar.gz` desde el release. Si el repo es privado, ese asset también es privado. En ese caso se puede configurar `GITHUB_TOKEN` en el egg, pero la imagen de GHCR sigue necesitando autenticación en el nodo.
 

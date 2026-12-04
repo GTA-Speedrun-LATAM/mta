@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_REPO = "GTA-Speedrun-LATAM/speedrunlatam"
+DEFAULT_REPO = "GTA-Speedrun-LATAM/mta"
 DEFAULT_RELEASE_BASE = "https://github.com"
 DEFAULT_READY_PATTERN = "Server started and is ready to accept connections!"
 TOKEN_FILE_NAME = "github.token"

@@ -3,7 +3,7 @@ services:
     # Imagen prebuilt: el desarrollo local de resources nunca compila el
     # engine. Si falta, se pullea. Para trabajar sobre la imagen (entrypoint,
     # agente, engine) usar compose.build.yaml.
-    image: ${SPEEDRUN_IMAGE:-ghcr.io/gta-speedrun-latam/speedrunlatam:latest}
+    image: ${SPEEDRUN_IMAGE:-ghcr.io/gta-speedrun-latam/mta:1.6}
     pull_policy: missing
     environment:
       STARTUP: ./mta-server64 --port ${SERVER_PORT:-22003} --httpport 22007 -n
@@ -17,7 +17,7 @@ services:
       HTTP_DOWNLOAD_URL: ${HTTP_DOWNLOAD_URL:-http://127.0.0.1:22005}
       TZ: ${TZ:-America/Argentina/Buenos_Aires}
       DEPLOY_AGENT: ${DEPLOY_AGENT:-0}
-      DEPLOY_ALLOWED_REPO: ${DEPLOY_ALLOWED_REPO:-GTA-Speedrun-LATAM/speedrunlatam}
+      DEPLOY_ALLOWED_REPO: ${DEPLOY_ALLOWED_REPO:-GTA-Speedrun-LATAM/mta}
       DEPLOY_BACKUP_KEEP: ${DEPLOY_BACKUP_KEEP:-3}
       DEPLOY_MAX_ASSET_MB: ${DEPLOY_MAX_ASSET_MB:-160}
       # Dev only: allow duplicate serials for local multi-client testing.

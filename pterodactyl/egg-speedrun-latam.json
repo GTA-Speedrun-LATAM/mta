@@ -7,10 +7,11 @@
   "exported_at": "2026-11-07T00:00:00+00:00",
   "name": "Speedrun LATAM",
   "author": "ferecece@users.noreply.github.com",
-  "description": "Servidor Speedrun LATAM. Motor: San Andreas Online.",
+  "description": "Servidor Speedrun LATAM. Motor: MTA:SA. Imagen 1.6 por defecto, 1.7 opcional.",
   "features": null,
   "docker_images": {
-    "ghcr.io/gta-speedrun-latam/speedrunlatam:latest": "ghcr.io/gta-speedrun-latam/speedrunlatam:latest"
+    "ghcr.io/gta-speedrun-latam/mta:1.6": "ghcr.io/gta-speedrun-latam/mta:1.6",
+    "ghcr.io/gta-speedrun-latam/mta:1.7": "ghcr.io/gta-speedrun-latam/mta:1.7"
   },
   "file_denylist": [],
   "startup": "./mta-server64 --port {{SERVER_PORT}} --httpport 22007 -n",
@@ -23,7 +24,7 @@
   "scripts": {
     "installation": {
       "script": "#!/bin/bash\n/opt/install-server.sh /mnt/server",
-      "container": "ghcr.io/gta-speedrun-latam/speedrunlatam:latest",
+      "container": "ghcr.io/gta-speedrun-latam/mta:1.6",
       "entrypoint": "bash"
     }
   },
@@ -102,7 +103,7 @@
       "name": "Deploy Repository",
       "description": "Repositorio de GitHub del que se aceptan releases. El agente rechaza cualquier otro repo.",
       "env_variable": "DEPLOY_ALLOWED_REPO",
-      "default_value": "GTA-Speedrun-LATAM/speedrunlatam",
+      "default_value": "GTA-Speedrun-LATAM/mta",
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|string|max:120",
