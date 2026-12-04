@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -43,3 +44,12 @@ class GhostsCommandTest(unittest.TestCase):
         self.assertEqual(self.ghosts("top", "pb"), "true true 0")
         self.assertEqual(self.ghosts("none"), "false false 0")
         self.assertEqual(self.ghosts("banana"), "usage")
+
+
+class GhostServerLogTest(unittest.TestCase):
+    def test_server_url_is_never_logged(self):
+        leaks = [f"{source.name}:{number}"
+                 for source in RESOURCE.glob("*.lua")
+                 for number, line in enumerate(source.read_text(errors="replace").splitlines(), 1)
+                 if re.match(r"\s*(iprint|outputDebug\w*|outputServerLog)\(.*ghostserverurl", line)]
+        self.assertEqual(leaks, [])

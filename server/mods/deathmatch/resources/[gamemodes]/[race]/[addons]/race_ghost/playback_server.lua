@@ -180,7 +180,6 @@ local function fetchGhostFileContents(ghostResourceName, callbackFunction)
 		return
 	end
 
-	iprint(g_GameOptions.ghostserverurl)
 	fetchRemote(g_GameOptions.ghostserverurl .. "/ghost?name=" .. ghostResourceName, function(data, statusCode)
 		if statusCode == 0 then
 			callbackFunction(data)
