@@ -8,6 +8,7 @@ import unittest
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from unittest.mock import Mock, patch
 
 from . import DeployTestCase
 from deploy import (
@@ -439,6 +440,17 @@ class ApiClientTests(DeployTestCase):
         # The fake API accepts any write; this asserts the public method contract.
         client.write_file("/.deploy/download/update.json", b"{}")
         self.assertIn("/.deploy/download/update.json", HttpHandler.files)
+
+
+class ImageTagTests(unittest.TestCase):
+    def test_versioned_tags_count_as_current(self) -> None:
+        deployer = object.__new__(Deployer)
+        with patch.dict("os.environ", {"GITHUB_REPOSITORY": "GTA-Speedrun-LATAM/mta"}):
+            for tag, expected in (("1.6", True), ("1.7", True), ("latest", True), ("sha-abc-1.6", False)):
+                deployer.api = Mock()
+                deployer.api.running_image.return_value = f"ghcr.io/gta-speedrun-latam/mta:{tag}"
+                self.assertEqual(deployer.image_already_current(), expected, tag)
+
 
 if __name__ == "__main__":
     unittest.main()

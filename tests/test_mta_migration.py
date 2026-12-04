@@ -37,16 +37,34 @@ class MigrationTests(unittest.TestCase):
         # el volumen se refresca aunque solo cambien parches o tipo de version
         self.assertIn("sha256sum Bin/server/x64/deathmatch.so", dockerfile)
 
-    def test_workflow_publishes_both_versions(self):
+    def test_workflow_builds_only_the_current_version(self):
+        self.assertEqual(self.read("docker/engine/current").strip(), "1.6")
         workflow = self.read(".github/workflows/docker.yml")
         self.assertNotIn("SAO_", workflow)
+        self.assertNotIn("matrix", workflow)
+        self.assertIn("cat docker/engine/current", workflow)
+        self.assertIn("branches: ['blue-*']", workflow)
         for version, (ref, build, sha, _, _, short) in self.ENGINES.items():
-            self.assertIn(f'version: "{version}"', workflow)
             for var, value in (("BUILD_REF", ref), ("BUILD_NUMBER", build), ("NET_SHA256", sha)):
                 self.assertIn(f"vars.MTA{short}_{var} || '{value}'", workflow)
         for arg in ("MTA_VERSION", "MTA_BUILD_REF", "MTA_BUILD_NUMBER", "MTA_NET_SHA256"):
             self.assertIn(arg + "=${{", workflow)
-        self.assertIn("value=latest,enable=${{ matrix.version == '1.6'", workflow)
+        self.assertIn("value=latest,enable=${{ env.VERSION == '1.6' && github.ref == 'refs/heads/blue-1.6' }}", workflow)
+
+    def test_ci_follows_the_new_branches(self):
+        tests = self.read(".github/workflows/tests.yml")
+        self.assertIn("branches: ['blue-*']", tests)
+        self.assertIn("runs-on: ubuntu-latest", tests)
+        self.assertNotIn("self-hosted", tests)
+        self.assertIn("origin/blue-1.6", self.read(".github/workflows/cd-manual.yml"))
+        for rel in (".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/map_submission.yml",
+                    "docs/cd.md", "docs/contributing.md", "docs/deployment.md"):
+            self.assertNotRegex(self.read(rel), r"blob/main|`main`|checkout main|a main\b", rel)
+
+    def test_no_private_registry_credentials(self):
+        self.assertFalse((self.ROOT / "pterodactyl/sl-cred-sync.sh").exists())
+        for rel in ("pterodactyl/README.md", "docs/deployment.md", "docs/development.md"):
+            self.assertNotRegex(self.read(rel), r"sl-cred-sync|read:packages|\*\*privados\*\*|es privado", rel)
 
     def test_local_build_defaults_to_16(self):
         self.assertIn("MTA_VERSION: ${MTA_VERSION:-1.6}", self.read("compose.build.yaml"))

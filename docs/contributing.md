@@ -348,7 +348,7 @@ docs(contributing): add map and feature guide
 
 ### Pull request
 
-1. Abrir PR contra `main`.
+1. Abrir PR contra `blue-1.6`.
 2. Completar la plantilla.
 3. Adjuntar captura o video para cambios visuales.
 4. Para mapas, adjuntar captura del recorrido.
@@ -356,7 +356,7 @@ docs(contributing): add map and feature guide
 
 ### Releases
 
-Mergear a `main` no actualiza el server de producción. Solo reconstruye la
+Mergear a `blue-1.6` no actualiza el server de producción. Solo reconstruye la
 imagen `latest`. El deploy real es:
 
 1. Crear y pushear un tag `v*`.

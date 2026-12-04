@@ -10,10 +10,10 @@
 
 ## Deploy normal (sin downtime)
 
-1. Mergeá a `main`.
+1. Mergeá a `blue-1.6`.
 2. Creá y pusheá el tag:
    ```bash
-   git checkout main && git pull
+   git checkout blue-1.6 && git pull
    git tag -a v1.6.4 -m "v1.6.4"
    git push origin v1.6.4
    ```
@@ -23,7 +23,7 @@
    action: deploy
    tag: v1.6.4
    ```
-   El workflow exige que el tag esté sobre `main`.
+   El workflow exige que el tag esté sobre `blue-1.6`.
 5. Verificá:
    - `.deploy/status.json`: `phase: done`.
    - `mods/deathmatch/logs/server.log`: el resource se reinició.

@@ -8,7 +8,7 @@ Archivo:
 egg-speedrun-latam.json
 ```
 
-El egg usa la imagen privada:
+El egg usa la imagen pública:
 
 ```text
 ghcr.io/gta-speedrun-latam/mta:1.6   (default)
@@ -24,7 +24,9 @@ https://github.com/GTA-Speedrun-LATAM/mta/releases/latest/download/server-templa
 ## Migrar un server anterior a MTA oficial
 
 1. Publicar en GitHub las imágenes `mta:1.6` / `mta:1.7` y un release `v*`.
-2. Dar acceso al nodo al package nuevo `mta` de GHCR (`sl-cred-sync.sh`).
+2. Comprobar que el package `mta` de GHCR sea público. En el nodo, borrar el PAT
+   viejo: `docker logout ghcr.io`, `/etc/speedrunlatam/gh.env` y
+   `<volumen>/.deploy/github.token` (un token vencido hace fallar las descargas).
 3. Reimportar `egg-speedrun-latam.json` sobre el egg existente.
 4. En el server ya creado: elegir la imagen `mta:1.6` y cambiar
    `DEPLOY_ALLOWED_REPO` a `GTA-Speedrun-LATAM/mta` (los servers existentes
@@ -34,28 +36,6 @@ https://github.com/GTA-Speedrun-LATAM/mta/releases/latest/download/server-templa
 
 Los jugadores pasan a conectarse con el cliente oficial de MTA:SA. En GitHub,
 las variables antiguas de build del engine se pueden borrar.
-
-## Credenciales en el homelab (repositorio privado)
-
-El repo es privado: el pull de la imagen y las descargas de assets del release
-necesitan el mismo PAT. Se configura una sola vez en el homelab, sin inputs en
-el panel:
-
-1. Crear `/etc/speedrunlatam/gh.env` con permisos `600`:
-
-   ```text
-   GITHUB_TOKEN=ghp_xxx   # PAT clasico: scopes `repo` + `read:packages`
-   GHCR_USER=ferecece
-   ```
-
-2. Correr `sudo pterodactyl/sl-cred-sync.sh`. Hace `docker login ghcr.io` en el
-   daemon (Wings puede pullear la imagen privada) y sincroniza el token a
-   `<volumen>/.deploy/github.token` de cada server con agente.
-
-El install del egg y el deploy agent leen `.deploy/github.token` del volumen;
-`.deploy/` sobrevive a los reinstalls porque esta excluido del rsync del
-template. Para rotar el token: editar `gh.env` y volver a correr el script; el
-agente relee el archivo en cada descarga, no hace falta reiniciar.
 
 El servidor necesita tres allocations:
 

@@ -43,13 +43,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Require tag on main
+      - name: Require tag on blue-1.6
         if: inputs.action == 'deploy' && inputs.tag != ''
         run: |
-          git fetch --no-tags origin main
+          git fetch --no-tags origin blue-1.6
           git fetch --tags origin
-          if ! git merge-base --is-ancestor "${{ inputs.tag }}" origin/main; then
-            echo "::error::Tag ${{ inputs.tag }} is not on main; refusing to deploy."
+          if ! git merge-base --is-ancestor "${{ inputs.tag }}" origin/blue-1.6; then
+            echo "::error::Tag ${{ inputs.tag }} is not on blue-1.6; refusing to deploy."
             exit 1
           fi
 

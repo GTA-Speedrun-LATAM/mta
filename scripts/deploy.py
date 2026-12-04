@@ -620,8 +620,8 @@ class Deployer:
     def image_already_current(self) -> bool:
         """True si el panel reporta que el contenedor corre la imagen esperada.
 
-        docker.yml publica ghcr.io/<repo>:latest desde main; si el server ya
-        corre esa imagen (Reinstall previo), el deploy puede aplicar solo el
+        docker.yml publica ghcr.io/<repo>:1.6 (y latest) desde blue-1.6; si el
+        server ya corre una de esas imagenes (Reinstall previo), el deploy puede aplicar solo el
         delta sin pedir --allow-image-current.
         """
         expected = self.expected_image()
@@ -634,7 +634,8 @@ class Deployer:
                 "cannot auto-detect, use --allow-reinstall/--allow-image-current"
             )
             return False
-        if running.lower() == expected:
+        base = expected.rsplit(":", 1)[0]
+        if running.lower() in {f"{base}:{tag}" for tag in ("latest", "1.6", "1.7")}:
             print(
                 f"[deploy] container already runs {running}; "
                 "applying only server-side changes"

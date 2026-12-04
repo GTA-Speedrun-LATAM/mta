@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: [main]
+    branches: ['blue-*']
     paths:
       - "docker/**"
       - "scripts/**"
@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   python:
-    runs-on: [self-hosted, homelab]
+    # Runner de GitHub: los PR de un repo publico no deben correr en el homelab.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 

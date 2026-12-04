@@ -4,7 +4,6 @@
 
 - Docker y Docker Compose.
 - Git.
-- Acceso al repo (es privado) y a la imagen que publica el CI.
 
 ## La imagen se pullea, no se buildea
 
@@ -24,15 +23,7 @@ nunca compila.
 
 ## Primer arranque
 
-La imagen está en GHCR como package privado, así que hay que autenticarse una
-sola vez. Con `gh`:
-
-```bash
-gh auth refresh -h github.com -s read:packages
-gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
-```
-
-Alternativa: un PAT con scope `read:packages`.
+La imagen de GHCR es pública: no hace falta autenticarse.
 
 Después:
 
@@ -270,12 +261,12 @@ contenedor; `HTTP_DOWNLOAD_URL` apunta a `http://127.0.0.1:22005`. En producció
 `docs/r2.md`.
 
 `SPEEDRUN_IMAGE` sobreescribe la imagen de `compose.yaml` (por ejemplo para
-probar una build puntual). Sin valor, usa `:latest`.
+probar una build puntual). Sin valor, usa `:1.6`.
 
 ## Problemas comunes
 
-- **`unauthorized` al pullear**: falta el `docker login ghcr.io` o el usuario no
-  tiene acceso al repo/package.
+- **`unauthorized` al pullear**: quedó un `docker login ghcr.io` viejo; corré
+  `docker logout ghcr.io`.
 - **`Bad version` al conectar**: el engine de la imagen no coincide con el
   cliente. Actualizá con `docker compose pull` y volvé a arrancar; verificá
   `cat server/.engine-version`.

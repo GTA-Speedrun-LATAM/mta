@@ -85,7 +85,7 @@ Guía completa, chequeos previos y rollback: [cd.md](cd.md).
 
 ### Primera actualización con agente
 
-1. Mergear el agente a `main` y esperar la imagen `latest`.
+1. Mergear el agente a `blue-1.6` y esperar la imagen `1.6`.
 2. Reinstall una vez para que el contenedor tenga `/opt/deploy_agent`.
 3. Crear los secretos `PTERODACTYL_URL`, `PTERODACTYL_API_KEY` y
    `PTERODACTYL_SERVER_ID`.
@@ -110,18 +110,9 @@ Los snapshots incluyen `registry.db` (toptimes), `internal.db` (cuentas),
 
 ## Repositorio y GHCR públicos
 
-Hoy el repo y el paquete de GHCR son **privados**: el nodo necesita
-`docker login ghcr.io` con un PAT que tenga `read:packages`, y el release asset
-se descarga con credenciales (`GITHUB_TOKEN` en el egg).
-
-Si en algún momento querés que cualquier Pterodactyl instale sin credenciales:
-
-1. GitHub repo Settings, cambiar la visibilidad del repositorio a Public.
-2. Packages, `mta`, Package settings, cambiar la visibilidad a Public.
-
-El install script descarga `server-template.tar.gz` desde el release. Si el repo es privado, ese asset también es privado. En ese caso se puede configurar `GITHUB_TOKEN` en el egg, pero la imagen de GHCR sigue necesitando autenticación en el nodo.
-
-Para instalar en cualquier instancia sin configuración extra, el repo y el paquete deben ser públicos.
+El repo y el package `mta` de GHCR son públicos: Pterodactyl baja la imagen y
+los assets del release sin credenciales. Un package nuevo de GHCR puede nacer
+privado: Packages, `mta`, Package settings, cambiar la visibilidad a Public.
 
 ## ACL
 

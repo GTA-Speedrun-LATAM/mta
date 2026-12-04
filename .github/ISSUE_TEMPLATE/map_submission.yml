@@ -8,7 +8,7 @@ body:
       value: |
         Adjunta el `.zip` del resource (arrástralo en el campo de archivo) y elige el tipo.
         Antes de enviar, prueba el mapa con **Test** del editor.
-        Guía: [docs/contributing.md](https://github.com/GTA-Speedrun-LATAM/mta/blob/main/docs/contributing.md)
+        Guía: [docs/contributing.md](https://github.com/GTA-Speedrun-LATAM/mta/blob/blue-1.6/docs/contributing.md)
 
   - type: textarea
     id: archivo
