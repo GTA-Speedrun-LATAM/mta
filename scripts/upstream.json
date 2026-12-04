@@ -5,8 +5,8 @@
     "race": {
       "upstream": "mta/resources/[gamemodes]/[race]/race",
       "local": "server/mods/deathmatch/resources/[gamemodes]/[race]/race",
-      "base": "4604f12d6",
-      "skipped": []
+      "base": "0d6d469db",
+      "skipped": ["1674a04e1", "7f5526923", "434cbba80", "8c7aefe2b", "da38a000b", "e1412593d"]
     },
     "race_ghost": {
       "upstream": "mta/resources/[gamemodes]/[race]/[addons]/race_ghost",

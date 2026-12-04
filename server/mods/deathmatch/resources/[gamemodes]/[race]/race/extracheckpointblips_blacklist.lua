@@ -1,20 +1,24 @@
--- Blacklist certain maps from having a third checkpoint blip displayed on the minimap.
+-- Blacklist certain maps from having an extra checkpoint blip displayed on the minimap.
 -- Any_order maps purposefully have the blipsize of regular checkpoints set to 0.
--- However, if a player chooses to have a third checkpoint blip displayed on the minimap, a regular checkpoint's blip will be visible even on any_order maps.
--- This is due to the third checkpoint blip's size being set to 1 upon its creation.
+-- However, if a player chooses to have an extra checkpoint blip displayed on the minimap, a regular checkpoint's blip will be visible even on any_order maps.
+-- This is due to the extra checkpoint blip's size being set to 1 upon its creation.
 -- Not only is this completely unnecessary but can also be potentially confusing to some players on certain maps such as "Billboard Bagging" by Mawfeen.
 -- This would of course also conflict with other maps that have their checkpoint's blipsize purposefully set to 0.
 -- This is the case on maps such as "Super FleischBerg© Autos" or "Filler Map Quick Latency Test".
 -- Other maps, such as "Maproll Challenge - Trust me, bro", have been blacklisted in order to not interfere with their checkpoint-related gimmick.
 
-RadarCpBlipsBlacklists = {
-	-- Blacklist any_order maps from having a third checkpoint blip displayed on the radar / minimap.
+ExtraCheckpointBlipsBlacklists = {
+	-- Blacklist any_order maps from having an extra checkpoint blip displayed on the minimap.
 	organizationalFolders = {
-		"[maps]/[R]/[AnyOrder]",
 		"[maps]/[F]/[AnyOrder]",
+		"[maps]/[F]/[LibertyCity]/[AnyOrder]",
+		"[maps]/[F]/[ViceCity]/[AnyOrder]",
+		"[maps]/[R]/[AnyOrder]",
+		"[maps]/[R]/[LibertyCity]/[AnyOrder]",
+		"[maps]/[R]/[ViceCity]/[AnyOrder]",
 	},
 
-	-- Blacklist these individual maps from having a third checkpoint blip displayed on the radar / minimap as well.
+	-- Blacklist these individual maps from having an extra checkpoint blip displayed on the minimap as well.
 	maps = {
 		["Airpain3"] = true,
 		["AllHorseshoes"] = true,

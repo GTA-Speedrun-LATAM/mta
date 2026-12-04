@@ -60,6 +60,7 @@ function mapInfoChanged(theKey, oldValue, newValue)
 	if vw == nil then vw = raceData.vehicleweapons end
 	if hm == nil then hm = raceData.hunterminigun end
 	if rs == nil then rs = raceData.respawnmode end
+	if rs == "auto" then rs = ((newValue.mapInfo or {}).numCheckpoints or 0) > 0 and "timelimit" or "none" end
 
 	local racetype = "???"
 	if resourceName and resourceName ~= "<none>" then
@@ -123,6 +124,7 @@ addEventHandler("onResourceStart", resourceRoot,
 				if vw == nil then vw = raceData.vehicleweapons end
 				if hm == nil then hm = raceData.hunterminigun end
 				if rs == nil then rs = raceData.respawnmode end
+				if rs == "auto" then rs = (mapInfo.numCheckpoints or 0) > 0 and "timelimit" or "none" end
 
 				g_mapInfo = {
 					resname = mapFile,

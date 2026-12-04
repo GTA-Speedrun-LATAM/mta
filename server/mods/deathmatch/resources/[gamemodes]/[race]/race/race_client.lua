@@ -87,17 +87,18 @@ end
 
 g_KillTimer = nil
 
--- Number of checkpoint blips to display on the radar / minimap. Default is 2. Can be increased to 3 if desired.
-local g_RadarCheckpointBlips = 2
+-- Number of checkpoint blips to display on the minimap. Default is 2. Can be increased to 3 if desired.
+-- Maybe an option to display 4 (or even more?) will be added later.
+local g_MinimapCheckpointBlips = 2
 -- Per-player setting stored on everyone's computer.
-local RADAR_CP_BLIPS_SETTINGS_FILE = "@cpblips_count.json"
+local EXTRA_MINIMAP_CHECKPOINT_BLIPS_SETTINGS_FILE = "@cpblips_count.json"
 
--- Returns true if current map is blacklisted; third checkpoint blip not shown on radar / minimap.
-local function isMapBlacklistedFromThirdCpBlip()
+-- Returns true if current map is blacklisted; extra checkpoint blip not shown on minimap.
+local function isMapBlacklistedFromHavingExtraCheckpointBlipsDisplayed()
 	if not g_MapInfo then return false end
 
 	-- Individual map blacklist
-	if g_MapInfo.resname and RadarCpBlipsBlacklists.maps[g_MapInfo.resname] then
+	if g_MapInfo.resname and ExtraCheckpointBlipsBlacklists.maps[g_MapInfo.resname] then
 		return true
 	end
 
@@ -105,7 +106,7 @@ local function isMapBlacklistedFromThirdCpBlip()
 	local org = g_MapInfo.respath
 	if type(org) == "string" and org ~= "" then
 		org = org:lower()
-		for _, folder in ipairs(RadarCpBlipsBlacklists.organizationalFolders) do
+		for _, folder in ipairs(ExtraCheckpointBlipsBlacklists.organizationalFolders) do
 			if org == folder:lower() then
 				return true
 			end
@@ -116,47 +117,47 @@ local function isMapBlacklistedFromThirdCpBlip()
 end
 
 -- Effective number of radar checkpoint blips which falls back to 2 when the current map is blacklisted.
-local function effectiveRadarCheckpointBlips()
-	if isMapBlacklistedFromThirdCpBlip() then
+local function effectiveMinimapCheckpointBlips()
+	if isMapBlacklistedFromHavingExtraCheckpointBlipsDisplayed() then
 		return 2
 	end
-	return g_RadarCheckpointBlips
+	return g_MinimapCheckpointBlips
 end
 
-local function loadRadarCheckpointBlipsSetting()
-	if not fileExists(RADAR_CP_BLIPS_SETTINGS_FILE) then return end
-	local file = fileOpen(RADAR_CP_BLIPS_SETTINGS_FILE)
+local function loadMinimapCheckpointBlipsSetting()
+	if not fileExists(EXTRA_MINIMAP_CHECKPOINT_BLIPS_SETTINGS_FILE) then return end
+	local file = fileOpen(EXTRA_MINIMAP_CHECKPOINT_BLIPS_SETTINGS_FILE)
 	if not file then return end
 	local content = fileRead(file, fileGetSize(file))
 	fileClose(file)
 	local data = fromJSON(content)
 	if type(data) == "table" and (data.count == 2 or data.count == 3) then
-		g_RadarCheckpointBlips = data.count
+		g_MinimapCheckpointBlips = data.count
 	end
 end
 
-local function saveRadarCheckpointBlipsSetting()
-	local file = fileCreate(RADAR_CP_BLIPS_SETTINGS_FILE)
+local function saveMinimapCheckpointBlipsSetting()
+	local file = fileCreate(EXTRA_MINIMAP_CHECKPOINT_BLIPS_SETTINGS_FILE)
 	if not file then return end
-	fileWrite(file, toJSON({ count = g_RadarCheckpointBlips }))
+	fileWrite(file, toJSON({ count = g_MinimapCheckpointBlips }))
 	fileClose(file)
 end
 
--- Returns the alpha level to use for the third checkpoint blip on the radar / minimap.
-local function getThirdCpBlipAlphaLevel()
-	if g_GameOptions and g_GameOptions.thirdcpblipalphalevel then
-		return g_GameOptions.thirdcpblipalphalevel
+-- Returns the alpha level to use for the third checkpoint blip on the minimap.
+local function getextracheckpointblipsalphalevel()
+	if g_GameOptions and g_GameOptions.extracheckpointblipsalphalevel then
+		return g_GameOptions.extracheckpointblipsalphalevel
 	end
 	return 120
 end
 
 -- Changes are visible and applied immediately after changing the setting
-local function refreshRadarCheckpointBlipsDisplay()
+local function refreshMinimapCheckpointBlipsDisplay()
 	if not g_Checkpoints or not g_CurrentCheckpoint then return end
 	local i = g_CurrentCheckpoint
 	if i < 1 or i > #g_Checkpoints then return end
 
-	local blipsToShow = effectiveRadarCheckpointBlips()
+	local blipsToShow = effectiveMinimapCheckpointBlips()
 
 	for j = 1, #g_Checkpoints do
 		if j < i or j > i + blipsToShow - 1 then
@@ -179,30 +180,30 @@ local function refreshRadarCheckpointBlipsDisplay()
 
 	-- Next next checkpoint
 	if blipsToShow >= 3 and i + 2 <= #g_Checkpoints then
-		createCheckpointBlip(i + 2, getThirdCpBlipAlphaLevel())
+		createExtraCheckpointBlips(i + 2, getextracheckpointblipsalphalevel())
 	end
 end
 
-local function cpBlipsHandler(_, value)
+local function checkpointBlipsHandler(_, value)
 	local n = tonumber(value)
 	if n ~= 2 and n ~= 3 then
 		outputChatBox("Usage: /cpblips 2 or /cpblips 3.", 255, 100, 100)
 		return
 	end
 
-	if n == g_RadarCheckpointBlips then
+	if n == g_MinimapCheckpointBlips then
 		outputChatBox("Already displaying " .. n .. " checkpoint blips on the minimap.", 255, 200, 100)
 		return
 	end
 
-	g_RadarCheckpointBlips = n
-	saveRadarCheckpointBlipsSetting()
-	refreshRadarCheckpointBlipsDisplay()
+	g_MinimapCheckpointBlips = n
+	saveMinimapCheckpointBlipsSetting()
+	refreshMinimapCheckpointBlipsDisplay()
 
 	outputChatBox("Now displaying " .. n .. " checkpoint blips on the minimap.", 100, 255, 100)
 end
-addCommandHandler("cpblips",     cpBlipsHandler)
-addCommandHandler("nextcpblips", cpBlipsHandler)
+addCommandHandler("cpblips",     checkpointBlipsHandler)
+addCommandHandler("checkpointblips", checkpointBlipsHandler)
 
 local enterExitKey = next(getBoundKeys"enter_exit")
 
@@ -228,7 +229,7 @@ end
 
 addEventHandler('onClientResourceStart', resourceRoot,
 	function()
-		loadRadarCheckpointBlipsSetting()
+		loadMinimapCheckpointBlipsSetting()
 
 		g_Players = getElementsByType('player')
 
@@ -535,7 +536,7 @@ function updateOptions ( gameoptions, mapoptions )
 	setCloudsEnabled(g_GameOptions.cloudsenable)
 	setBlurLevel(g_GameOptions.blurlevel)
 
-	refreshRadarCheckpointBlipsDisplay()
+	refreshMinimapCheckpointBlipsDisplay()
 end
 
 function launchRace(duration)
@@ -903,7 +904,7 @@ end
 function showNextCheckpoint(bOtherPlayer)
 	g_CurrentCheckpoint = g_CurrentCheckpoint + 1
 	local i = g_CurrentCheckpoint
-	local blipsToShow = effectiveRadarCheckpointBlips()
+	local blipsToShow = effectiveMinimapCheckpointBlips()
 	g_dxGUI.checkpoint:text((i - 1) .. ' / ' .. #g_Checkpoints)
 
 	for j = 1, #g_Checkpoints do
@@ -923,7 +924,7 @@ function showNextCheckpoint(bOtherPlayer)
 		end
 	end
 	if blipsToShow >= 3 and i + 2 <= #g_Checkpoints then
-		createCheckpointBlip(i + 2, getThirdCpBlipAlphaLevel())
+		createExtraCheckpointBlips(i + 2, getextracheckpointblipsalphalevel())
 	end
 	if not Spectate.active then
 		setElementData(localPlayer, 'race.checkpoint', i)
@@ -1616,8 +1617,8 @@ function unloadAll()
 	end
 end
 
--- Creates the third checkpoint blip on the radar / minimap. No "physical" checkpoint, though.
-function createCheckpointBlip(i, alpha)
+-- Creates an extra checkpoint blip on the minimap. No "physical" checkpoint, though.
+function createExtraCheckpointBlips(i, alpha)
 	local checkpoint = g_Checkpoints[i]
 	if not checkpoint or checkpoint.blip then return end
 

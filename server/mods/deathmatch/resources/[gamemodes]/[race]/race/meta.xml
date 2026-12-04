@@ -36,7 +36,7 @@
 	<script src="client_anim.lua" type="client"></script>
 	<script src="countdown_client.lua" type="client"></script>
 	<script src="rankingboard_client.lua" type="client"></script>
-	<script src="radarcpblips_blacklist.lua" type="client"></script>
+	<script src="extracheckpointblips_blacklist.lua" type="client"></script>
 	<script src="neon_ui_style.lua" type="client"></script>
 	<script src="neon_telemetry.lua" type="client"></script>
 	<script src="neon_racehud.lua" type="client"></script>
@@ -120,7 +120,7 @@
 		<setting name="*clouds" value="true" friendlyname="Clouds enable" group="Display" accept="false,true" desc="Set to false to turn off clouds."></setting>
 		<setting name="*color" value="#D27350" friendlyname="Message color" group="Display" accept="*" examples="#FF0000,#776655" desc="Color of the Race chat box messages."></setting>
 		<setting name="*countdowneffect" value="true" friendlyname="Countdown effect" group="Display" accept="false,true" desc="Set to true for a fancy effect on the last countdown image."></setting>
-		<setting name="*thirdcpblipalphalevel" value="120" friendlyname="Third checkpoint blip alpha level" group="Display" accept="0-255" desc="Amount of transparency of the third checkpoint blip displayed on the radar / minimap. Acceptable values are from 0 (fully transparent) to 255 (fully opaque)."></setting>
+		<setting name="*extracheckpointblipsalphalevel" value="120" friendlyname="Extra checkpoint blips alpha level" group="Display" accept="0-255" desc="Amount of transparency of the extra checkpoint blip displayed on the minimap. Acceptable values are from 0 (fully transparent) to 255 (fully opaque)."></setting>
 
 		<setting name="*autopimp" value="true" friendlyname="Auto pimp" group="Graphics" accept="false,true" desc="Set to true to apply a selection of visual upgrades to vehicles."></setting>
 		<setting name="*autopimp_map_can_override" friendlyname="Auto pimp map override" group="Graphics" value="true" accept="false,true" desc="Set to true to allow the map to override this setting."></setting>
@@ -144,7 +144,7 @@
 		<setting name="*joinrandomvote" value="true" friendlyname="Random vote on join" group="Gameplay" accept="false,true" desc="If someone joins a lone player, start a vote to change to a random map."></setting>
 		<setting name="*percentagetimeafterfirstfinish" value="0" friendlyname="Finish race time (percentage of 1st place)" accept="0-65535" group="Gameplay" desc="After someone wins, set time remaining to this % of 1st place racer's time. Set to 0 to use timeafterfirstfinish setting instead."></setting>
 		<setting name="*randommaps" value="false" friendlyname="Random maps" accept="false,true" group="Gameplay" desc="Set to true to make the next map selection automatic."></setting>
-		<setting name="*respawnmode" value="none" friendlyname="Respawn mode" accept="timelimit,none" group="Gameplay" desc="Default respawn mode, if one is not set in the map."></setting>
+		<setting name="*respawnmode" value="none" friendlyname="Respawn mode" accept="timelimit,none,auto" group="Gameplay" desc="Default respawn mode, if one is not set in the map. auto: respawn (timelimit) on maps with checkpoints, no respawn on maps without."></setting>
 		<setting name="*respawntime" value="10" friendlyname="Respawn time" accept="0-65535" group="Gameplay" desc="Default respawn time in seconds, if one is not set in the map."></setting>
 		<setting name="*timeafterfirstfinish" value="30" friendlyname="Finish race time" accept="0-65535" group="Gameplay" desc="The number of seconds the race continues for after someone wins. Only used if percentagetimeafterfirstfinish is set to 0."></setting>
 		<setting name="*playagaincount" value="2" friendlyname="Play again count" accept="0-65535" group="Gameplay" desc="The number of times a map may be played again before the Play Again option is removed from the map vote. A play again count of 2 means 3 plays of the map total."></setting>
