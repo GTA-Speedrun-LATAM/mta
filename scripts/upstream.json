@@ -11,7 +11,7 @@
     "race_ghost": {
       "upstream": "mta/resources/[gamemodes]/[race]/[addons]/race_ghost",
       "local": "server/mods/deathmatch/resources/[gamemodes]/[race]/[addons]/race_ghost",
-      "base": "5f2fd694e",
+      "base": "0d6d469db",
       "skipped": []
     },
     "ghosts_server": {

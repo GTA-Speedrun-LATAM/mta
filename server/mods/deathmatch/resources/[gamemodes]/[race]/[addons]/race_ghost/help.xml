@@ -9,6 +9,10 @@ USO
   - 4: top + PB + 1 extra
   - ...
   - 13: top + PB + 10 extras
+- También puedes combinar palabras: top, pb, un número de extras (0 a 10) o none.
+  - /ghosts top 2: top + 2 extras
+  - /ghosts pb 1: tu PB + 1 extra
+  - /ghosts none: oculta todos
 
 NOTAS
 - Los fantasmas de tus PB se guardan en tu equipo, no en el servidor.
