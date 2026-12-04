@@ -38,6 +38,10 @@ mantenedor lo copia a `server/mods/deathmatch/resources/[maps]/`. Los mods con
 modelos custom se convierten antes con el
 [Conversor de Mapas para GTASR](https://mapas.gtasr.lat).
 
+Las opciones de carrera del `meta.xml` (duración, ghost mode, colisiones,
+`bikefall`, a pie, skins, respawn, etc.) se ven y configuran desde el editor, en
+los ajustes del mapa; no hace falta editar el archivo a mano.
+
 ## Features y resources
 
 ### Dónde va cada cosa
