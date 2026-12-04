@@ -38,7 +38,7 @@ class MigrationTests(unittest.TestCase):
         self.assertIn("sha256sum Bin/server/x64/deathmatch.so", dockerfile)
 
     def test_workflow_builds_only_the_current_version(self):
-        self.assertEqual(self.read("docker/engine/current").strip(), "1.6")
+        self.assertEqual(self.read("docker/engine/current").strip(), "1.7")
         workflow = self.read(".github/workflows/docker.yml")
         self.assertNotIn("SAO_", workflow)
         self.assertNotIn("matrix", workflow)
