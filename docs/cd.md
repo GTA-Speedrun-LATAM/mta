@@ -34,7 +34,7 @@
 | Cambio | Qué hace el deploy |
 | --- | --- |
 | Resources o gamemode | Hot deploy: stop, apply, `refresh`/`reload`, sync a R2, `start` |
-| `mtaserver.conf.template` | `power restart` corto |
+| `speedrun.conf.template` | `power restart` corto |
 | Engine (`docker/engine/**`) o `docker/**` | **Reinstall** de imagen |
 | `current.json.tag != previous_tag` | Full template + `power restart` (evitalo) |
 

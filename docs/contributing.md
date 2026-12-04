@@ -259,7 +259,7 @@ Un mapa puede traer geometría propia (DFF/TXD/COL de GTA:SA). El pipeline:
 1. Convertir el mod con `scripts/gta-map-import.py` (IDE + IPL + assets).
 2. El resource del mapa pide IDs con `engineRequestModel` a
    `[managers]/custom_models` (resource de arranque, ver
-   `mtaserver.conf.template`), crea los objetos por script y el cliente
+   `speedrun.conf.template`), crea los objetos por script y el cliente
    reemplaza los modelos.
 3. Los checkpoints y spawnpoints van en el `.map` y se editan con el editor.
    El editor modificado **arranca el resource del mapa al abrirlo** (y lo
@@ -306,7 +306,7 @@ Reglas:
 ### Registrar el resource
 
 Un resource nuevo no arranca solo. Agregar la línea en
-`server/mods/deathmatch/mtaserver.conf.template`:
+`server/mods/deathmatch/speedrun.conf.template`:
 
 ```xml
 <resource src="mi_feature" startup="1" protected="0" />

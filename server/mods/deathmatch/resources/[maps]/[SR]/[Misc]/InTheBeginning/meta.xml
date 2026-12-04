@@ -9,8 +9,6 @@
         <setting name="#gamespeed" value="[ 1 ]" />
         <setting name="#ghostmode" value="[ &quot;true&quot; ]" />
         <setting name="#collisionmode" value="[ &quot;ghost&quot; ]" />
-        <setting name="#traffic" value="[ true ]" />
-        <setting name="#wanted" value="[ true ]" />
         <setting name="#bikefall" value="[ true ]" />
         <setting name="#time" value="6:45" />
         <setting name="#vehicleweapons" value="[ &quot;false&quot; ]" />

@@ -16,7 +16,7 @@ class EnginePathTests(unittest.TestCase):
         self.assertFalse(paths.is_managed_ancestor("x64"))
 
     def test_game_files_stay_managed(self) -> None:
-        self.assertTrue(paths.is_managed("mods/deathmatch/mtaserver.conf.template"))
+        self.assertTrue(paths.is_managed("mods/deathmatch/speedrun.conf.template"))
         self.assertTrue(paths.is_managed("mods/deathmatch/resources/map/meta.xml"))
 
 

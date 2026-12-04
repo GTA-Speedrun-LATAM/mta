@@ -219,7 +219,7 @@ Cuando la imagen cambia su versión de engine, el entrypoint reemplaza
 - mtaserver.conf generado.
 - el engine copiado a `server/` (`mta-server64`, `x64/`, `.engine-version`).
 
-`mtaserver.conf` se genera al arrancar desde `mtaserver.conf.template` usando las variables de entorno.
+`mtaserver.conf` se genera al arrancar desde `speedrun.conf.template` usando las variables de entorno.
 
 ## Descargas con nginx
 

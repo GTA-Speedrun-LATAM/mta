@@ -44,7 +44,7 @@ class AgentFlowTests(DeployTestCase):
         (directory / "server.lua").write_text(body, encoding="utf-8")
 
     def _conf(self) -> None:
-        path = self.root / "mods/deathmatch/mtaserver.conf.template"
+        path = self.root / "mods/deathmatch/speedrun.conf.template"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             '<config>'
@@ -212,18 +212,18 @@ class AgentFlowTests(DeployTestCase):
         template = b"<config><resource src=\"race\" startup=\"1\" protected=\"0\"></resource></config>\n"
         asset = self._tar(
             "server-update.tar.gz",
-            {"mods/deathmatch/mtaserver.conf.template": template},
+            {"mods/deathmatch/speedrun.conf.template": template},
         )
         self._manifest(
             cfg,
             mode="restart",
             changes={
-                "modified": ["mods/deathmatch/mtaserver.conf.template"],
+                "modified": ["mods/deathmatch/speedrun.conf.template"],
                 "added": [],
                 "deleted": [],
             },
             asset=asset,
-            files={"mods/deathmatch/mtaserver.conf.template": sha256_bytes(template)},
+            files={"mods/deathmatch/speedrun.conf.template": sha256_bytes(template)},
         )
         agent = Agent(cfg, mta=FakeMta({"race": "running"}))
         agent.handle_prepare(
@@ -306,7 +306,7 @@ class AgentFlowTests(DeployTestCase):
             {
                 "mods/deathmatch/resources/[gamemodes]/[race]/race/meta.xml": b'<meta><info type="gamemode"/></meta>',
                 "mods/deathmatch/resources/[gamemodes]/[race]/race/server.lua": b"new\n",
-                "mods/deathmatch/mtaserver.conf.template": b'<config><resource src="race" startup="1" protected="0"></resource></config>',
+                "mods/deathmatch/speedrun.conf.template": b'<config><resource src="race" startup="1" protected="0"></resource></config>',
             },
         )
         asset = self._tar("server-update.tar.gz", {RACE_FILE: b"new\n"})
@@ -396,7 +396,7 @@ class AgentFlowTests(DeployTestCase):
             {
                 "mods/deathmatch/resources/[gamemodes]/[race]/race/meta.xml": b'<meta><info type="gamemode"/></meta>',
                 "mods/deathmatch/resources/[gamemodes]/[race]/race/server.lua": b"new\n",
-                "mods/deathmatch/mtaserver.conf.template": b'<config><resource src="race" startup="1" protected="0"></resource></config>',
+                "mods/deathmatch/speedrun.conf.template": b'<config><resource src="race" startup="1" protected="0"></resource></config>',
             },
         )
         asset = self._tar("server-update.tar.gz", {RACE_FILE: b"new\n"})

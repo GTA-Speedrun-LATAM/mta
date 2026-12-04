@@ -26,7 +26,6 @@
 	<script src="racestates_server.lua" type="server"></script>
 	<script src="config_server.lua" type="server"></script>
 	<script src="override_server.lua" type="server"></script>
-	<script src="world_features_server.lua" type="server"></script>
 	<script src="editor_support_server.lua" type="server"></script>
 
 	<script src="_common.lua" type="client"></script>

@@ -15,7 +15,6 @@
         <setting name="#respawntime" value="[ 1 ]"/>
         <setting name="#waveheight" value="[ 0 ]"/>
         <setting name="#firewater" value="[ &quot;false&quot; ]"/>
-        <setting name="#traffic" value="[ &quot;false&quot; ]"/>
         <setting name="#duration" value="[ 1800 ]"/>
         <setting name="#respawn" value="[ &quot;timelimit&quot; ]"/>
         <setting name="#ghostmode" value="[ &quot;true&quot; ]"/>
@@ -24,7 +23,6 @@
         <setting name="#useLODs" value="[ true ]"/>
         <setting name="#time" value="20:0"/>
         <setting name="#autopimp" value="[ &quot;true&quot; ]"/>
-        <setting name="#wanted" value="[ &quot;false&quot; ]"/>
         <setting name="#classicchangez" value="[ &quot;false&quot; ]"/>
         <setting name="#hunterminigun" value="[ &quot;false&quot; ]"/>
         <setting name="#allowonfoot" value="[ &quot;false&quot; ]"/>

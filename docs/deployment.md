@@ -76,7 +76,7 @@ Actions → **cd-manual** (`action=deploy`, `tag=<tag>`).
 - Resources y gamemodes: hot deploy (stop, apply, refresh/reload, sync R2, start).
 - Engine o `docker/**`: Reinstall de imagen. El binario ya no se commitea: se
   buildea en la imagen desde `docker/engine/commit` + `docker/engine/patches`.
-- `mtaserver.conf.template`: `power restart` corto.
+- `speedrun.conf.template`: `power restart` corto.
 - `docker/**`: Reinstall de imagen.
 - Si `current.json.tag` no coincide con el `previous_tag` del release, el agente
   hace un full template + `power restart`; evitá ese caso.

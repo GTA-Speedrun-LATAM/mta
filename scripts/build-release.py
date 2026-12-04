@@ -210,7 +210,7 @@ def map_resource(by_path: list[ResourceInfo], rel: str) -> str | None:
 
 
 def parse_protected(repo: Repo, ref: str) -> set[str]:
-    path = "server/mods/deathmatch/mtaserver.conf.template"
+    path = "server/mods/deathmatch/speedrun.conf.template"
     try:
         raw = repo.show(ref, path)
         root = ET.fromstring(raw)

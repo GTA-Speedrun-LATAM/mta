@@ -1,6 +1,6 @@
 -- Registro de IDs logicos para modelos custom de mapas.
 --
--- Vive en un resource de arranque (ver mtaserver.conf.template) a proposito:
+-- Vive en un resource de arranque (ver speedrun.conf.template) a proposito:
 --
 --   * Los IDs de engineRequestModel son monotonos y NO se reutilizan durante la
 --     vida del proceso; el servidor ademas limita a 4096 reservas por nombre de

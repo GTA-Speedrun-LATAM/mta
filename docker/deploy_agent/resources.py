@@ -150,8 +150,8 @@ def os_walk(base: Path):
 
 
 def parse_server_conf(root: Path) -> tuple[set[str], set[str]]:
-    """Return (autostart, protected) resource names from mtaserver.conf.template."""
-    template = root / "mods/deathmatch/mtaserver.conf.template"
+    """Return (autostart, protected) resource names from speedrun.conf.template."""
+    template = root / "mods/deathmatch/speedrun.conf.template"
     autostart: set[str] = set()
     protected: set[str] = set()
     if not template.is_file():

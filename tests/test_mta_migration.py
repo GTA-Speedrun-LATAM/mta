@@ -1,3 +1,5 @@
+import json
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -48,3 +50,28 @@ class MigrationTests(unittest.TestCase):
 
     def test_local_build_defaults_to_16(self):
         self.assertIn("MTA_VERSION: ${MTA_VERSION:-1.6}", self.read("compose.build.yaml"))
+
+    def test_config_template_survives_the_server(self):
+        # MTA oficial borra mtaserver.conf.template despues de leerlo.
+        mod = self.ROOT / "server/mods/deathmatch"
+        self.assertTrue((mod / "speedrun.conf.template").exists())
+        tracked = subprocess.run(["git", "grep", "-l", "mtaserver\\.conf\\.template", "--", ".", ":!tests/test_mta_migration.py"],
+                                 cwd=self.ROOT, capture_output=True, text=True).stdout
+        self.assertEqual(tracked, "")
+
+    def test_no_sao_resources(self):
+        base = self.ROOT / "server/mods/deathmatch/resources"
+        for name in ("native-ped-traffic", "native-vehicle-traffic", "native-task-runtime",
+                     "native-wanted-police", "story-world-runtime"):
+            self.assertFalse((base / "[gameplay]" / name).exists(), name)
+        for meta in base.rglob("meta.xml"):
+            self.assertNotRegex(meta.read_text(errors="ignore"), r'"#(traffic|wanted)"', str(meta))
+        race = base / "[gamemodes]/[race]/race"
+        for rel in ("meta.xml", "race_server.lua", "racemap.lua", "edf/race.edf"):
+            self.assertNotRegex((race / rel).read_text(errors="ignore"), r"(?i)world_?features|\btraffic\b|\bwanted\b", rel)
+
+    def test_no_neon_config(self):
+        for rel in ("server/mods/deathmatch/speedrun.conf.template", "docker/entrypoint.sh",
+                    "compose.yaml", ".env.example", "pterodactyl/egg-speedrun-latam.json"):
+            self.assertNotRegex(self.read(rel), r"NEON_|<neon_", rel)
+        json.loads(self.read("pterodactyl/egg-speedrun-latam.json"))

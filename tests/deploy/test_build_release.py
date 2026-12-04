@@ -40,7 +40,7 @@ class BuildReleaseTests(DeployTestCase):
         self._git("config", "user.email", "test@example.com")
         self._git("config", "user.name", "test")
         self._write(
-            "server/mods/deathmatch/mtaserver.conf.template",
+            "server/mods/deathmatch/speedrun.conf.template",
             '<config><resource src="race" startup="1" protected="0"></resource></config>\n',
         )
         self._write(
@@ -106,7 +106,7 @@ class BuildReleaseTests(DeployTestCase):
 
     def test_restart_for_template_change(self) -> None:
         self._write(
-            "server/mods/deathmatch/mtaserver.conf.template",
+            "server/mods/deathmatch/speedrun.conf.template",
             '<config><!-- change --><resource src="race" startup="1" protected="0"></resource></config>\n',
         )
         self._commit("v1.2.0")
@@ -115,7 +115,7 @@ class BuildReleaseTests(DeployTestCase):
         self.assertEqual(manifest["mode"], "restart")
         self.assertTrue(manifest["requires_process_restart"])
         self.assertIn(
-            "mods/deathmatch/mtaserver.conf.template",
+            "mods/deathmatch/speedrun.conf.template",
             manifest["changes"]["modified"],
         )
 
@@ -171,7 +171,7 @@ class BundledReleaseTests(DeployTestCase):
         self._git("config", "user.name", "test")
         self.cache = self.root / "luac-cache"
         self._write(
-            "server/mods/deathmatch/mtaserver.conf.template",
+            "server/mods/deathmatch/speedrun.conf.template",
             '<config><resource src="res" startup="1"></resource></config>\n',
         )
         self._write("server/mods/deathmatch/settings.xml", "<settings />\n")

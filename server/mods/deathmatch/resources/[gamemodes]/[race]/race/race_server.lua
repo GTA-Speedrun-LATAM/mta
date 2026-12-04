@@ -316,7 +316,6 @@ function doLoadMap(mapres)
 	g_CurrentRaceMode = RaceMode.getApplicableMode():create()
 	g_MapInfo.modename  = g_CurrentRaceMode:getName()
 	-- outputDebugString('Loaded race mode ' .. g_MapInfo.modename)
-	WorldFeatures.apply(g_MapOptions)
 	startRace()
 end
 
@@ -418,8 +417,6 @@ function cacheMapOptions(map)
 	g_MapOptions.skins			= map.skins or 'cj'
 	g_MapOptions.randomclothes  = toBoolean(map.randomclothes)
 	g_MapOptions.vehicleweapons = toBoolean(map.vehicleweapons)
-	g_MapOptions.traffic		= toBoolean(map.traffic)
-	g_MapOptions.wanted			= toBoolean(map.wanted)
 	g_MapOptions.bikefall		= toBoolean(map.bikefall)
 	if map.collisionmode then
 		g_MapOptions.ghostmode = toSettingString(map.collisionmode) == 'ghost'
@@ -533,8 +530,6 @@ function loadMap(res)
 	g_SavedMapSettings.vehicleweapons	= map.vehicleweapons
 	g_SavedMapSettings.ghostmode		= map.ghostmode
 	g_SavedMapSettings.collisionmode	= map.collisionmode
-	g_SavedMapSettings.traffic			= map.traffic
-	g_SavedMapSettings.wanted			= map.wanted
 	g_SavedMapSettings.bikefall			= map.bikefall
 	g_SavedMapSettings.autopimp			= map.autopimp
 	g_SavedMapSettings.firewater		= map.firewater
@@ -1190,7 +1185,6 @@ end
 
 addEventHandler('onGamemodeMapStop', root,
 	function(mapres)
-		WorldFeatures.stopAll()
 		--Clear the scoreboard
 		for i,player in ipairs(getElementsByType"player") do
 			setElementData ( player, "race rank", "" )
@@ -1249,7 +1243,6 @@ end
 addEventHandler('onResourceStop', resourceRoot,
 	function()
 		gotoState( 'Race resource stopping' )
-		WorldFeatures.stopAll()
 		fadeCamera ( root, false, 0.0, 0,0, 0 )
 		outputDebugString('Resource stopping')
 		unloadAll()

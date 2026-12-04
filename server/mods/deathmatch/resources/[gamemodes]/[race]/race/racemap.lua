@@ -9,7 +9,7 @@ g_MapSettingNames = table.create(
 	{'time', 'weather', 'respawn', 'respawntime', 'duration', 'skins', 'randomclothes', 'bikehats', 'bikehatchance', 'carhats', 'carhatchance',
 	 'hairstyles', 'glasses', 'glasseschance', 'shirts', 'trousers', 'shoes',
 	 'ghostmode', 'collisionmode', 'vehicleweapons', 'autopimp', 'firewater', 'classicchangez', 'hunterminigun',
-	 'traffic', 'wanted', 'bikefall',
+	 'bikefall',
 	 'countdownduration', 'timeafterfirstfinish', 'shufflespawns', 'allowonfoot'},
 	true
 )

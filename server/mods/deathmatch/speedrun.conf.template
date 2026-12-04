@@ -101,18 +101,15 @@
          disconnection, clients will be given an opportunity to download an update.
          If left blank, this setting is disabled and there are no restrictions on who can connect.
          Version numbers are described here: https://wiki.multitheftauto.com/wiki/GetPlayerVersion
-         and look like this: 1.1.0-9.03100.0
-         This setting controls the prompt only; the client downloads the latest signed Neon GitHub release. -->
+         and look like this: 1.1.0-9.03100.0 -->
     <minclientversion></minclientversion>
 
-    <!-- Neon releases use their own build numbers, so the upstream MTA service must not rewrite this setting.
-         Set <minclientversion> explicitly to a published Neon technical version when an update must be required.
-         Values: 0 - disabled, 1 - upstream delayed policy, 2 - upstream instant policy ; Neon default: 0. -->
+    <!-- Automatic updates of minclientversion from the MTA master server.
+         Values: 0 - disabled, 1 - delayed policy, 2 - instant policy. -->
     <minclientversion_auto_update>0</minclientversion_auto_update>
 
     <!-- Recommended client version. When connecting, if clients have a lower version, they will be given
-         the option to download an update. If left blank, this setting is disabled.
-         The client downloads the latest signed Neon GitHub release when the player accepts. -->
+         the option to download an update. If left blank, this setting is disabled. -->
     <recommendedclientversion></recommendedclientversion>
 
     <!-- This parameter can be used to make the server report to Game-Monitor master servers, allowing it to
@@ -128,37 +125,6 @@
     <!-- If set, players will have to provide a password specified below, before they can connect to the
          server. If left blank, server doesn't require a password from them. -->
     <password></password>
-
-    <!-- Neon Identity connection policy. Set optional to expose verified
-         identities when available, or required to accept only players signed
-         into Neon. The server creates and registers its identity automatically;
-         no server id or public key needs to be configured. -->
-    <neon_auth>{{NEON_AUTH}}</neon_auth>
-
-    <!-- Public Neon servers automatically announce themselves to the Neon
-         browser while ASE is enabled. Runtime player counts, ping, version,
-         password state, mode and map are still read live from ASE. Set this to
-         0 to keep a public ASE server out of the Neon browser. -->
-    <neon_registry>{{NEON_REGISTRY}}</neon_registry>
-    <!-- Optional lowercase public DNS hostname (no scheme or port), e.g. server.example.com.
-         Requires automatic Neon Identity (neon_auth optional or required, no manual identity fields).
-         DNS must resolve to one public IPv4; the relay must forward the configured game/HTTP
-         ports and ASE (game port + 123). Invalid configurations stop server startup.
-         Hosting, firewalling and DDoS protection remain the owner's responsibility. -->
-    <neon_registry_public_host>{{NEON_REGISTRY_PUBLIC_HOST}}</neon_registry_public_host>
-    <neon_registry_tagline>{{NEON_REGISTRY_TAGLINE}}</neon_registry_tagline>
-    <neon_registry_description>{{NEON_REGISTRY_DESCRIPTION}}</neon_registry_description>
-    <!-- Comma-separated ISO country codes and display-language names. -->
-    <neon_registry_countries>{{NEON_REGISTRY_COUNTRIES}}</neon_registry_countries>
-    <neon_registry_languages>{{NEON_REGISTRY_LANGUAGES}}</neon_registry_languages>
-    <!-- Optional public HTTPS links, artwork and #RRGGBB browser accent.
-         The Neon registry downloads and sanitizes logo/banner images before
-         clients see them. Recommended: square logo and 16:9 banner. -->
-    <neon_registry_website>{{NEON_REGISTRY_WEBSITE}}</neon_registry_website>
-    <neon_registry_discord>{{NEON_REGISTRY_DISCORD}}</neon_registry_discord>
-    <neon_registry_logo>{{NEON_REGISTRY_LOGO}}</neon_registry_logo>
-    <neon_registry_banner>{{NEON_REGISTRY_BANNER}}</neon_registry_banner>
-    <neon_registry_accent>{{NEON_REGISTRY_ACCENT}}</neon_registry_accent>
 
     <!-- This parameter reduces the server's bandwidth usage by using various optimizations.
          Values: none, medium or maximum ; default value: medium -->
@@ -294,8 +260,7 @@
          Values: 0 - Never, 1 - On server start only after basic backup, 2 - On server start always.  Default - 1 -->
     <compact_internal_databases>1</compact_internal_databases>
 
-    <!-- Neon always keeps server crash dump files local instead of sending them to MTA HQ.
-         This compatibility setting is forced off by Neon. -->
+    <!-- Keep server crash dump files local instead of sending them to MTA. -->
     <crash_dump_upload>0</crash_dump_upload>
 
     <!-- This parameter lists the ACL groups that are protected by serial authorization.

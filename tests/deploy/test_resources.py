@@ -20,7 +20,7 @@ def make_resource(root: Path, rel: str, *, kind: str = "script", body: str = "--
 
 
 def make_conf(root: Path, resources: dict[str, dict[str, str]]) -> None:
-    path = root / "mods/deathmatch/mtaserver.conf.template"
+    path = root / "mods/deathmatch/speedrun.conf.template"
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = ["<config>"]
     for name, attrs in resources.items():
