@@ -5,13 +5,6 @@ from pathlib import Path
 
 RESOURCES = Path(__file__).resolve().parents[1] / "server/mods/deathmatch/resources"
 MAPS = RESOURCES / "[maps]"
-ACHIEVEMENTS = RESOURCES / "[gameplay]/achievements"
-# Logros que perdieron su último mapa con la limpieza de mapas de robot.
-REMOVED = ("general10", "general23", "sub420Monster", "disco4", "disco5", "disco11", "disco12",
-           "drschoolNoCones", "disco17", "ogBMXChallenge", "sssAveh423Nitro",
-           "sssAveh406Shortcuts", "withFullGallop", "sssIE10M")
-
-
 def read(path):
     return path.read_text(errors="replace")
 
@@ -34,15 +27,17 @@ class MapPoolTest(unittest.TestCase):
         self.assertEqual(missing, [])
 
 
-class AchievementsTest(unittest.TestCase):
-    def test_achievements_without_maps_are_gone(self):
-        for source in ACHIEVEMENTS.glob("*.lua"):
-            for achievement in REMOVED:
-                self.assertNotIn(f'"{achievement}"', read(source), source.name)
+class RemovedResourcesTest(unittest.TestCase):
+    NAMES = ("achievements", "tiki", "stuntbonus", "2048-GUI-Minigame-v3")
 
-    def test_og_racer_maps_all_exist(self):
-        line = next(l for l in read(ACHIEVEMENTS / "achievements_list.lua").splitlines()
-                    if 'ID = "general9"' in l)
-        wanted = re.findall(r'"([^"]+)"', line.split("maps = {")[1])
-        self.assertEqual(len(wanted), 23)
-        self.assertEqual(set(wanted) - map_names(), set())
+    def test_resources_are_gone(self):
+        found = [meta.parent.name for meta in RESOURCES.rglob("meta.xml") if meta.parent.name in self.NAMES]
+        self.assertEqual(found, [])
+
+    def test_nothing_refers_to_the_achievements_system(self):
+        pattern = re.compile(r"exports\.achievements|[\"']achievements[\"'.]|achievements\.db|\"ach_|voteStartedBy")
+        leaks = [f"{source.relative_to(RESOURCES)}:{number}"
+                 for source in RESOURCES.rglob("*.lua")
+                 for number, line in enumerate(read(source).splitlines(), 1)
+                 if pattern.search(line)]
+        self.assertEqual(leaks, [])
