@@ -6,32 +6,7 @@
 & (ampersand) becomes &amp;
 
 Do not use representation for any other symbols -->
-<motd version="154" lastChanged="2026-12-04 18:15:00">UPDATE HISTORY:
-
-~~~04/12/2026 - Limpieza de la casa~~~
-
-Sacamos 136 mapas, casi todos los que venían del server de robot. No es nada personal: la idea es que esto no se sienta un copypaste ni una extensión del otro server, y que lo que juegues acá sea sobre todo contenido hecho por la gente de acá. Quedan 100.
-
-MAPAS:
-- Las carreras del Race Tournament del juego original se quedan: Little Loop, Freeway, Heli Hell y compañía.
-- Los mapas LATAM también, obvio.
-- Si tienes un mapa, pasa el zip. Ese es literalmente el plan.
-
-GHOSTS:
-- /ghosts funciona como siempre: un número del 0 al 13.
-- Si te gusta escribir, ahora también entiende palabras: /ghosts top pb, /ghosts pb 2, /ghosts none.
-- El nombre del ghost ya no se queda pegado al auto cuando el corredor se baja.
-- Cuando entras, el chat te cuenta qué ghosts tienes activados.
-- Los ghosts viejos siguen ahí. Los guardamos más ordenados por detrás y tú no tienes que hacer nada.
-
-CARRERAS:
-- /cpblips 2 o /cpblips 3 para elegir cuántos checkpoints ves en el minimapa. El otro nombre del comando ahora es /checkpointblips.
-- Los mapas ahora pueden usar respawn automático: reapareces si hay checkpoints, y si no los hay, te quedas mirando.
-- Un par de arreglos chicos para que las líneas de los checkpoints no hagan cosas raras.
-
-OTRAS COSAS:
-- Chau logros, tikis, stunt bonus y el 2048. No los estábamos usando, así que no los vas a extrañar. Probablemente.
-
+<motd version="153" lastChanged="2026-11-04 19:00:00">UPDATE HISTORY:
 
 ~~~04/11/2026 Update~~~
 
