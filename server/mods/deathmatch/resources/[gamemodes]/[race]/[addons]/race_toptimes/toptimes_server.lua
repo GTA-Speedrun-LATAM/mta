@@ -203,10 +203,6 @@ function SToptimesManager:playerFinished( player, newTime, dateRecorded )
 			outputChatBox('New PB: ' .. msToTimeStr( newTime ) .. ' (-' .. msToTimeStr( oldTime - newTime ) .. ')', player, 224,224,224)
 		end
 
-		-- Achievements Code
-		if newPos <= self.displayTopCount and newPos == 1 then setElementData(player, "ach_topTime1", (getElementData(player, "ach_topTime1") or 0) + 1)
-		elseif newPos ~= 1 then setElementData(player, "ach_topTime1", 0) end
-
 		self.mapTimes:setTimeForPlayer( player, newTime, dateRecorded )
 
 		self:updateTopText()

@@ -1,24 +1,16 @@
 function readGhostFile(path)
 	local file = fileOpen(path)
-	if not file then
-		return nil
-	end
-
+	if not file then return nil end
 	local data = fileRead(file, fileGetSize(file))
 	fileClose(file)
-
 	return data
 end
 
 function saveGhostFile(path, data)
 	local file = fileCreate(path)
-	if not file then
-		return false
-	end
-
+	if not file then return false end
 	fileWrite(file, toJSON(data, true))
 	fileClose(file)
-
 	return true
 end
 
@@ -26,35 +18,31 @@ function isLegacyGhost(data)
 	return data:sub(1, 1) == "<"
 end
 
-
-function convert( value )
-	if tonumber( value ) ~= nil then
-		return tonumber( value )
+function convert(value)
+	if tonumber(value) ~= nil then
+		return tonumber(value)
 	else
-		if tostring( value ) == "true" then
+		if tostring(value) == "true" then
 			return true
-		elseif tostring( value ) == "false" then
+		elseif tostring(value) == "false" then
 			return false
 		else
-			return tostring( value )
+			return tostring(value)
 		end
 	end
 end
-
 -- Function to convert XML-like string to JSON using string.gsub
 function legacyConvert(input)
 	-- Prepare the JSON result table
 	local jsonResult = {
 		recording = {},
 	}
-
 	-- Extract name and bestTime from the <i> element using gsub
 	input = input:gsub('<i r="(.-)" t="(.-)"></i>', function(racer, bestTime)
 		jsonResult.racer = racer
 		jsonResult.bestTime = bestTime
 		return "" -- Remove the matched <i> element from input
 	end)
-
 	-- Extract entry attributes from <n> elements using gsub
 	input:gsub("<n (.-)</n>", function(attributes)
 		local recording = {}
@@ -62,8 +50,8 @@ function legacyConvert(input)
 		attributes:gsub('(%w+)="([^"]+)"', function(key, value)
 			recording[key] = convert(value)
 		end)
+
 		table.insert(jsonResult.recording, recording)
 	end)
-
 	return jsonResult
 end

@@ -1,0 +1,24 @@
+{
+  "repo": "https://gitlab.com/The123robot/robot-mta-server.git",
+  "branch": "develop",
+  "components": {
+    "race": {
+      "upstream": "mta/resources/[gamemodes]/[race]/race",
+      "local": "server/mods/deathmatch/resources/[gamemodes]/[race]/race",
+      "base": "0d6d469db",
+      "skipped": ["1674a04e1", "7f5526923", "434cbba80", "8c7aefe2b", "da38a000b", "e1412593d"]
+    },
+    "race_ghost": {
+      "upstream": "mta/resources/[gamemodes]/[race]/[addons]/race_ghost",
+      "local": "server/mods/deathmatch/resources/[gamemodes]/[race]/[addons]/race_ghost",
+      "base": "0d6d469db",
+      "skipped": []
+    },
+    "ghosts_server": {
+      "upstream": "ghosts_server",
+      "local": "docker/ghosts_server",
+      "base": "0d6d469db",
+      "skipped": []
+    }
+  }
+}

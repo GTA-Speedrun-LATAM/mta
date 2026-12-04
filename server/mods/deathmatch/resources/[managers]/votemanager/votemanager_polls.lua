@@ -217,7 +217,6 @@ function vote.map.handler(source,cmd,...)
 		end
 		local voteMapStarted, voteMapReturnCode = voteMap(resource1, resource2)
 		if voteMapStarted then
-			setElementData(root, "voteStartedBy", source)
 			outputVoteManager("Map vote started by "..getPlayerName(source)..".")
 			if source ~= serverConsole then
 			local pdata = votePenaltyData[sourceSerial]

@@ -99,3 +99,15 @@ El agente guarda los datos sensibles antes de cada deploy en
 `.deploy/backups/<fecha>-<tag>/sensitive/`: `registry.db`, `internal.db`,
 `databases/`, `race_ghost/ghosts/`, `ghosts_server/ghosts/` y la clave de
 autologin.
+
+## Volver a una imagen anterior (ghosts)
+
+Desde que los ghosts se guardan en subcarpetas, el server los migra solo al arrancar.
+Una imagen anterior los busca sueltos: no se pierde nada, pero dejan de verse. Si
+vuelves atrás, ejecuta antes en la raíz del volumen:
+
+```bash
+find ghosts_server/ghosts -mindepth 3 -type f -exec mv -n -t ghosts_server/ghosts {} +
+```
+
+Al actualizar de nuevo se vuelven a repartir solos.

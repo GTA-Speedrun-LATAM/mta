@@ -357,7 +357,7 @@ function cacheGameOptions()
 	g_GameOptions.classicchangez							= getBool('race.classicchangez',false)
 	g_GameOptions.admingroup								= getString('race.admingroup','Admin')
 	g_GameOptions.blurlevel									= getNumber('race.blur',36)
-	g_GameOptions.thirdcpblipalphalevel						= getNumber('race.thirdcpblipalphalevel',120)
+	g_GameOptions.extracheckpointblipsalphalevel			= getNumber('race.extracheckpointblipsalphalevel',120)
 	g_GameOptions.playagaincount							= getNumber('race.playagaincount',2)
 	g_GameOptions.cloudsenable								= getBool('race.clouds',true)
 	g_GameOptions.joinspectating							= getBool('race.joinspectating',true)
@@ -407,7 +407,10 @@ function cacheMapOptions(map)
 		g_MapOptions.duration = 86400000
 	end
 	g_MapOptions.respawn = map.respawn or g_GameOptions.defaultrespawnmode
-	if g_MapOptions.respawn ~= 'timelimit' and g_MapOptions.respawn ~= 'none' then
+	if g_MapOptions.respawn == 'auto' then
+		-- Respawn on maps with checkpoints, no respawn on maps without (deathmatch and the like)
+		g_MapOptions.respawn = map.hascheckpoints and 'timelimit' or 'none'
+	elseif g_MapOptions.respawn ~= 'timelimit' and g_MapOptions.respawn ~= 'none' then
 		g_MapOptions.respawn = 'timelimit'
 	end
 	g_MapOptions.respawntime	= g_MapOptions.respawn == 'timelimit' and (map.respawntime and tonumber(map.respawntime) >= 0 and map.respawntime*1000 or g_GameOptions.defaultrespawntime)
@@ -542,6 +545,9 @@ function loadMap(res)
 	g_SavedMapSettings.timeafterfirstfinish			= map.timeafterfirstfinish
 
 	g_SavedMapSettings.allowonfoot				= map.allowonfoot
+
+	-- Not a map setting: used to resolve respawn mode 'auto'
+	g_SavedMapSettings.hascheckpoints		= #map:getAll('checkpoint') > 0
 
 	cacheMapOptions(g_SavedMapSettings)
 

@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 import re
 import json
@@ -19,6 +20,10 @@ def get_valid_filename(name):
         return None
     return s
 
+def get_ghost_path(directory: Path, ghost_file_name: str) -> Path:
+    digest = hashlib.md5(ghost_file_name.encode("utf-8")).hexdigest()
+    return directory / digest[0] / digest[:2] / ghost_file_name
+
 class GhostStore:
     def __init__ (self, directory):
         self.directory = Path(directory)
@@ -31,7 +36,9 @@ class GhostStore:
 
         ghost_file = GhostFile.from_json (json.loads(ghost_data)[0])
         ghost_file_bin = ghost_file.to_bin()
-        with open(self.directory / (ghost_file_name), "wb") as f:
+        ghost_path = get_ghost_path(self.directory, ghost_file_name)
+        ghost_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(ghost_path, "wb") as f:
             f.write(ghost_file_bin)
 
     def download_ghost (self, ghost_name):
@@ -39,6 +46,7 @@ class GhostStore:
         if ghost_file_name is None:
             return
 
-        with open(self.directory / (ghost_file_name), "rb") as f:
+        ghost_path = get_ghost_path(self.directory, ghost_file_name)
+        with open(ghost_path, "rb") as f:
             ghost_file = GhostFile.from_bin (f.read())
             return json.dumps([ghost_file.to_json ()], separators=(',', ':'))

@@ -850,10 +850,4 @@ function setNextMap( map )
 	outputChatBox('Next map set to ' .. getMapName( g_ForcedNextMap ), root, 0, 240, 0)
 	triggerClientEvent('onNextMapSet', resourceRoot, getMapName(g_ForcedNextMap))
 
-	if getResourceState(getResourceFromName("achievements")) == "running" then
-		if getElementData(root, "voteStartedBy") and isElement(getElementData(root, "voteStartedBy")) then
-			exports.achievements:triggerAchievement(getElementData(root, "voteStartedBy"), "democracymanifest")
-			setElementData(root, "voteStartedBy", nil)
-		end
-	end
 end
