@@ -1,5 +1,7 @@
 import hashlib
+import re
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -62,3 +64,13 @@ class GhostStoreTest(unittest.TestCase):
         backup.snapshot_sensitive(SimpleNamespace(target=self.volume), out, "v0")
         with tarfile.open(out / "sensitive" / "directories.tar.gz") as archive:
             self.assertIn(target.relative_to(self.volume).as_posix(), archive.getnames())
+
+    def test_documented_rollback_flattens_the_ghosts(self):
+        readme = (ROOT / "pterodactyl" / "README.md").read_text()
+        command = re.search(r"^find ghosts_server/ghosts .*$", readme, re.M)
+        self.assertIsNotNone(command, "falta el comando de rollback en pterodactyl/README.md")
+        self.flat_ghost()
+        import migrate_ghosts
+        migrate_ghosts.migrate(self.ghosts)
+        subprocess.run(command[0], shell=True, check=True, cwd=self.volume)
+        self.assertTrue((self.ghosts / NAME).is_file())
