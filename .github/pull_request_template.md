@@ -16,8 +16,7 @@
 
 ## Checklist
 
-- [ ] Probado en local con `docker compose up` o, si es un mapa, con **Test** del editor.
-- [ ] Si es un mapa: confirmo que fue creado con el editor según la guía y no otro.
+- [ ] Probado en local con `docker compose up`.
 - [ ] No agregué DB, logs, cache, keys ni backups.
 - [ ] Si agregué un resource, lo registré en `server/mods/deathmatch/speedrun.conf.template`.
 - [ ] Los mensajes al jugador están en español.
