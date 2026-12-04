@@ -57,7 +57,7 @@ class MigrationTests(unittest.TestCase):
         self.assertIn("runs-on: ubuntu-latest", tests)
         self.assertNotIn("self-hosted", tests)
         self.assertIn("origin/blue-1.6", self.read(".github/workflows/cd-manual.yml"))
-        for rel in (".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/map_submission.yml",
+        for rel in (".github/ISSUE_TEMPLATE/config.yml",
                     "docs/cd.md", "docs/contributing.md", "docs/deployment.md"):
             self.assertNotRegex(self.read(rel), r"blob/main|`main`|checkout main|a main\b", rel)
 
@@ -125,8 +125,7 @@ class MigrationTests(unittest.TestCase):
                  "compose.build.yaml", ".env.example", "docker/install-server.sh",
                  "docker/deploy_agent/config.py", "scripts/deploy.py", "scripts/build-release.py",
                  "docs/engine.md", "docs/development.md", "docs/deployment.md", "docs/cd.md",
-                 "docs/contributing.md", ".github/ISSUE_TEMPLATE/config.yml",
-                 ".github/ISSUE_TEMPLATE/map_submission.yml"]
+                 "docs/contributing.md", ".github/ISSUE_TEMPLATE/config.yml"]
         for rel in files:
             self.assertNotRegex(self.read(rel), r"(?i)(GTA-Speedrun-LATAM|ferecece)/speedrunlatam", rel)
             self.assertNotRegex(self.read(rel), r"San Andreas Online|SA:O|Dryxio|SAO_", rel)

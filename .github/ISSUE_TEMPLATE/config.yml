@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Guía de contribución
     url: https://github.com/GTA-Speedrun-LATAM/mta/blob/blue-1.6/docs/contributing.md
-    about: Cómo enviar mapas y features, y cómo probar en local.
+    about: Cómo proponer features y correcciones, y cómo probar en local.
   - name: Desarrollo local
     url: https://github.com/GTA-Speedrun-LATAM/mta/blob/blue-1.6/docs/development.md
     about: Levantar el server con Docker.
