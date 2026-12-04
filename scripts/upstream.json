@@ -17,7 +17,7 @@
     "ghosts_server": {
       "upstream": "ghosts_server",
       "local": "docker/ghosts_server",
-      "base": "5f2fd694e",
+      "base": "0d6d469db",
       "skipped": []
     }
   }

@@ -144,6 +144,13 @@ fi
 if [ -f /opt/ghosts_server/main.py ]; then
     (
         cd /opt/ghosts_server || exit 0
+        # Los ghosts viven en subcarpetas por MD5; mueve los que sigan sueltos.
+        if ! /opt/ghosts-venv/bin/python migrate_ghosts.py /home/container/ghosts_server/ghosts \
+            >>/home/container/logs/ghosts.log 2>&1; then
+            echo "[entrypoint] ghost migration failed; ghost API not started (see logs/ghosts.log)" \
+                | tee -a /home/container/logs/ghosts.log >&2
+            exit 1
+        fi
         GHOSTS_DIR=/home/container/ghosts_server/ghosts \
             /opt/ghosts-venv/bin/gunicorn --bind 127.0.0.1:5000 --workers 2 main:app \
             >>/home/container/logs/ghosts.log 2>&1
