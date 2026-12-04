@@ -4,8 +4,13 @@
 #
 #   docker compose -f compose.yaml -f compose.build.yaml build
 #   docker compose -f compose.yaml -f compose.build.yaml up -d
+#
+# Para 1.7: MTA_VERSION=1.7 SPEEDRUN_IMAGE=ghcr.io/gta-speedrun-latam/speedrunlatam:1.7
 services:
   server:
     build:
       context: ./docker
       dockerfile: Dockerfile
+      args:
+        # 1.6 (default) o 1.7
+        MTA_VERSION: ${MTA_VERSION:-1.6}

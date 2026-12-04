@@ -8,16 +8,43 @@ class MigrationTests(unittest.TestCase):
     def read(self, rel: str) -> str:
         return (self.ROOT / rel).read_text(encoding="utf-8", errors="ignore")
 
-    def test_engine_is_pinned_mta_17(self):
+    ENGINES = {
+        "1.6": ("a5cc07d71da0f5076a05ae56fa142683b3f55329", "24159",
+                "c2b39b5b9e1a7df6fdf31863bf76d0c1fe2e385f4d88010fae9920b78659b9c3",
+                "https://mirror-cdn.multitheftauto.com/bdata/1.6/net_64.so", "VERSION_TYPE_RELEASE", "16"),
+        "1.7": ("5acf8adc84eaa717f28d234d325b09bc1c7d900a", "27003",
+                "f346b161456c7f689a36232001046a43b7d7b930dfcd96777e184af044fa889e",
+                "https://mirror-cdn.multitheftauto.com/bdata/net_64.so", "VERSION_TYPE_UNTESTED", "17"),
+    }
+
+    def test_both_engines_are_pinned(self):
         self.assertEqual(self.read("docker/engine/repo").strip(), "https://github.com/multitheftauto/mtasa-blue.git")
-        self.assertEqual(self.read("docker/engine/ref").strip(), "5acf8adc84eaa717f28d234d325b09bc1c7d900a")
-        self.assertEqual(self.read("docker/engine/build").strip(), "27003")
+        for version, (ref, build, sha, url, kind, _) in self.ENGINES.items():
+            base = f"docker/engine/{version}/"
+            for name, value in (("ref", ref), ("build", build), ("net-sha256", sha),
+                                ("net-url", url), ("version-type", kind)):
+                self.assertEqual(self.read(base + name).strip(), value, base + name)
+        self.assertTrue((self.ROOT / "docker/engine/1.7/patches/0002-resource-include-static-definitions.patch").exists())
+
+    def test_dockerfile_builds_either_version(self):
         dockerfile = self.read("docker/Dockerfile")
         for banned in ("Dryxio", "SAO_", "san-andreas-online", "MTASA_SKIP_VERSION_CHECKS"):
             self.assertNotIn(banned, dockerfile)
-        self.assertIn("VERSION_TYPE_UNTESTED", dockerfile)
-        self.assertEqual(self.read("docker/engine/net-sha256").strip(), "f346b161456c7f689a36232001046a43b7d7b930dfcd96777e184af044fa889e")
+        self.assertIn("ARG MTA_VERSION=1.6", dockerfile)
+        self.assertIn("FROM build-${MTA_VERSION} AS engine", dockerfile)
+        # el volumen se refresca aunque solo cambien parches o tipo de version
+        self.assertIn("sha256sum Bin/server/x64/deathmatch.so", dockerfile)
+
+    def test_workflow_publishes_both_versions(self):
         workflow = self.read(".github/workflows/docker.yml")
         self.assertNotIn("SAO_", workflow)
-        for pinned in ("MTA_BUILD_REF", "MTA_BUILD_NUMBER", "MTA_NET_SHA256"):
-            self.assertIn(pinned + "=${{ env." + pinned + " }}", workflow)
+        for version, (ref, build, sha, _, _, short) in self.ENGINES.items():
+            self.assertIn(f'version: "{version}"', workflow)
+            for var, value in (("BUILD_REF", ref), ("BUILD_NUMBER", build), ("NET_SHA256", sha)):
+                self.assertIn(f"vars.MTA{short}_{var} || '{value}'", workflow)
+        for arg in ("MTA_VERSION", "MTA_BUILD_REF", "MTA_BUILD_NUMBER", "MTA_NET_SHA256"):
+            self.assertIn(arg + "=${{", workflow)
+        self.assertIn("value=latest,enable=${{ matrix.version == '1.6'", workflow)
+
+    def test_local_build_defaults_to_16(self):
+        self.assertIn("MTA_VERSION: ${MTA_VERSION:-1.6}", self.read("compose.build.yaml"))
