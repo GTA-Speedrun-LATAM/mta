@@ -183,10 +183,10 @@ fuente. El binario oficial (`scripts/bin/luac_mta`) está fijado por sha256 en
 
 Dos límites conocidos:
 
-- **Compilación**: este engine no ejecuta el formato ofuscado de MTA
-  (`luac_mta -e/-e2/-e3`, header `1c4d7662`): el script se descarga y no corre,
-  sin log. Por eso el default es `--level s` (bytecode plano, sin nombres de
-  locales ni líneas). Se puede probar otro nivel con `--level 1|2|3`.
+- **Compilación**: el default es `--level 3` (ofuscación máxima). Al compilar,
+  el bundler declara en cada `meta.xml` las versiones mínimas que MTA exige
+  (cliente `1.5.6-9.18728`, server `1.3.4-0.00000`).
+  Para depurar se puede usar `--level s` o `--no-compile`.
 - **Tamaño**: arriba de `MAX_BUNDLE_BYTES` (1 MiB) el compilador deja de
   funcionar (consulta a su servidor de verificación y devuelve 413). Los
   resources que se pasan se saltean y conservan sus scripts originales; hoy es

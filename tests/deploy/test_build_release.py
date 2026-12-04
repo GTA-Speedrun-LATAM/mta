@@ -240,7 +240,7 @@ class BundledReleaseTests(DeployTestCase):
         with tarfile.open(out / "server-update.tar.gz") as archive:
             self.assertIn(bundle, archive.getnames())
             data = archive.extractfile(bundle).read()
-            self.assertEqual(data[:4], b"\x1bLua")  # bytecode plano
+            self.assertEqual(data[:4], b"\x1cMvb")  # bytecode ofuscado
         # El meta no cambia entre releases (mismo contenido transformado): se
         # verifica en el template.
         with tarfile.open(out / "server-template.tar.gz") as archive:

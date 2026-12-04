@@ -43,7 +43,7 @@ RESOURCE_ROOT = "mods/deathmatch/resources"
 
 # Subir esto fuerza a republicar todos los bundles en el próximo release
 # (el release lo compara con el del tag anterior via bundles.json).
-BUNDLER_VERSION = 2
+BUNDLER_VERSION = 3
 
 SKIP_RESOURCES = {"resourcemanager", "resourcebrowser", "webadmin", "deploy_api"}
 MIN_CLIENT_SCRIPTS = 2
@@ -57,11 +57,12 @@ BUNDLE_REL = "compiled/client_bundle.lua"
 # Binario oficial de MTA (https://luac.mtasa.com/files/linux/x64/luac_mta).
 # Se fija el hash para que un cambio silencioso del binario no pase inadvertido.
 LUAC_SHA256 = "52d347dd54800f23c7b5db3e56ccfed5e7a9bc62e91aa49049c07c1ac77804ba"
-# El engine de este server NO ejecuta el contenedor ofuscado de MTA (-e/-e2/-e3,
-# header 1c4d7662): el script se descarga y no se ejecuta, sin error. Si carga el
-# bytecode plano (-s, header 1b4c7561). Por eso el default es "s".
 # "s" = -s (bytecode plano, sin nombres de locales ni lineas); 1/2/3 = -e/-e2/-e3.
-OBFUSCATION_LEVEL: str | int = "s"
+# MTA oficial ejecuta el formato ofuscado, asi que se usa el nivel maximo.
+OBFUSCATION_LEVEL: str | int = 3
+
+# Versiones minimas que MTA exige declarar a un resource con scripts compilados.
+MIN_COMPILED_VERSIONS = {"client": "1.5.6-9.18728", "server": "1.3.4-0.00000"}
 
 log = logging.getLogger("bundle_scripts")
 
@@ -288,6 +289,33 @@ def rewrite_meta(meta_text: str, plan: BundlePlan) -> str:
     return "".join(out)
 
 
+def _version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", version))
+
+
+def require_min_client(meta_text: str) -> str:
+    """Declara en el meta las versiones minimas para bytecode, sin bajar mayores."""
+    for match in re.finditer(r"<!--.*?-->|<min_mta_version\b[^>]*>", meta_text, re.S):
+        if match.group(0).startswith("<!--"):
+            continue
+        tag = match.group(0)
+        for side, minimum in MIN_COMPILED_VERSIONS.items():
+            found = re.search(rf"""\b{side}\s*=\s*(["'])(.*?)\1""", tag)
+            if found is None:
+                tag = tag.replace(
+                    "<min_mta_version", f'<min_mta_version {side}="{minimum}"', 1
+                )
+            elif _version_key(found.group(2)) < _version_key(minimum):
+                tag = tag[: found.start(2)] + minimum + tag[found.end(2) :]
+        return meta_text[: match.start()] + tag + meta_text[match.end() :]
+
+    newline = "\r\n" if "\r\n" in meta_text else "\n"
+    end = meta_text.rindex("</meta>")
+    attributes = " ".join(f'{side}="{v}"' for side, v in MIN_COMPILED_VERSIONS.items())
+    line = f"    <min_mta_version {attributes} />{newline}"
+    return meta_text[:end] + line + meta_text[end:]
+
+
 def _compiler_hash(compiler: Path) -> str:
     return hashlib.sha256(compiler.read_bytes()).hexdigest()
 
@@ -499,6 +527,8 @@ def transform_tree(
             )
             bundle_path.unlink(missing_ok=True)
             continue
+        if compile:
+            new_meta = require_min_client(new_meta)
         (target_dir / "meta.xml").write_text(new_meta, encoding="utf-8")
         applied.append(plan.resource)
         report["bytes"] += bundle_path.stat().st_size

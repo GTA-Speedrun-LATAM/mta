@@ -360,6 +360,43 @@ class CompileLevelTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes()[:4], b"\x1cMvb")
 
 
+class ObfuscationDefaultTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.module = load_module()
+
+    def test_default_is_level_3(self) -> None:
+        self.assertEqual(str(self.module.OBFUSCATION_LEVEL), "3")
+
+    def test_adds_missing_min_client_version(self) -> None:
+        meta = '<meta>\r\n    <script src="a.lua" type="client"/>\r\n</meta>\r\n'
+        out = self.module.require_min_client(meta)
+        self.assertIn('<min_mta_version client="1.5.6-9.18728"', out)
+        self.assertEqual(out.count("\r\n"), out.count("\n"))
+
+    def test_raises_older_client_and_keeps_server(self) -> None:
+        meta = '<meta>\n    <min_mta_version client="1.3.0" server="1.5.8-9.20957" />\n</meta>\n'
+        out = self.module.require_min_client(meta)
+        self.assertIn('client="1.5.6-9.18728"', out)
+        self.assertIn('server="1.5.8-9.20957"', out)
+        self.assertEqual(out.count("min_mta_version"), 1)
+
+    def test_declares_min_server(self) -> None:
+        out = self.module.require_min_client("<meta></meta>")
+        self.assertIn('server="1.3.4-0.00000"', out)
+        self.assertEqual(out.count("min_mta_version"), 1)
+
+    def test_adds_client_next_to_server_only(self) -> None:
+        out = self.module.require_min_client('<meta><min_mta_version server="1.5.8-9.20957"/></meta>')
+        self.assertIn('client="1.5.6-9.18728"', out)
+        self.assertEqual(out.count("min_mta_version"), 1)
+
+    def test_keeps_newer_client_and_ignores_comments(self) -> None:
+        newer = '<meta><min_mta_version client="1.6.0-9.22000" server="1.6.0"/></meta>'
+        self.assertEqual(self.module.require_min_client(newer), newer)
+        commented = '<meta><!-- <min_mta_version client="1.6.0"/> --></meta>'
+        self.assertIn('<min_mta_version client="1.5.6-9.18728"', self.module.require_min_client(commented))
+
+
 META_WITH_COMMENT = """<meta>
     <!-- <script src="shared/**/*.lua" type="shared" cache="false"></script>
     <script src="client/**/*.lua" type="client" cache="false"></script> -->
