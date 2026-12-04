@@ -401,11 +401,6 @@ addEventHandler("onPlayerFinish", root, function(rank, time)
 		updateObjective(source, "general9", g_currentMap)
 	end
 
-	-- Mountain Expert
-	if g_currentMap == "BirdseyeWinder" or g_currentMap == "CobraRun" or g_currentMap == "ScotchBonnetYellowRoute" then
-		updateObjective(source, "general10", g_currentMap)
-	end
-
 	-- Destiny Seeker
 	if g_currentMap == "IWannaFindMyDestiny" and getElementData(source, "timesDied") == 0 then
 		triggerAchievement(source, "general11")
@@ -445,11 +440,6 @@ addEventHandler("onPlayerFinish", root, function(rank, time)
 		updateObjective(source, "choochoo", g_currentMap)
 	end
 
-	-- I Just Need the Money
-	if g_currentMap == "CatalinaQuadrilogy" then
-		triggerAchievement(source, "general23")
-	end
-
 	-- Sunnyside Taxis
 	if g_currentMap == "SunnysideTaxis" then
 		-- Casual Driver
@@ -479,16 +469,6 @@ addEventHandler("onPlayerFinish", root, function(rank, time)
 	-- Lowrider Race
 	if g_currentMap == "LowriderRace" and time < 60000 then
 		triggerAchievement(source, "suboneLowriderRace")
-	end
-
-	-- Monster
-	if g_currentMap == "Monster" and time < 260000 then
-		triggerAchievement(source, "sub420Monster")
-	end
-
-	-- BMX Challenge
-	if g_currentMap == "BMXChallenge" and time < 40000 then
-		triggerAchievement(source, "ogBMXChallenge")
 	end
 
 	-- CAT CUPs
@@ -610,11 +590,6 @@ addEventHandler("onPlayerFinish", root, function(rank, time)
 	-- 8-Bit Win
 	if (g_currentMap == "Los8BitSantos" or g_currentMap == "San8BitFierro" or g_currentMap == "Las8BitVenturas") and rank == 1 and getPlayerCount() > 2 then
 		updateObjective(source, "eightBitSteer", g_currentMap)
-	end
-
-	-- With Full Gallop
-	if (g_currentMap == "Steeplechase" or g_currentMap == "IKnowWhatImDoing1AHorseWithNoName" or g_currentMap == "ModernHobbyhorsing" or g_currentMap == "ModernHobbyhorsing2") and time < 200000 then
-		updateObjective(source, "withFullGallop", g_currentMap)
 	end
 
 	-- Fatality
@@ -932,11 +907,6 @@ addEventHandler("onPlayerPickUpRacePickup", root, function(pickupID, pickupType,
 	-- "Almost!"
 	if pickupType == "repair" and getPedOccupiedVehicle(source) and getElementHealth(getPedOccupiedVehicle(source)) < 250 then
 		triggerAchievement(source, "general32")
-	end
-
-	-- Fire Cream
-	if g_currentMap == "BaysideJinglyJingly" and pickupType == "nitro" then
-		triggerAchievement(source, "sssAveh423Nitro")
 	end
 
 	-- Loot Goblin

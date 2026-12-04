@@ -192,7 +192,7 @@ addEventHandler("onClientRender", root, function()
 			dxDrawRectangle(screenY * settings.posX, (screenY - screenY * settings.posY) - boxSize[2] * (i-1) * 1.2, boxSize[1], boxSize[2], popupColors[1])
 
 			dxDrawRectangle(screenY * settings.posX + boxSize[2] * 0.085, (screenY - screenY * settings.posY) - boxSize[2] * (i-1) * 1.2 + boxSize[2] * 0.085, boxSize[2] * 0.87, boxSize[2] * 0.87, popupColors[2])
-			dxDrawImage(screenY * settings.posX + boxSize[2] * 0.075, (screenY - screenY * settings.posY) - boxSize[2] * (i-1) * 1.2 + boxSize[2] * 0.075, boxSize[2] * 0.85, boxSize[2] * 0.85, iconsTextures["disco4"], 0, 0, 0, tocolor(255, 255, 255, 255))
+			dxDrawImage(screenY * settings.posX + boxSize[2] * 0.075, (screenY - screenY * settings.posY) - boxSize[2] * (i-1) * 1.2 + boxSize[2] * 0.075, boxSize[2] * 0.85, boxSize[2] * 0.85, iconsTextures["general9"], 0, 0, 0, tocolor(255, 255, 255, 255))
 
 			dxDrawBorderedText(1, "Example", screenY * settings.posX + boxSize[2] + 3, (screenY - screenY * settings.posY) - boxSize[2] * (i-1) * 1.2 - boxSize[2] / 6.5 + 3, screenX, screenY, popupColors[2], screenY / 800, "beckett", "left", "top", true, false)
 			dxDrawBorderedText(1, "Example", screenY * settings.posX + boxSize[2], (screenY - screenY * settings.posY) - boxSize[2] * (i-1) * 1.2 - boxSize[2] / 6.5, screenX, screenY, popupColors[3], screenY / 800, "beckett", "left", "top", true, false)
