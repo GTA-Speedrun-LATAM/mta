@@ -1,8 +1,8 @@
-# Engine build. Source is the SA:O release tag that the client uses
+# Engine build. Source is a pinned commit of MTA 1.7 (nightly)
 # (docker/engine/ref + docker/engine/build, overridable with the
-# SAO_BUILD_REF / SAO_BUILD_NUMBER repository variables). The image compiles
-# the core and applies the server-only patches; the network module is taken
-# from that same release asset, never from MTA's CDN.
+# MTA_BUILD_REF / MTA_BUILD_NUMBER repository variables). The image compiles
+# the core and applies the server-only patches; the network module comes from
+# MTA's CDN and is checked against engine/net-sha256.
 # Base images are pinned by digest. docker.yml overrides them from the
 # BUILD_BASE_IMAGE / RUNTIME_BASE_IMAGE repository variables.
 ARG BUILD_BASE_IMAGE=ghcr.io/multitheftauto/mtasa-blue-build:latest@sha256:4a077ba7fcbe8c40902dce37c2483c330c100c380b60b1195a28bf147912abdf
@@ -14,10 +14,11 @@ FROM ${BUILD_BASE_IMAGE} AS engine
 # between RUN layers. Build in /src instead.
 WORKDIR /src
 
-ARG SAO_BUILD_REF=
-ARG SAO_BUILD_NUMBER=
+ARG MTA_BUILD_REF=
+ARG MTA_BUILD_NUMBER=
+ARG MTA_NET_SHA256=
 
-COPY engine/repo engine/ref engine/build /tmp/engine-ref/
+COPY engine/repo engine/ref engine/build engine/net-sha256 /tmp/engine-ref/
 COPY engine/patches /tmp/engine-patches/
 
 RUN apt-get update \
@@ -27,8 +28,8 @@ RUN apt-get update \
 
 RUN set -eux; \
     repo="$(cat /tmp/engine-ref/repo)"; \
-    ref="${SAO_BUILD_REF:-$(cat /tmp/engine-ref/ref)}"; \
-    build="${SAO_BUILD_NUMBER:-$(cat /tmp/engine-ref/build)}"; \
+    ref="${MTA_BUILD_REF:-$(cat /tmp/engine-ref/ref)}"; \
+    build="${MTA_BUILD_NUMBER:-$(cat /tmp/engine-ref/build)}"; \
     printf '%s\n' "$ref" > /tmp/resolved-ref; \
     printf '%s\n' "$build" > /tmp/resolved-build; \
     git init /src; \
@@ -38,35 +39,29 @@ RUN set -eux; \
     git checkout -q FETCH_HEAD; \
     for patch in /tmp/engine-patches/*.patch; do git apply "$patch"; done
 
-# Same overrides the SA:O release pipeline uses. MTASA_SKIP_VERSION_CHECKS is
-# required because the network module carries its own published build tag.
+# Version type and build number must match the network module (the nightly
+# net.so is "untested", 1.7.0-7.<build>) or the server refuses to load it. The
+# 60 day expiry of untested builds is only compiled on Windows.
 RUN set -eux; \
     cd /src; \
     printf '%s\n' \
         '#pragma once' \
         '' \
         '#undef MTASA_VERSION_TYPE' \
-        '#define MTASA_VERSION_TYPE VERSION_TYPE_UNSTABLE' \
+        '#define MTASA_VERSION_TYPE VERSION_TYPE_UNTESTED' \
         '#undef MTASA_VERSION_BUILD' \
         "#define MTASA_VERSION_BUILD $(cat /tmp/resolved-build)" \
-        '#define MTASA_SKIP_VERSION_CHECKS' \
         > Shared/build_overrides.h
 
-RUN cd /src && /docker-entrypoint.sh --arch=x64 && utils/premake5 install_data
+RUN cd /src && /docker-entrypoint.sh --arch=x64
 
-# install_data pulls the network module from MTA's CDN. Replace it with the one
-# shipped in the SA:O release asset for this exact tag, so client and server
-# use the same module.
+# Only the x64 network module is needed (install_data would fetch every
+# platform). The CDN file is not versioned: refuse to ship one that changed.
 RUN set -eux; \
     cd /src; \
-    ref="$(cat /tmp/resolved-ref)"; \
-    curl -fsSL "https://github.com/Dryxio/san-andreas-online/releases/download/$ref/MTA-Neon-Linux-Server-x64.tar.gz" \
-        -o /tmp/sao-server.tar.gz; \
-    rm -rf /tmp/sao-asset; \
-    mkdir -p /tmp/sao-asset; \
-    tar -xzf /tmp/sao-server.tar.gz -C /tmp/sao-asset; \
-    cp /tmp/sao-asset/x64/net.so Bin/server/x64/net.so; \
-    cp /tmp/sao-asset/x64/net_d.so Bin/server/x64/net_d.so
+    sha="${MTA_NET_SHA256:-$(cat /tmp/engine-ref/net-sha256)}"; \
+    curl -fsSL https://mirror-cdn.multitheftauto.com/bdata/net_64.so -o Bin/server/x64/net.so; \
+    echo "$sha  Bin/server/x64/net.so" | sha256sum -c -
 
 # Release build carries debug symbols (deathmatch.so ~293MB). Strip before
 # packing it into the image and the volume.
@@ -78,7 +73,7 @@ RUN printf '%s-%s\n' "$(cat /tmp/resolved-ref)" "$(cat /tmp/resolved-build)" > /
 FROM ${RUNTIME_BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="Speedrun LATAM" \
-      org.opencontainers.image.description="Runtime image for Speedrun LATAM (San Andreas Online engine)"
+      org.opencontainers.image.description="Runtime image for Speedrun LATAM (Motor: MTA:SA 1.7)"
 
 ENV DEBIAN_FRONTEND=noninteractive
 

@@ -61,10 +61,11 @@ jobs:
       DOCKER_CACHE_DIR: ${{ vars.DOCKER_CACHE_DIR || '/opt/actions-runner/_work/docker-cache' }}
       BUILD_BASE_IMAGE: ${{ vars.BUILD_BASE_IMAGE || 'ghcr.io/multitheftauto/mtasa-blue-build:latest@sha256:4a077ba7fcbe8c40902dce37c2483c330c100c380b60b1195a28bf147912abdf' }}
       RUNTIME_BASE_IMAGE: ${{ vars.RUNTIME_BASE_IMAGE || 'debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2' }}
-      # SA:O release tag that matches the client. Overridable from
+      # Pinned MTA commit and network module build. Overridable from
       # Settings > Variables.
-      SAO_BUILD_REF: ${{ vars.SAO_BUILD_REF || 'neon-2026.10.29.189' }}
-      SAO_BUILD_NUMBER: ${{ vars.SAO_BUILD_NUMBER || '189' }}
+      MTA_BUILD_REF: ${{ vars.MTA_BUILD_REF || '5acf8adc84eaa717f28d234d325b09bc1c7d900a' }}
+      MTA_BUILD_NUMBER: ${{ vars.MTA_BUILD_NUMBER || '27003' }}
+      MTA_NET_SHA256: ${{ vars.MTA_NET_SHA256 || 'f346b161456c7f689a36232001046a43b7d7b930dfcd96777e184af044fa889e' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,8 +98,9 @@ jobs:
           platforms: linux/amd64
           push: true
           build-args: |
-            SAO_BUILD_REF=${{ env.SAO_BUILD_REF }}
-            SAO_BUILD_NUMBER=${{ env.SAO_BUILD_NUMBER }}
+            MTA_BUILD_REF=${{ env.MTA_BUILD_REF }}
+            MTA_BUILD_NUMBER=${{ env.MTA_BUILD_NUMBER }}
+            MTA_NET_SHA256=${{ env.MTA_NET_SHA256 }}
             BUILD_BASE_IMAGE=${{ env.BUILD_BASE_IMAGE }}
             RUNTIME_BASE_IMAGE=${{ env.RUNTIME_BASE_IMAGE }}
           tags: ${{ steps.meta.outputs.tags }}

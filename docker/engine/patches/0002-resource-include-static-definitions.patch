@@ -1,0 +1,12 @@
+diff --git a/Server/mods/deathmatch/logic/CResource.cpp b/Server/mods/deathmatch/logic/CResource.cpp
+index 131411a75..a955c785f 100644
+--- a/Server/mods/deathmatch/logic/CResource.cpp
++++ b/Server/mods/deathmatch/logic/CResource.cpp
+@@ -33,6 +33,7 @@
+ #include "packets/CResourceClientScriptsPacket.h"
+ #include "packets/CEntityRemoveTreePacket.h"
+ #include "CResourceMapItem.h"
++#include "CStaticFunctionDefinitions.h"
+ #include "lua/CLuaFunctionParseHelpers.h"
+ #include <net/SimHeaders.h>
+ #include <zip.h>
