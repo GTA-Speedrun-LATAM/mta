@@ -1,7 +1,7 @@
--- Generado por scripts/gta-map-import.py. No editar a mano.
+-- Generado a partir del IDE/IPL del mod.
 -- Shrine Route Drift: instancias del IPL (106)
 
-SHRINE_OBJECTS = {
+MAP_OBJECTS = {
     { model = "shrr04", x = -1910.69, y = 1999.61, z = 3.7795, rx = 0, ry = 0, rz = 90 },
     { model = "shrr03", x = -2197.59, y = 2096.23, z = 67.3575, rx = 0, ry = 0, rz = 90 },
     { model = "shrr02", x = -2213.2, y = 1872.82, z = 70.6553, rx = 0, ry = 0, rz = 90 },

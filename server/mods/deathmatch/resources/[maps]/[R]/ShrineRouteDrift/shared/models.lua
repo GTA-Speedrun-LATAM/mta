@@ -1,7 +1,7 @@
--- Generado por scripts/gta-map-import.py. No editar a mano.
+-- Generado a partir del IDE/IPL del mod.
 -- Shrine Route Drift: modelos custom (19)
 
-SHRINE_MODELS = {
+MAP_MODELS = {
     { name = "shrr01", dff = "assets/shrr01.dff", txd = "assets/shrr.txd", col = "assets/shrr01.col", distance = 3000, lodCopy = true },
     { name = "shrr02", dff = "assets/shrr02.dff", txd = "assets/shrr.txd", col = "assets/shrr02.col", distance = 3000, lodCopy = true },
     { name = "shrr03", dff = "assets/shrr03.dff", txd = "assets/shrr.txd", col = "assets/shrr03.col", distance = 3000, lodCopy = true },

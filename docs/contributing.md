@@ -256,11 +256,10 @@ https://gitlab.com/The123robot/robot-mta-server/-/blob/develop/Readme.md
 
 Un mapa puede traer geometría propia (DFF/TXD/COL de GTA:SA). El pipeline:
 
-1. Convertir el mod con `scripts/gta-map-import.py` (IDE + IPL + assets).
-2. El resource del mapa pide IDs con `engineRequestModel` a
-   `[managers]/custom_models` (resource de arranque, ver
-   `speedrun.conf.template`), crea los objetos por script y el cliente
-   reemplaza los modelos.
+1. Convertir el mod con el [Conversor de Mapas para GTASR](https://mapas.gtasr.lat)
+   (IDE + IPL + assets).
+2. El resource generado reserva los IDs con `engineRequestModel`, carga los
+   modelos y crea los objetos, todo en el cliente.
 3. Los checkpoints y spawnpoints van en el `.map` y se editan con el editor.
    El editor modificado **arranca el resource del mapa al abrirlo** (y lo
    detiene al cambiar de mapa), así que la geometría creada por scripts se ve
@@ -282,7 +281,6 @@ Ejemplo completo y limitaciones:
 | `[managers]` | Servicios globales: votaciones, chat, mapas, autologin. |
 | `[web]` | Panel web y estadísticas. |
 | `[gamemodes]/[race]/[addons]` | Extensiones del modo race. |
-| `native-*` | Features nativas con tests propios. |
 
 ### meta.xml mínimo
 

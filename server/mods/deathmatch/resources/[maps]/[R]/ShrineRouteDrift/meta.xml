@@ -1,15 +1,9 @@
 <meta>
     <script src="shared/models.lua" type="shared"/>
-    <script src="shared/objects.lua" type="server"/>
-    <script src="server/main.lua" type="server"/>
+    <script src="shared/objects.lua" type="client"/>
     <script src="client/main.lua" type="client"/>
     <file src="vehicle/zr350.dff"/>
     <file src="vehicle/zr350.txd"/>
-    <file src="audio/base/common.bank"/>
-    <file src="audio/base/common.strings.bank"/>
-    <file src="audio/banks/tw_mazda_rx7_aspec.bank"/>
-    <file src="audio/banks/tw_mazda_rx7_aspec.ini"/>
-    <file src="audio/vehicles.conf"/>
     <file src="assets/ah01.col"/>
     <file src="assets/ah01.dff"/>
     <file src="assets/ah02.col"/>
@@ -53,7 +47,6 @@
     <file src="assets/zztori.col"/>
     <file src="assets/zztori.dff"/>
     <file src="assets/zztori.txd"/>
-    <!-- ASSETS:END -->
     <script src="customMapEditorScriptingExtension_s.lua" type="server"/>
     <min_mta_version server="1.5.8-9.20957"/>
     <info gamemodes="race" type="map" racetype="R" name="Shrine Route Drift" author="ZZPuma, ferecece" version="0.1.0" description="Primer mapa custom, prueba."/>

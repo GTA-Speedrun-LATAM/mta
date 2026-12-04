@@ -90,3 +90,14 @@ class MigrationTests(unittest.TestCase):
 
     def test_shar_is_client_side(self):
         self.assert_client_side_map("SHARHomer1")
+
+    def test_shrine_is_client_side(self):
+        self.assert_client_side_map("ShrineRouteDrift")
+
+    def test_custom_models_is_gone(self):
+        base = self.ROOT / "server/mods/deathmatch"
+        self.assertFalse((base / "resources/[managers]/custom_models").exists())
+        self.assertNotIn("custom_models", (base / "speedrun.conf.template").read_text())
+        self.assertFalse((base / "resources/[maps]/[R]/ShrineRouteDrift/audio").exists())
+        self.assertFalse((self.ROOT / "scripts/gta-map-import.py").exists())
+        self.assertNotIn("gta-map-import", self.read("docs/contributing.md"))
