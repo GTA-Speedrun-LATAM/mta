@@ -127,6 +127,19 @@ def is_managed_ancestor(rel: str) -> bool:
     return _is_ancestor_of(rel, (*MANAGED_EXACT, *MANAGED_PREFIXES))
 
 
+# Solo los usa el Map Editor en la PC de los creadores: cambiarlos no reinicia.
+EDITOR_ONLY = {
+    "mods/deathmatch/editor.conf",
+    "mods/deathmatch/editor_acl.xml",
+}
+
+
+def needs_restart(rel: str) -> bool:
+    """Whether changing this path only takes effect after a process restart."""
+    rel = normalize(rel)
+    return not is_resource_path(rel) and rel not in EDITOR_ONLY
+
+
 def is_runtime_ancestor(rel: str) -> bool:
     return _is_ancestor_of(rel, (*RUNTIME_EXACT, *RUNTIME_PREFIXES))
 

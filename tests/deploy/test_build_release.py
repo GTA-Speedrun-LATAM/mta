@@ -79,6 +79,12 @@ class BuildReleaseTests(DeployTestCase):
         )
         return json.loads((out / "update.json").read_text())
 
+    def test_editor_only_change_is_hot(self) -> None:
+        self._write("server/mods/deathmatch/editor.conf", "<config />\n")
+        self._commit("v1.0.1")
+        manifest = self._build("v1.0.1", "v1.0.0", self.root / "out")
+        self.assertEqual((manifest["mode"], manifest["requires_process_restart"]), ("hot", False))
+
     def test_hot_resource_change(self) -> None:
         self._write(
             "server/mods/deathmatch/resources/[gamemodes]/[race]/race/server.lua",

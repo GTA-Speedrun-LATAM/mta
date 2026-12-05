@@ -32,7 +32,7 @@ from typing import Any, Iterable
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "docker"))
 
-from deploy_agent.paths import is_runtime, is_resource_path, normalize  # noqa: E402
+from deploy_agent.paths import is_runtime, is_resource_path, needs_restart, normalize  # noqa: E402
 import importlib.util  # noqa: E402
 
 _BUNDLER_SPEC = importlib.util.spec_from_file_location(
@@ -518,8 +518,8 @@ def main(argv: list[str] | None = None) -> int:
     ]
     gamemodes = parse_gamemodes(repo, ref, changed_infos)
 
-    non_resource = [rel for rel in modified + added if not is_resource_path(rel)]
-    non_resource_deleted = [rel for rel in deleted if not is_resource_path(rel)]
+    non_resource = [rel for rel in modified + added if needs_restart(rel)]
+    non_resource_deleted = [rel for rel in deleted if needs_restart(rel)]
     restart = bool(non_resource or non_resource_deleted or protected_changed)
 
     reasons: list[str] = []
