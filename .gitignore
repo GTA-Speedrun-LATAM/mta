@@ -33,8 +33,8 @@ server/mta-server64
 server/x64/
 server/.engine-version
 
-# Artefactos de trabajo de skills (planes/specs locales)
-docs/superpowers/
+# Documentación local, fuera del repo
+docs/
 
 # Dependencias de tests Node (fengari)
 node_modules/
