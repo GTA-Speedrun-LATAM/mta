@@ -28,7 +28,10 @@ class _Store:
 def _stub(configured: bool = True):
     stub = agent.Agent.__new__(agent.Agent)
     stub.store = _Store()
-    stub.cfg = SimpleNamespace(r2_configured=configured)
+    # Carpeta inexistente: la poda del cache no tiene nada que hacer.
+    stub.cfg = SimpleNamespace(
+        r2_configured=configured, http_client_files=Path("/nonexistent/http-client-files")
+    )
     return stub
 
 
@@ -80,7 +83,10 @@ class CacheReadyWaitTests(unittest.TestCase):
         stub = agent.Agent.__new__(agent.Agent)
         stub.store = _Store(state)
         stub.cfg = SimpleNamespace(
-            r2_configured=True, server_log=log, reload_timeout=timeout
+            r2_configured=True,
+            server_log=log,
+            reload_timeout=timeout,
+            http_client_files=Path(tmp.name) / "http-client-files",
         )
         stub.mta = SimpleNamespace(resource_states=lambda: states or {})
         return stub
