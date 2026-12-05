@@ -41,3 +41,17 @@ class RemovedResourcesTest(unittest.TestCase):
                  for number, line in enumerate(read(source).splitlines(), 1)
                  if pattern.search(line)]
         self.assertEqual(leaks, [])
+
+
+class MapTitlesTest(unittest.TestCase):
+    def test_titles_are_unique(self):
+        # Tiempos y ranking identifican cada mapa por su título.
+        titles = Counter(re.search(r'<info\b[^>]*?\sname="([^"]*)"', read(meta), re.S)[1].lower()
+                         for meta in MAPS.rglob("meta.xml"))
+        self.assertEqual([title for title, count in titles.items() if count > 1], [])
+
+    def test_f2f_wood_was_renamed(self):
+        meta = MAPS / "[F2F]/FacetoFaceWood/meta.xml"
+        self.assertTrue(meta.is_file())
+        self.assertIn('name="FacetoFaceWood"', read(meta))
+        self.assertIn('<map src="FacetoFaceWood.map"', read(meta))

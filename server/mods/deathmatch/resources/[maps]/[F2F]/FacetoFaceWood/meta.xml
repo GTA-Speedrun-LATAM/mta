@@ -2,8 +2,8 @@
     <script src="drawdistance.lua" type="client"></script>
     <script src="server.lua" type="server" />
     <script src="client.lua" type="client" />
-    <info gamemodes="race" type="map" racetype="F2F" name="Vinewood" author="Tomy" version="1"></info>
-    <map src="F2FWood.map" dimension="0"></map>
+    <info gamemodes="race" type="map" racetype="F2F" name="FacetoFaceWood" author="Tomy" version="1"></info>
+    <map src="FacetoFaceWood.map" dimension="0"></map>
     <settings>
         <setting name="#skins" value='[ &quot;cj&quot; ]'></setting>
         <setting name="#maxplayers" value="[ 20 ]"></setting>
