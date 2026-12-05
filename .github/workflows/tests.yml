@@ -29,5 +29,9 @@ jobs:
       - name: Python tests
         run: python3 -m unittest discover -s tests -t . -p 'test_*.py' -v
 
+      - name: Deploy agent tests
+        working-directory: docker
+        run: python3 -m unittest discover -s deploy_agent/tests -t . -v
+
       - name: Map cost estimator tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
