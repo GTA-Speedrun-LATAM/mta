@@ -44,6 +44,12 @@ class RemovedResourcesTest(unittest.TestCase):
 
 
 class MapTitlesTest(unittest.TestCase):
+    def test_every_map_is_listed_in_the_global_leaderboard(self):
+        # globalleaderboards solo toma mapas con gamemodes exactamente "race".
+        other = [meta.parent.name for meta in MAPS.rglob("meta.xml")
+                 if not re.search(r'<info\b[^>]*?\sgamemodes="race"', read(meta), re.S)]
+        self.assertEqual(other, [])
+
     def test_titles_are_unique(self):
         # Tiempos y ranking identifican cada mapa por su título.
         titles = Counter(re.search(r'<info\b[^>]*?\sname="([^"]*)"', read(meta), re.S)[1].lower()
