@@ -130,6 +130,9 @@
          getServerConfigSetting("discord_app_id"). -->
     <discord_app_id>{{DISCORD_APP_ID}}</discord_app_id>
 
+    <!-- Dominio publico del server para el boton Unirse de Discord. -->
+    <public_host>{{PUBLIC_HOST}}</public_host>
+
     <!-- This parameter reduces the server's bandwidth usage by using various optimizations.
          Values: none, medium or maximum ; default value: medium -->
     <bandwidth_reduction>medium</bandwidth_reduction>
