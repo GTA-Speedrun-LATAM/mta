@@ -1,7 +1,11 @@
 <meta>
-    <info name="Discord Rich Presence" description="Tarjeta de Discord de Speedrun LATAM" author="evadirlo" type="script" version="1.0.0"></info>
+    <info name="Discord Rich Presence" description="Tarjeta de Discord de Speedrun LATAM" author="evadirlo" type="script" version="1.1.0"></info>
     <min_mta_version client="1.6.0"></min_mta_version>
     <script src="format.lua" type="shared"></script>
+    <script src="modes/race_server.lua" type="server"></script>
+    <script src="modes/editor_server.lua" type="server"></script>
     <script src="server.lua" type="server"></script>
+    <script src="modes/race_client.lua" type="client"></script>
+    <script src="modes/editor_client.lua" type="client"></script>
     <script src="client.lua" type="client"></script>
 </meta>

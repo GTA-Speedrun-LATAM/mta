@@ -92,6 +92,14 @@ local function startPreviewResource(resource)
 end
 
 loadedMap = false
+
+-- Resumen para discord_rpc: nombre (o false), objetos, checkpoints y si se esta probando.
+function getRpcInfo()
+	local name = loadedMap and loadedMap ~= DUMP_RESOURCE and loadedMap or false
+	return name, #getElementsByType("object", mapContainer), #getElementsByType("checkpoint", mapContainer),
+		g_in_test and true or false
+end
+
 addEvent ( "onNewMap" )
 addEvent ( "onMapOpened" )
 addEvent ( "openResource", true )

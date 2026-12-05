@@ -53,6 +53,7 @@
 	<script src="server/locking.lua" type="server"></script>
 	<script src="server/mapsettingssync.lua" type="server"></script>
 	<export function="getMapSettingValue" type="server"></export>
+	<export function="getRpcInfo" type="server"></export>
 	<script src="server/definitionssync.lua" type="server"></script>
 
 	<!-- ID assignment handling code -->

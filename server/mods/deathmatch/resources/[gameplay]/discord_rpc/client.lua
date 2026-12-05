@@ -19,25 +19,13 @@ local function setButtons()
     end
 end
 
-local function status()
-    if not data.mapName then return { waiting = true } end
-    local checkpoint = tonumber(getElementData(localPlayer, "race.checkpoint")) or 1
-    return {
-        finishedRank = finished and finished.rank,
-        finishedTime = finished and finished.time,
-        spectating = getElementData(localPlayer, "race.spectating"),
-        cp = math.max(0, checkpoint - 1),
-        total = data.checkpoints or 0,
-    }
-end
-
 local function draw()
     lastSent = getTickCount()
-    setDiscordRichPresenceDetails(Rpc.truncate(
-        data.mapName and Rpc.detailsText(data.racetype, data.mapName) or "Speedrun LATAM", 128))
-    setDiscordRichPresenceState(Rpc.truncate(Rpc.stateText(status()), 128))
-    setDiscordRichPresencePartySize(data.players, data.maxPlayers)
-    setDiscordRichPresenceAsset("logo", Rpc.truncate(Rpc.recordText(data.recordName, data.recordTime), 128))
+    local card = Cards[data.mode](data, finished)
+    setDiscordRichPresenceDetails(Rpc.truncate(card.details, 128))
+    setDiscordRichPresenceState(Rpc.truncate(card.state, 128))
+    if card.party then setDiscordRichPresencePartySize(card.party[1], card.party[2]) end
+    setDiscordRichPresenceAsset("logo", Rpc.truncate(card.hover, 128))
     if shownMap ~= data.mapKey then
         shownMap = data.mapKey
         -- MTA suma el valor a la hora actual: 1 es "empieza ahora".
