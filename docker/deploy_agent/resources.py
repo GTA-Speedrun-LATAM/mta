@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
-from .paths import RESOURCE_ROOT, is_resource_path, is_runtime, normalize
+from .paths import RESOURCE_ROOT, is_resource_path, needs_restart, is_runtime, normalize
 from .util import DeployError
 
 log = logging.getLogger(__name__)
@@ -358,7 +358,7 @@ def delta_plan(
             else:
                 _add_reason(plan, f"resource path without resource root: {rel}")
                 plan["requires_process_restart"] = True
-        else:
+        elif needs_restart(rel):
             _add_reason(plan, f"non-resource path changed: {rel}")
             plan["requires_process_restart"] = True
 
@@ -366,8 +366,9 @@ def delta_plan(
         if is_runtime(rel):
             continue
         if not is_resource_path(rel):
-            _add_reason(plan, f"non-resource path deleted: {rel}")
-            plan["requires_process_restart"] = True
+            if needs_restart(rel):
+                _add_reason(plan, f"non-resource path deleted: {rel}")
+                plan["requires_process_restart"] = True
             continue
         current_name = current.map_path(rel)
         staging_name = staging.map_path(rel) or current.map_path(rel)

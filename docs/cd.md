@@ -111,14 +111,19 @@ el proceso; la imagen no cambia.
 
 ## Si el release toca `docker/**`
 
-1. Esperá el workflow **docker** y la imagen `latest`.
-2. Reinstallá el server en el panel.
-3. Deployá desde **cd-manual** con:
+1. Esperá a que termine el workflow **docker**.
+2. Deployá desde **cd-manual** con:
    ```text
    action: deploy
    tag: vX.Y.Z
    allow_image_current: true
    ```
+
+El deploy aplica los archivos y **reinicia** el server; Wings baja la imagen
+vigente en cada arranque, así que no hace falta Reinstall por la imagen. Si el
+release cambia variables del egg, primero reimportá el egg y completalas.
+
+Cambiar `editor.conf` o `editor_acl.xml` no reinicia producción.
 
 ## Settings y ACL
 
@@ -127,8 +132,8 @@ mano en el server.
 
 ## Errores comunes
 
-- **`E_RECREATE_REQUIRED`**: el release incluye `docker/**`. Reinstallá y
-  repetí con `allow_image_current=true`.
+- **`E_RECREATE_REQUIRED`**: el release incluye `docker/**`. Repetí con
+  `allow_image_current=true`.
 - **`E_BASE_MISMATCH`**: el release no coincide con el tag instalado. Recompilá
   con `previous_tag=<current.json.tag>`.
 - **`E_STATE` / “no state available to verify”**: hubo un full apply con
@@ -156,7 +161,7 @@ Resources:
   tag → server-template termina → cd-manual deploy
 
 Docker:
-  tag → esperar imagen → Reinstall → cd-manual allow_image_current=true
+  tag → esperar imagen → cd-manual allow_image_current=true (reinicia)
 
 Tag instalado distinto del previous_tag:
   server-template con previous_tag=<instalado> → cd-manual deploy

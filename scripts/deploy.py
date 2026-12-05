@@ -381,6 +381,29 @@ def load_manifest(path: str | None, tag: str, repo: str) -> dict[str, Any]:
     return data
 
 
+def announcement(plan: dict[str, Any], manifest: dict[str, Any], delay: int) -> str:
+    """Chat notice before a deploy. ASCII only: see console_command()."""
+    head = f"[deploy] {manifest.get('tag')}:"
+    if not (plan.get("requires_process_restart") or plan.get("mode") == "full"):
+        text = f"{head} actualizacion en {delay}s sin reinicio, el server sigue online."
+        resources = plan.get("resources") or {}
+        if set(resources.get("gamemodes") or ()) & set(resources.get("restart") or ()):
+            text += " La carrera actual se reinicia."
+        return text
+    reasons = [str(reason) for reason in plan.get("reasons") or []]
+    why = []
+    if manifest.get("docker_changed"):
+        why.append("se actualiza la imagen del server")
+    if plan.get("mode") == "full":
+        why.append("es una actualizacion completa")
+    if any(reason.startswith("protected resources changed") for reason in reasons):
+        why.append("cambian recursos base")
+    if any(reason.startswith("non-resource path") for reason in reasons):
+        why.append("cambia la configuracion del server")
+    cause = " y ".join(why) or "la actualizacion lo requiere"
+    return f"{head} el server se reinicia en {delay}s porque {cause}. Vuelve a entrar en un minuto."
+
+
 class Deployer:
     def __init__(self, api: PterodactylClient, manifest: dict[str, Any], opts: Options):
         self.api = api
@@ -393,11 +416,13 @@ class Deployer:
         print(f"[deploy] {message}")
         self.steps.append(message)
 
-    def _delay(self) -> int:
+    def _delay(self, plan: dict[str, Any] | None = None) -> int:
         if not self.opts.announce:
             return 0
-        if self.manifest.get("mode") in {"restart", "full"} or self.manifest.get(
-            "requires_process_restart"
+        if (
+            self.manifest.get("mode") in {"restart", "full"}
+            or self.manifest.get("requires_process_restart")
+            or (plan or {}).get("requires_process_restart")
         ):
             return max(self.opts.delay_restart, 0)
         resources = self.manifest.get("resources") or {}
@@ -498,14 +523,12 @@ class Deployer:
         except Exception as exc:  # noqa: BLE001
             self.note(f"recovery failed: {exc}")
 
-    def _announce(self) -> None:
-        delay = self._delay()
+    def _announce(self, plan: dict[str, Any]) -> None:
+        delay = self._delay(plan)
         if delay <= 0:
             return
         # Keep the console command ASCII: see console_command().
-        self.api.send_command(
-            f"say [deploy] Actualizacion en {delay}s. El server sigue online."
-        )
+        self.api.send_command("say " + announcement(plan, self.manifest, delay))
         self.note(f"announced {delay}s before reload")
         time.sleep(delay)
 
@@ -657,19 +680,18 @@ class Deployer:
         ):
             self.opts.allow_image_current = True
         if mode == "recreate" and self.opts.allow_image_current:
-            # The image was already updated (Reinstall). Rewrite the manifest
-            # for the agent that is already running in the container, which may
-            # predate the image_current request flag.
+            # No Reinstall: rewrite the manifest for the running agent and force
+            # a restart. Wings pulls the image on every start, so the container
+            # cannot keep running a stale one behind a moving tag.
             self.manifest = dict(self.manifest)
-            self.manifest["mode"] = (
-                "restart" if self.manifest.get("requires_process_restart") else "hot"
-            )
+            self.manifest["mode"] = "restart"
+            self.manifest["requires_process_restart"] = True
             self.manifest["requires_container_recreate"] = False
             self.manifest["image_current_override"] = True
             mode = str(self.manifest["mode"])
             self.note(
-                "docker/** changed, but the image is already current; "
-                "applying only the server-side changes"
+                "docker/** changed: applying server changes and restarting "
+                "so Wings pulls the current image"
             )
         if mode in {"noop", "manual"}:
             self.note(f"nothing to deploy (mode={mode})")
@@ -720,7 +742,7 @@ class Deployer:
         if plan.get("requires_container_recreate"):
             raise DeployFailure("agent says a container recreate is required", status)
 
-        self._announce()
+        self._announce(plan)
 
         try:
             if plan.get("requires_process_restart"):
