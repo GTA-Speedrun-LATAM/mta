@@ -33,6 +33,7 @@ local function snapshot()
     local map = currentMap()
     if map then
         data.mapName = map.name
+        data.checkpoints = map.checkpointTotal
         local resource = getResourceFromName(map.resname)
         data.racetype = resource and getResourceInfo(resource, "racetype") or false
     end

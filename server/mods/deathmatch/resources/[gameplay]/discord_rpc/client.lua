@@ -27,7 +27,7 @@ local function status()
         finishedTime = finished and finished.time,
         spectating = getElementData(localPlayer, "race.spectating"),
         cp = math.max(0, checkpoint - 1),
-        total = #getElementsByType("checkpoint"),
+        total = data.checkpoints or 0,
     }
 end
 

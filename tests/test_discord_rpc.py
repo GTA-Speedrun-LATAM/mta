@@ -10,7 +10,9 @@ DEATHMATCH = ROOT / "server/mods/deathmatch"
 RPC = DEATHMATCH / "resources/[gameplay]/discord_rpc"
 
 CASES = [
-    ('Rpc.truncate(("é"):rep(130), 128)', '("é"):rep(128)'),
+    # MTA mide los limites en bytes.
+    ('Rpc.truncate(("é"):rep(130), 128)', '("é"):rep(64)'),
+    ('Rpc.truncate("a" .. ("é"):rep(64), 128)', '"a" .. ("é"):rep(63)'),
     ('Rpc.truncate("corto", 128)', '"corto"'),
     ('Rpc.stripColors("#f3ae0bezekah")', '"ezekah"'),
     ('Rpc.formatTime(112310)', '"01:52.310"'),
@@ -59,12 +61,12 @@ dofile(DIR .. "/client.lua")
 fire("onClientResourceStart", resourceRoot)
 check("pide datos", sent[1].name, "discordRpc:request")
 local data = { appId = "1", joinUrl = false, discordUrl = "https://discord.gg/x", mapName = "Mapa",
-    racetype = "R", mapKey = 1, recordName = "#ff0000terkz", recordTime = 112310, players = 5, maxPlayers = 32 }
+    racetype = "R", mapKey = 1, recordName = "#ff0000terkz", recordTime = 112310, players = 5, maxPlayers = 32, checkpoints = 2 }
 elementData.me = { ["race.checkpoint"] = 1 }
 fire("discordRpc:data", resourceRoot, data)
 advance(50)
 check("detalle", called("setDiscordRichPresenceDetails")[1][2], "[R] Mapa")
-check("estado", called("setDiscordRichPresenceState")[1][2], "Corriendo · CP 0/3")
+check("estado", called("setDiscordRichPresenceState")[1][2], "Corriendo · CP 0/2")
 check("hover", called("setDiscordRichPresenceAsset")[1][3], "Récord: 01:52.310 de terkz")
 check("un boton", #called("setDiscordRichPresenceButton"), 1)
 check("primera posicion", called("setDiscordRichPresenceButton")[1][2], 1)
@@ -77,7 +79,7 @@ check("agrupa", #called("setDiscordRichPresenceState"), 1)
 elementData.me["race.checkpoint"] = 3
 fire("onClientElementDataChange", localPlayer, "race.checkpoint")
 advance(4000)
-check("ultimo estado", called("setDiscordRichPresenceState")[2][2], "Corriendo · CP 2/3")
+check("ultimo estado", called("setDiscordRichPresenceState")[2][2], "Corriendo · CP 2/2")
 check("contador una vez por mapa", #called("setDiscordRichPresenceStartTime"), 1)
 fire("discordRpc:finished", resourceRoot, 2, 112310)
 advance(5000)
@@ -87,7 +89,7 @@ local copy = {} for k, v in pairs(data) do copy[k] = v end data = copy
 data.mapKey = 2
 fire("discordRpc:data", resourceRoot, data)
 advance(5000)
-check("mapa nuevo borra final", called("setDiscordRichPresenceState")[4][2], "Corriendo · CP 2/3")
+check("mapa nuevo borra final", called("setDiscordRichPresenceState")[4][2], "Corriendo · CP 2/2")
 check("mapa nuevo reinicia contador", #called("setDiscordRichPresenceStartTime"), 2)
 fire("onClientResourceStop", resourceRoot)
 check("limpia", #called("resetDiscordRichPresenceData"), 1)
@@ -103,7 +105,7 @@ check("no dibuja", #called("setDiscordRichPresenceDetails"), 0)
 """
 
 SERVER = r"""
-local race = { info = { mapInfo = { name = "Mapa", resname = "mapa" } } }
+local race = { info = { mapInfo = { name = "Mapa", resname = "mapa", checkpointTotal = 7 } } }
 local running = { race = true, race_toptimes = false }
 function getResourceFromName(n) return n end
 function getResourceState(r) return running[r] and "running" or "loaded" end
@@ -122,6 +124,7 @@ client = "me"; fire("discordRpc:request", resourceRoot)
 local d = sent[#sent].args[1]
 check("solo a quien pide", sent[#sent].to, "me")
 check("mapa a mitad", d.mapName, "Mapa")
+check("total de race", d.checkpoints, 7)
 check("union", d.joinUrl, "mtasa://ejemplo.test:22003")
 check("discord", d.discordUrl, "https://discord.gg/x")
 check("sin toptimes", d.recordName, false)
@@ -168,6 +171,11 @@ class BehaviourTests(unittest.TestCase):
 
 
 class ResourceTests(unittest.TestCase):
+    def test_race_reports_the_checkpoints_left_after_sorting_chains(self):
+        source = (DEATHMATCH / "resources/[gamemodes]/[race]/race/race_server.lua").read_text(errors="replace")
+        sorted_at = source.index("g_Checkpoints = chains[1] or {}")
+        self.assertGreater(source.index("g_MapInfo.checkpointTotal = #g_Checkpoints"), sorted_at)
+
     def test_meta(self):
         meta = ET.parse(RPC / "meta.xml").getroot()
         scripts = [(s.get("src"), s.get("type")) for s in meta.findall("script")]

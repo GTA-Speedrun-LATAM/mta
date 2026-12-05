@@ -10,11 +10,12 @@ local function text(value)
     return ""
 end
 
--- Recorta por caracteres UTF-8, no por bytes.
+-- Limite en bytes (asi mide MTA), sin partir caracteres UTF-8.
 function Rpc.truncate(value, limit)
-    local chars = {}
+    local chars, size = {}, 0
     for char in tostring(value):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-        if #chars == limit then break end
+        size = size + #char
+        if size > limit then break end
         chars[#chars + 1] = char
     end
     return table.concat(chars)
