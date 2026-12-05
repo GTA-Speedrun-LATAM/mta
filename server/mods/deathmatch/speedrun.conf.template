@@ -323,6 +323,7 @@
     <!-- Specifies resources that are loaded when the server starts and/or which are protected from being stopped.
          To specify several resources, add more <resource> parameter(s). -->
 
+    <resource src="discord_rpc" startup="1" protected="0"></resource>
     <resource src="admin" startup="1" protected="0"></resource>
     <resource src="defaultstats" startup="1" protected="0"></resource>
     <resource src="helpmanager" startup="1" protected="0"></resource>

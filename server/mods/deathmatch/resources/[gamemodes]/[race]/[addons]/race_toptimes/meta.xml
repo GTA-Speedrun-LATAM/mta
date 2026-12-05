@@ -17,6 +17,8 @@
 	<file src="img/blank.png"></file>
 	<file src="img/unk.png"></file>
 
+	<export function="getMapRecord" type="server"></export>
+
 	<settings>
 		<!-- *****************************************************
 			 All these settings are adjustable in the Admin Panel:

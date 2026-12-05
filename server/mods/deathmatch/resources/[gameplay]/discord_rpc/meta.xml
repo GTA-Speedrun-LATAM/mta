@@ -1,0 +1,7 @@
+<meta>
+    <info name="Discord Rich Presence" description="Tarjeta de Discord de Speedrun LATAM" author="evadirlo" type="script" version="1.0.0"></info>
+    <min_mta_version client="1.6.0"></min_mta_version>
+    <script src="format.lua" type="shared"></script>
+    <script src="server.lua" type="server"></script>
+    <script src="client.lua" type="client"></script>
+</meta>

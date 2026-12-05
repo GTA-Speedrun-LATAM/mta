@@ -1,6 +1,8 @@
+import re
 import shutil
 import subprocess
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,3 +49,144 @@ class FormatTests(unittest.TestCase):
         )
         done = subprocess.run(["lua5.1", "-"], input=script, capture_output=True, text=True)
         self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+
+
+TOPTIMES = DEATHMATCH / "resources/[gamemodes]/[race]/[addons]/race_toptimes"
+HARNESS = ROOT / "tests/discord_rpc_harness.lua"
+
+CLIENT = r"""
+dofile(DIR .. "/client.lua")
+fire("onClientResourceStart", resourceRoot)
+check("pide datos", sent[1].name, "discordRpc:request")
+local data = { appId = "1", joinUrl = false, discordUrl = "https://discord.gg/x", mapName = "Mapa",
+    racetype = "R", mapKey = 1, recordName = "#ff0000terkz", recordTime = 112310, players = 5, maxPlayers = 32 }
+elementData.me = { ["race.checkpoint"] = 1 }
+fire("discordRpc:data", resourceRoot, data)
+advance(50)
+check("detalle", called("setDiscordRichPresenceDetails")[1][2], "[R] Mapa")
+check("estado", called("setDiscordRichPresenceState")[1][2], "Corriendo · CP 0/3")
+check("hover", called("setDiscordRichPresenceAsset")[1][3], "Récord: 01:52.310 de terkz")
+check("un boton", #called("setDiscordRichPresenceButton"), 1)
+check("primera posicion", called("setDiscordRichPresenceButton")[1][2], 1)
+check("texto boton", called("setDiscordRichPresenceButton")[1][3], "Discord de la comunidad")
+check("contador", called("setDiscordRichPresenceStartTime")[1][2], 1)
+elementData.me["race.checkpoint"] = 2
+fire("onClientElementDataChange", localPlayer, "race.checkpoint")
+advance(1000)
+check("agrupa", #called("setDiscordRichPresenceState"), 1)
+elementData.me["race.checkpoint"] = 3
+fire("onClientElementDataChange", localPlayer, "race.checkpoint")
+advance(4000)
+check("ultimo estado", called("setDiscordRichPresenceState")[2][2], "Corriendo · CP 2/3")
+check("contador una vez por mapa", #called("setDiscordRichPresenceStartTime"), 1)
+fire("discordRpc:finished", resourceRoot, 2, 112310)
+advance(5000)
+check("final", called("setDiscordRichPresenceState")[3][2], "Terminó #2 · 01:52.310")
+-- MTA entrega una tabla nueva en cada evento.
+local copy = {} for k, v in pairs(data) do copy[k] = v end data = copy
+data.mapKey = 2
+fire("discordRpc:data", resourceRoot, data)
+advance(5000)
+check("mapa nuevo borra final", called("setDiscordRichPresenceState")[4][2], "Corriendo · CP 2/3")
+check("mapa nuevo reinicia contador", #called("setDiscordRichPresenceStartTime"), 2)
+fire("onClientResourceStop", resourceRoot)
+check("limpia", #called("resetDiscordRichPresenceData"), 1)
+"""
+
+CLIENT_SILENT = r"""
+%s
+dofile(DIR .. "/client.lua")
+fire("onClientResourceStart", resourceRoot)
+fire("discordRpc:data", resourceRoot, { appId = %s, mapKey = 1, players = 1, maxPlayers = 2 })
+advance(10000)
+check("no dibuja", #called("setDiscordRichPresenceDetails"), 0)
+"""
+
+SERVER = r"""
+local race = { info = { mapInfo = { name = "Mapa", resname = "mapa" } } }
+local running = { race = true, race_toptimes = false }
+function getResourceFromName(n) return n end
+function getResourceState(r) return running[r] and "running" or "loaded" end
+function getResourceRootElement(r) return r .. "Root" end
+elementData.raceRoot = race
+function getResourceInfo() return "R" end
+function getServerConfigSetting(n) return ({ discord_app_id = "1", public_host = "ejemplo.test" })[n] or false end
+function getRuleValue() return "discord.gg/x" end
+function getServerPort() return 22003 end
+function getMaxPlayers() return 32 end
+function getPlayerName() return "ana" end
+local top = false
+exports = { race_toptimes = { getMapRecord = function() if top then return "bo", 5000 end return false end } }
+dofile(DIR .. "/server.lua")
+client = "me"; fire("discordRpc:request", resourceRoot)
+local d = sent[#sent].args[1]
+check("solo a quien pide", sent[#sent].to, "me")
+check("mapa a mitad", d.mapName, "Mapa")
+check("union", d.joinUrl, "mtasa://ejemplo.test:22003")
+check("discord", d.discordUrl, "https://discord.gg/x")
+check("sin toptimes", d.recordName, false)
+running.race_toptimes = true
+fire("discordRpc:request", resourceRoot)
+check("sin record", sent[#sent].args[1].recordName, nil)
+top = true
+local key = d.mapKey
+fire("onMapStarting", root); advance(1000)
+d = sent[#sent].args[1]
+check("record", d.recordName, "bo")
+check("mapa nuevo", d.mapKey, key + 1)
+fire("onPlayerToptimeImprovement", "me", 1, 4000)
+check("record nuevo", sent[#sent].args[1].recordTime, 4000)
+players = { "me", "otro" }
+fire("onPlayerQuit", "otro")
+players = { "me" }; advance(100)
+check("jugadores", sent[#sent].args[1].players, 1)
+local n = #sent
+fire("onPlayerQuit", "me"); players = {}; advance(100)
+check("nada a quien se fue", #sent, n)
+fire("onPlayerFinish", "otro", 1, 1000)
+check("final solo a listos", #sent, n)
+"""
+
+
+@unittest.skipUnless(shutil.which("lua5.1"), "requiere lua5.1")
+class BehaviourTests(unittest.TestCase):
+    def run_lua(self, body):
+        script = f'DIR = [==[{RPC}]==]\nassert(loadfile([==[{HARNESS}]==]))(DIR)\n{body}'
+        done = subprocess.run(["lua5.1", "-"], input=script, capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+
+    def test_client_draws_the_card(self):
+        self.run_lua(CLIENT)
+
+    def test_client_stays_quiet_without_support_or_app_id(self):
+        self.run_lua(CLIENT_SILENT % ("setDiscordApplicationID = nil", '"1"'))
+        self.run_lua(CLIENT_SILENT % ("", "false"))
+        self.run_lua(CLIENT_SILENT % ("setDiscordApplicationID = function() return false end", '"1"'))
+
+    def test_server_collects_the_data(self):
+        self.run_lua(SERVER)
+
+
+class ResourceTests(unittest.TestCase):
+    def test_meta(self):
+        meta = ET.parse(RPC / "meta.xml").getroot()
+        scripts = [(s.get("src"), s.get("type")) for s in meta.findall("script")]
+        self.assertEqual(scripts, [("format.lua", "shared"), ("server.lua", "server"), ("client.lua", "client")])
+        self.assertEqual(meta.find("min_mta_version").get("client"), "1.6.0")
+
+    def test_template_starts_it_first(self):
+        template = (DEATHMATCH / "speedrun.conf.template").read_text()
+        order = re.findall(r'<resource src="([^"]+)" startup="1"', template)
+        self.assertEqual(order[0], "discord_rpc")
+
+    def test_toptimes_exports_the_record(self):
+        meta = ET.parse(TOPTIMES / "meta.xml").getroot()
+        self.assertIn("getMapRecord", [e.get("function") for e in meta.findall("export")])
+
+    def test_no_addresses_in_the_resource(self):
+        for path in RPC.iterdir():
+            self.assertNotRegex(path.read_text(), r"mtasa://[\w.-]*\d|discord\.gg/")
+
+    def test_absent_data_is_not_logged(self):
+        for name in ("server.lua", "client.lua"):
+            self.assertNotRegex((RPC / name).read_text(), r"output(ServerLog|DebugString|ChatBox)|iprint")
