@@ -20,6 +20,7 @@ DEFAULTS = {
     "SERVER_VOICE": "0",
     "HTTP_DOS_EXCLUDE": "127.0.0.1",
     "DISCORD_APP_ID": "",
+    "PUBLIC_HOST": "",
 }
 NODES = {
     "SERVER_PASSWORD": "password",
@@ -29,6 +30,7 @@ NODES = {
     "SERVER_VOICE": "voice",
     "HTTP_DOS_EXCLUDE": "http_dos_exclude",
     "DISCORD_APP_ID": "discord_app_id",
+    "PUBLIC_HOST": "public_host",
 }
 RULES = {
     "SERVER_DESCRIPTION": "description",
@@ -62,6 +64,11 @@ def values(config):
 
 
 class ServerConfigTests(unittest.TestCase):
+    def test_egg_public_host_rules(self):
+        egg = json.loads((ROOT / "pterodactyl/egg-speedrun-latam.json").read_text())
+        found = [v for v in egg["variables"] if v["env_variable"] == "PUBLIC_HOST"]
+        self.assertEqual([(v["default_value"], v["rules"]) for v in found], [("", "nullable|string|max:261")])
+
     def test_defaults(self):
         self.assertEqual(values(generate({})), DEFAULTS)
 

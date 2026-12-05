@@ -141,12 +141,22 @@
     },
     {
       "name": "Discord App ID",
-      "description": "App ID para rich presence (feature futura).",
+      "description": "App ID para rich presence.",
       "env_variable": "DISCORD_APP_ID",
       "default_value": "",
       "user_viewable": true,
       "user_editable": true,
       "rules": "nullable|string|regex:/^[0-9]{17,20}$/",
+      "field_type": "text"
+    },
+    {
+      "name": "Public Host",
+      "description": "Dominio público para el botón Unirse de Discord.",
+      "env_variable": "PUBLIC_HOST",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:261",
       "field_type": "text"
     },
     {

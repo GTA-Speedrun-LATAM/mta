@@ -130,6 +130,9 @@
          getServerConfigSetting("discord_app_id"). -->
     <discord_app_id>{{DISCORD_APP_ID}}</discord_app_id>
 
+    <!-- Dominio publico del server para el boton Unirse de Discord. -->
+    <public_host>{{PUBLIC_HOST}}</public_host>
+
     <!-- This parameter reduces the server's bandwidth usage by using various optimizations.
          Values: none, medium or maximum ; default value: medium -->
     <bandwidth_reduction>medium</bandwidth_reduction>
@@ -320,6 +323,7 @@
     <!-- Specifies resources that are loaded when the server starts and/or which are protected from being stopped.
          To specify several resources, add more <resource> parameter(s). -->
 
+    <resource src="discord_rpc" startup="1" protected="0"></resource>
     <resource src="admin" startup="1" protected="0"></resource>
     <resource src="defaultstats" startup="1" protected="0"></resource>
     <resource src="helpmanager" startup="1" protected="0"></resource>

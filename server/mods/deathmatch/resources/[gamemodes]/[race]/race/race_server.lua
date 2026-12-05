@@ -646,6 +646,8 @@ function loadMap(res)
 		end
 		g_Checkpoints = chains[1] or {}
 	end
+	-- Total real tras ordenar cadenas; lo usa discord_rpc.
+	g_MapInfo.checkpointTotal = #g_Checkpoints
 
 	-- read objects
 	-- LotsOfS CUSTOM EDIT: This always returned a {}, so I changed it to return the count of objects instead without

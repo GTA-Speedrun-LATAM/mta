@@ -63,7 +63,8 @@ solo hay que asignar la allocation.
 - `SERVER_ASE`: 1 para aparecer en el navegador de servidores, 0 para ocultarlo. Default `1`.
 - `SERVER_VOICE`: 1 activa el chat de voz. Default `0`.
 - `HTTP_DOS_EXCLUDE`: IPs exentas de la protección DoS del HTTP, separadas por comas. Default `127.0.0.1`.
-- `DISCORD_APP_ID`: App ID para rich presence (feature futura).
+- `DISCORD_APP_ID`: App ID para rich presence.
+- `PUBLIC_HOST`: Dominio público para el botón «Unirse» de Discord. El puerto se agrega solo. Vacío: sin botón.
 - `SERVER_DOWNLOAD_PORT`: puerto del nginx del contenedor. Solo local (`DOWNLOAD_BACKEND=nginx`).
 - `OWNER_EMAIL`: contacto del servidor. Opcional.
 - `HTTP_DOWNLOAD_URL`: URL pública de descargas. En local, el puerto de descargas; en prod, el host de R2.

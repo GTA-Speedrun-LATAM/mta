@@ -60,6 +60,16 @@ addEventHandler('onResourceStart', resourceRoot,
 	end
 )
 
+-- Mejor tiempo del mapa actual: nombre y milisegundos, o false.
+function getMapRecord()
+	local times = g_SToptimesManager and g_SToptimesManager.mapTimes
+	if not times or times:getValidEntryCount() == 0 then
+		return false
+	end
+	local top = times:getToptimes(1)[1]
+	return top.playerName, top.time
+end
+
 function getRaceInfo()
 	local raceResRoot = getResourceRootElement( getResourceFromName( "race" ) )
 	return raceResRoot and getElementData( raceResRoot, "info" )
