@@ -1,11 +1,25 @@
 # Speedrun LATAM
 
+> ## Archivado: el servidor está apagado
+> Dejé de mantener esto y bajé el servidor de Speedrun LATAM. El repo queda como estaba: runtime, resources, mapas y egg.
+> Si eres owner de la org y quieres levantarlo de nuevo, desarchívalo y es tuyo. No hace falta pedirme permiso.
+>
+> Para volver a levantarlo vas a necesitar tus propias credenciales: un panel de Pterodactyl con Wings, los secrets `PTERODACTYL_URL`, `PTERODACTYL_API_KEY` y `PTERODACTYL_SERVER_ID` del workflow, y un token para el `docker login ghcr.io` de `pterodactyl/sl-cred-sync.sh`. Los que había eran míos y dejan de funcionar.
+
+## Por qué lo dejo
+
+Por los mismos motivos que [salame](https://github.com/GTA-Speedrun-LATAM/salame/releases/tag/archivado): fueron semanas de trasnochar con esto, y entre eso y cosas que no vienen al caso me quedé sin fuerzas. No pasó nada con el proyecto ni con nadie de la comunidad.
+
+Gracias a FFFFF, SpeedyFolf, Feroci, dinojoaco, EzeKah y a cada uno que subió un mapa, probó un resource o corrió en el server. Seguro me olvido de alguien: perdón, también va para ti.
+
+— evadirlo
+
 Repo del servidor **Speedrun LATAM**. Motor: San Andreas Online. Incluye el runtime Docker, los resources, los mapas y el egg de Pterodactyl.
 
 La imagen del runtime se publica automáticamente en:
 
 ```text
-ghcr.io/ferecece/speedrunlatam:latest
+ghcr.io/gta-speedrun-latam/speedrunlatam:latest
 ```
 
 ## Estructura
@@ -45,7 +59,7 @@ Los archivos de runtime, DB, logs, cache y secretos están en `.gitignore`.
 ## Deploy en Pterodactyl
 
 1. Importar `pterodactyl/egg-speedrun-latam.json`.
-2. Crear el servidor con la imagen `ghcr.io/ferecece/speedrunlatam:latest`.
+2. Crear el servidor con la imagen `ghcr.io/gta-speedrun-latam/speedrunlatam:latest`.
 3. Asignar tres allocations: juego, descargas (nginx) y ASE (`puerto de juego + 123`).
 4. Configurar `SERVER_DOWNLOAD_PORT`, `SERVER_NAME`, `SERVER_MAXPLAYERS`, `SERVER_FPSLIMIT`, `OWNER_EMAIL` y `HTTP_DOWNLOAD_URL`.
 5. Instalar o reinstalar el server.

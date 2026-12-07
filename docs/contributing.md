@@ -20,7 +20,7 @@ Windows.
 2. Descarga `MTA-Neon-Server-Windows-x64.zip` del mismo release y extráelo en
    `C:\sao-server`. Queda la carpeta `C:\sao-server\MTA-Neon-Server-Windows-x64`.
 3. Descarga el template del último release:
-   https://github.com/ferecece/speedrunlatam/releases/latest/download/server-template.tar.gz
+   https://github.com/GTA-Speedrun-LATAM/speedrunlatam/releases/latest/download/server-template.tar.gz
    Guárdalo en `C:\sao-server` y extráelo:
 
    ```bat
