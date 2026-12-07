@@ -12,7 +12,7 @@ Por los mismos motivos que [salame](https://github.com/GTA-Speedrun-LATAM/salame
 
 Gracias a FFFFF, SpeedyFolf, Feroci, dinojoaco, EzeKah y a cada uno que subió un mapa, probó un resource o corrió en el server. Seguro me olvido de alguien: perdón, también va para ti.
 
-— evadirlo
+evadirlo
 
 Repo del servidor **Speedrun LATAM**. Motor: San Andreas Online. Incluye el runtime Docker, los resources, los mapas y el egg de Pterodactyl.
 
